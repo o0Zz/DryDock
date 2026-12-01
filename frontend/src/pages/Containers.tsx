@@ -10,7 +10,6 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
-import AutoUpdateBadge from "../components/AutoUpdateBadge";
 import ImageName from "../components/ImageName";
 import JobList from "../components/JobList";
 import LogPanel from "../components/LogPanel";
@@ -55,6 +54,8 @@ export default function Containers() {
   const [consoleFor, setConsoleFor] = useState<Container | null>(null);
   // Logs open over the list: no trip to the detail page to read them.
   const [logsFor, setLogsFor] = useState<Container | null>(null);
+  // The auto-update schedule, for the tooltip of a labelled service's update button.
+  const [autoUpdate, setAutoUpdate] = useState<{ enabled: boolean; hour: number } | null>(null);
   const { user } = useAuth();
   const stats = useContainerStats();
   const history = useStatsHistory(stats);
@@ -107,7 +108,27 @@ export default function Containers() {
         ),
       )
       .catch(() => undefined);
+    api
+      .getSettings()
+      .then((settings) =>
+        setAutoUpdate({ enabled: settings.auto_update_enabled, hour: settings.auto_update_hour }),
+      )
+      .catch(() => undefined);
   }, []);
+
+  // A service labelled drydock.update=auto: its update button says when it runs on its own.
+  const updateTitle = (container: Container): string => {
+    if (!container.auto_update) return t("Pull or rebuild the image, then recreate this container");
+    if (autoUpdate && !autoUpdate.enabled) {
+      return t(
+        "Labelled for auto-update, but auto-update is off in Settings. Click to update now.",
+      );
+    }
+    return t(
+      "Auto-update on: every day at {time}, when its tag is rebuilt or its git ref moves. Click to update now.",
+      { time: `${String(autoUpdate?.hour ?? 4).padStart(2, "0")}:00` },
+    );
+  };
 
   // An update job recreates the container, so its id changes: reload both.
   const onJobSettled = useCallback((): void => {
@@ -291,7 +312,6 @@ export default function Containers() {
                       onJob={track}
                       onError={setError}
                     />
-                    <AutoUpdateBadge container={container} compact />
                   </div>
                 </td>
                 <td>
@@ -354,8 +374,10 @@ export default function Containers() {
                     {container.compose_service && (
                       <button
                         type="button"
-                        className="secondary small icon-only"
-                        title={t("Pull or rebuild the image, then recreate this container")}
+                        className={`secondary small icon-only${
+                          container.auto_update ? " auto-update-on" : ""
+                        }`}
+                        title={updateTitle(container)}
                         aria-label={t("update")}
                         disabled={updating(container)}
                         onClick={() => void update(container)}

@@ -356,8 +356,6 @@ button.linklike svg {
   align-items: center;
   gap: 0.3rem;
 }
-/* Icon-only badge in table rows: the title carries the text. */
-.badge.icon-badge { padding: 0.125rem 0.3rem; }
 .badge.running { background: rgba(63, 185, 80, 0.15); color: #1a7f37; }
 .badge.exited, .badge.dead, .badge.sev-critical { background: rgba(248, 81, 73, 0.15); color: #cf222e; }
 .badge.paused, .badge.restarting, .badge.sev-high { background: rgba(210, 153, 34, 0.15); color: #9a6700; }
@@ -367,6 +365,8 @@ button.badge.scan-badge { text-transform: none; cursor: pointer; }
 /* One-click "pull & recreate" update badge */
 button.badge.badge-button { text-transform: none; cursor: pointer; border: none; }
 /* Kill in place of a stop still waiting for the container to exit */
+/* Update button of a service the nightly auto-update covers */
+button.secondary.auto-update-on { color: #1a7f37; border-color: rgba(26, 127, 55, 0.5); }
 button.secondary.kill-now { color: #cf222e; border-color: rgba(207, 34, 46, 0.5); }
 button.linklike.danger { color: #cf222e; }
 button.linklike.danger svg { color: #cf222e; }
