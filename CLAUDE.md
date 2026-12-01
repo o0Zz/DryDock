@@ -218,6 +218,7 @@ uv run alembic check       # fails if models and migrations differ
 - UI text goes through `t("English text", { vars })` from `useT()` (`i18n.tsx`). Text defined outside a component is marked `msg("...")` and passed to `t()` where shown; plain helpers use `translate()`. Add the French to `src/i18n/fr/<area>.json` (shared words in `common.json`). `npm run i18n:check` fails on a missing key or a placeholder mismatch. Keep whole sentences as one key; never translate API data or values used in logic.
 - Layout: one breakpoint at 768px in `styles.css`. Below it the sidebar is a drawer (menu button in the topbar), tables scroll sideways, and panels become bottom sheets. New wide content must not push the page wider than the screen.
 - Docs (`README.md`, `docs/`, this file) use plain, short sentences.
+- Git: once the checks pass, commit each change on its own (Conventional Commits, one feature or fix per commit), then push straight to `main`. No branch, no pull request.
 
 ## Principles
 
