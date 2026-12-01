@@ -271,6 +271,11 @@ const LABELS: { label: string; example: string; text: string }[] = [
     text: msg("Private by default: allowed IPs only (LAN, public IP, trusted IPs). false makes it public."),
   },
   {
+    label: "expose.frameable",
+    example: "expose.frameable=true",
+    text: msg("A dashboard in the proxy's FRAME_ANCESTORS may show it in an iframe. Replaces the service's own Content-Security-Policy."),
+  },
+  {
     label: "drydock.update",
     example: "drydock.update=auto",
     text: msg("auto: the scheduled auto-update (Settings) pulls and recreates the service when its tag is rebuilt or its git ref moves. Never a newer tag."),

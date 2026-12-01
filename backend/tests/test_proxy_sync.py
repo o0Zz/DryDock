@@ -3,6 +3,7 @@
 from pathlib import Path
 from typing import Any
 
+import pytest
 import yaml
 
 from app import proxy_sync
@@ -99,6 +100,42 @@ def test_traefik_config() -> None:
         "192.168.10.0/24",
         "198.51.100.4",
         "203.0.113.7",
+    ]
+
+
+def test_frameable_route() -> None:
+    routes, _ = proxy_sync.routes_from(
+        [
+            _container("kavita", host="ebooks.example.org", frameable="true"),
+            _container("plain", host="plain.example.org"),
+        ],
+        "proxy",
+    )
+    assert [(route.name, route.frameable) for route in routes] == [
+        ("kavita", True),
+        ("plain", False),
+    ]
+    config = yaml.safe_load(
+        proxy_sync.render(routes, [], ["https://home.example.org/", "not an origin"])
+    )["http"]
+    assert config["routers"]["kavita"]["middlewares"] == ["private", "frameable", "hsts"]
+    assert config["routers"]["plain"]["middlewares"] == ["private", "hsts"]
+    assert config["middlewares"]["frameable"]["headers"]["customResponseHeaders"] == {
+        "X-Frame-Options": "",
+        "Content-Security-Policy": "frame-ancestors 'self' https://home.example.org",
+    }
+
+
+def test_frame_ancestors_without_origins_allows_only_self() -> None:
+    assert proxy_sync.frame_ancestors([]) == ("frame-ancestors 'self'", [])
+    assert proxy_sync.frame_ancestors(["https://a.example.org", "'unsafe'"])[1] == ["'unsafe'"]
+
+
+def test_frame_ancestors_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("FRAME_ANCESTORS", "https://home.example.org, https://dash.example.org")
+    assert Config.from_env().frame_ancestors == [
+        "https://home.example.org",
+        "https://dash.example.org",
     ]
 
 

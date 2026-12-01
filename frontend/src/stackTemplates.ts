@@ -102,6 +102,7 @@ function proxySync(): string {
       NETWORK: proxy
       LAN_RANGES: \${LAN_RANGES:-192.168.0.0/16}
       TRUSTED_IPS: \${TRUSTED_IPS:-}
+      FRAME_ANCESTORS: \${FRAME_ANCESTORS:-}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - \${PROXY_DATA:-/data/proxy}:/data
@@ -215,6 +216,8 @@ ACME_EMAIL=
 # Private services allow these networks, your current public IP and these IPs (comma-separated).
 LAN_RANGES=192.168.0.0/16
 TRUSTED_IPS=
+# Pages that may show a service labelled expose.frameable=true in a frame (a dashboard).
+FRAME_ANCESTORS=
 ${dns}`;
 }
 

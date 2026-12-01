@@ -112,6 +112,7 @@ DryDock reads these labels from your Compose files. The **Services** panel besid
 | `expose.host` | host names, comma-separated | none | The proxy routes `https://<host>` to the service. A service without it is not exposed. |
 | `expose.port` | a container port | none | The port the proxy forwards to. |
 | `expose.private` | `true`, `false` | `true` | Private: allowed IPs only (`LAN_RANGES`, your public IP, `TRUSTED_IPS`). `false`: anyone. |
+| `expose.frameable` | `true` | none | The pages in the proxy stack's `FRAME_ANCESTORS` (a dashboard like Home Assistant) may show the service in an iframe: the proxy removes `X-Frame-Options` and sets `Content-Security-Policy: frame-ancestors`. That replaces the service's whole CSP, so only use it when its CSP holds nothing else. |
 | `drydock.update` | `auto` | none | The daily auto-update (Settings) pulls and recreates the service when its tag is rebuilt or its git ref moves. Never a newer tag. |
 | `drydock.icon` | `jellyfin` or `https://.../logo.png` | from the image | Icon shown in the lists: a [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) or [selfh.st](https://selfh.st/icons/) name, or an image URL. Without it, DryDock picks one from the image name, then the favicon of the exposed host. |
 

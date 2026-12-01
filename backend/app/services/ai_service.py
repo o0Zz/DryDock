@@ -413,6 +413,9 @@ comma-separated (app.example.org). It gets HTTPS.
 - expose.port: the container port the proxy forwards to.
 - expose.private: true by default (allowed IPs only); false makes it reachable \
 from the internet. Only set false when the user asks for public access.
+- expose.frameable: true lets a dashboard (the proxy's FRAME_ANCESTORS) show the \
+service in an iframe. It replaces the service's own Content-Security-Policy, so only \
+set it when the user asks.
 - drydock.update: auto lets DryDock pull and recreate the service once a day \
 (when Auto-update is on in Settings) if its tag was rebuilt or its git ref moved. \
 It never moves to a newer tag, so it suits a floating tag (latest, stable, a major \

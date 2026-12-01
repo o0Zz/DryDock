@@ -7,6 +7,7 @@ Compose files stay the same whatever proxy reads them:
     expose.host     host name, or several separated by commas
     expose.port     the container port to forward to
     expose.private  "false" makes the service public; anything else keeps it private
+    expose.frameable  "true" lets the pages in FRAME_ANCESTORS show it in a frame
 
 It writes OUTPUT/expose.yml for Traefik's file provider, which Traefik watches. Traefik
 keeps its last good config when it refuses a file, so a bad label never takes it down.
@@ -14,6 +15,13 @@ Another proxy needs another renderer here, not other labels.
 
 Every route sends Strict-Transport-Security: everything is served over HTTPS, so
 browsers may refuse plain HTTP for these names.
+
+A frameable service gets the `frameable` middleware: it removes X-Frame-Options and
+sets `Content-Security-Policy: frame-ancestors 'self' <FRAME_ANCESTORS>`, for a dashboard
+(Home Assistant, Homepage) that shows the service in an iframe. That header replaces the
+service's whole CSP, so only use it on a service whose own CSP holds nothing else.
+FRAME_ANCESTORS is a space- or comma-separated list of origins (https://home.example.org);
+empty, only the service's own pages may frame it.
 
 Private services only answer an IP allowlist: LAN_RANGES, the current public IP (LAN and
 VPN clients often come back through it, hairpin NAT) and TRUSTED_IPS.
@@ -57,6 +65,8 @@ ENTRYPOINT = "websecure"
 
 _HOST_NAME = re.compile(r"^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]{0,62}$")
 _IPV4 = re.compile(r"^\d{1,3}(?:\.\d{1,3}){3}$")
+# A CSP source for frame-ancestors: scheme, host, optional port. No paths, no quotes.
+_ORIGIN = re.compile(r"^https?://(?:\*\.)?[a-z0-9.-]+(?::\d{1,5})?$")
 
 
 @dataclass(frozen=True)
@@ -65,6 +75,8 @@ class Route:
     hosts: tuple[str, ...]
     url: str
     private: bool
+    # `expose.frameable=true`: the FRAME_ANCESTORS pages may show it in a frame.
+    frameable: bool = False
 
 
 @dataclass
@@ -76,6 +88,7 @@ class Config:
     poll_seconds: float = 5
     ip_refresh_seconds: float = 300
     allowlist_file: Path | None = None
+    frame_ancestors: list[str] = field(default_factory=list)
 
     @classmethod
     def from_env(cls) -> Config:
@@ -88,6 +101,7 @@ class Config:
             poll_seconds=float(env.get("POLL_SECONDS", "5")),
             ip_refresh_seconds=float(env.get("IP_REFRESH_SECONDS", "300")),
             allowlist_file=Path(env["ALLOWLIST_FILE"]) if env.get("ALLOWLIST_FILE") else None,
+            frame_ancestors=_split(env.get("FRAME_ANCESTORS", "")),
         )
 
 
@@ -125,6 +139,7 @@ def routes_from(containers: list[dict[str, Any]], network: str) -> tuple[list[Ro
                 hosts=hosts,
                 url=f"http://{target}:{port}",
                 private=labels.get(f"{LABEL_PREFIX}private", "true").strip().lower() != "false",
+                frameable=labels.get(f"{LABEL_PREFIX}frameable", "").strip().lower() == "true",
             )
         )
     # Two containers claiming one host would make the proxy pick one at random.
@@ -145,15 +160,27 @@ def allowlist(config: Config, public_ip: str | None) -> list[str]:
     return list(dict.fromkeys(ranges))
 
 
+def frame_ancestors(origins: list[str]) -> tuple[str, list[str]]:
+    """The frame-ancestors directive, and the origins left out because they are invalid."""
+    valid = [origin.rstrip("/").lower() for origin in origins]
+    bad = [origin for origin in valid if not _ORIGIN.match(origin)]
+    kept = [origin for origin in dict.fromkeys(valid) if origin not in bad]
+    return " ".join(["frame-ancestors", "'self'", *kept]), bad
+
+
 # --- Rendering ------------------------------------------------------------------------
 
 
-def render(routes: list[Route], sources: list[str]) -> str:
+def render(routes: list[Route], sources: list[str], ancestors: list[str] | None = None) -> str:
     """Traefik's dynamic config: one router and one service per route."""
     routers: dict[str, Any] = {}
     services: dict[str, Any] = {}
     for route in routes:
-        middlewares = (["private"] if route.private else []) + ["hsts"]
+        middlewares = (
+            (["private"] if route.private else [])
+            + (["frameable"] if route.frameable else [])
+            + ["hsts"]
+        )
         routers[route.name] = {
             "rule": " || ".join(f"Host(`{host}`)" for host in route.hosts),
             "entryPoints": [ENTRYPOINT],
@@ -169,6 +196,15 @@ def render(routes: list[Route], sources: list[str]) -> str:
                 # Also used by hand as private@file, on routes written in another file.
                 "private": {"ipAllowList": {"sourceRange": sources}},
                 "hsts": {"headers": {"stsSeconds": HSTS_SECONDS}},
+                # An empty value makes Traefik remove the service's own header.
+                "frameable": {
+                    "headers": {
+                        "customResponseHeaders": {
+                            "X-Frame-Options": "",
+                            "Content-Security-Policy": frame_ancestors(ancestors or [])[0],
+                        }
+                    }
+                },
             },
         }
     }
@@ -212,6 +248,9 @@ def public_ip() -> str | None:
 
 def run(config: Config) -> None:
     client = docker.from_env()
+    _, bad = frame_ancestors(config.frame_ancestors)
+    for origin in bad:
+        logger.warning("Skipped FRAME_ANCESTORS entry %r: not an origin like https://host", origin)
     ip: str | None = None
     next_ip_check = 0.0
     last_problems: list[str] | None = None
@@ -236,7 +275,8 @@ def run(config: Config) -> None:
             config.allowlist_file, "\n".join(sources) + "\n"
         ):
             logger.info("Wrote %s: %s", config.allowlist_file.name, ", ".join(sources))
-        if write_if_changed(config.output / FILENAME, render(routes, sources)):
+        rendered = render(routes, sources, config.frame_ancestors)
+        if write_if_changed(config.output / FILENAME, rendered):
             logger.info(
                 "Wrote %s: %d routes (%s)",
                 FILENAME,
