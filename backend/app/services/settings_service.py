@@ -24,6 +24,11 @@ DEFAULTS: dict[str, Any] = {
     # hour of the server's clock. Off by default: an update is a choice, per service.
     "auto_update_enabled": False,
     "auto_update_hour": 4,
+    # Weekly `docker image prune -a`, on this day (0 is Monday) and hour of the server's
+    # clock. Off by default: it also removes the images of stacks that are down.
+    "image_prune_enabled": False,
+    "image_prune_day": 6,
+    "image_prune_hour": 3,
     # Optional webhook fired after a scheduled run finds something notable.
     "notify_webhook_url": "",
     "notify_on_critical": True,

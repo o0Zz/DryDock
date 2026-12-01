@@ -121,5 +121,17 @@
   "Auto-update": "Mise à jour automatique",
   "Update labelled services automatically": "Mettre à jour automatiquement les services avec le label",
   "Every day at (server time)": "Chaque jour à (heure du serveur)",
-  "Run now": "Lancer maintenant"
+  "Run now": "Lancer maintenant",
+  "Image cleanup": "Nettoyage des images",
+  "Removes every image no container uses, like Prune on the Images page. Images of a stack that is down go too, and come back on its next pull or build.": "Supprime toutes les images qu'aucun conteneur n'utilise, comme Nettoyer sur la page Images. Les images d'une stack arrêtée partent aussi, et reviennent à son prochain pull ou build.",
+  "Prune unused images every week": "Nettoyer les images inutilisées chaque semaine",
+  "Day": "Jour",
+  "At (server time)": "À (heure du serveur)",
+  "Monday": "Lundi",
+  "Tuesday": "Mardi",
+  "Wednesday": "Mercredi",
+  "Thursday": "Jeudi",
+  "Friday": "Vendredi",
+  "Saturday": "Samedi",
+  "Sunday": "Dimanche"
 }

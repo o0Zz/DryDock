@@ -30,6 +30,25 @@ const TABS: { id: Tab; label: string; icon: ReactNode; adminOnly?: boolean }[] =
   { id: "system", label: msg("System"), icon: <Server size={15} /> },
 ];
 
+// Index 0 is Monday, like APScheduler's day_of_week.
+const WEEKDAYS = [
+  msg("Monday"),
+  msg("Tuesday"),
+  msg("Wednesday"),
+  msg("Thursday"),
+  msg("Friday"),
+  msg("Saturday"),
+  msg("Sunday"),
+];
+
+function hourOptions(): ReactNode {
+  return Array.from({ length: 24 }, (_, hour) => (
+    <option key={hour} value={hour}>
+      {`${String(hour).padStart(2, "0")}:00`}
+    </option>
+  ));
+}
+
 export default function Settings() {
   const t = useT();
   const { user } = useAuth();
@@ -247,11 +266,7 @@ export default function Settings() {
                     value={formValues.auto_update_hour}
                     onChange={(event) => edit({ auto_update_hour: Number(event.target.value) })}
                   >
-                    {Array.from({ length: 24 }, (_, hour) => (
-                      <option key={hour} value={hour}>
-                        {`${String(hour).padStart(2, "0")}:00`}
-                      </option>
-                    ))}
+                    {hourOptions()}
                   </select>
                 </label>
                 <div className="muted">
@@ -264,6 +279,54 @@ export default function Settings() {
                     <RefreshCw size={15} /> {t("Run now")}
                   </button>
                 )}
+              </div>
+            </div>
+            <div className="subsection">
+              <h3>{t("Image cleanup")}</h3>
+              <p className="muted">
+                {t(
+                  "Removes every image no container uses, like Prune on the Images page. Images of a stack that is down go too, and come back on its next pull or build.",
+                )}
+              </p>
+              <label className="checkbox-label">
+                <input
+                  type="checkbox"
+                  disabled={!user?.is_admin}
+                  checked={formValues.image_prune_enabled}
+                  onChange={(event) => edit({ image_prune_enabled: event.target.checked })}
+                />
+                {t("Prune unused images every week")}
+              </label>
+              <div className="field-row">
+                <label>
+                  {t("Day")}
+                  <select
+                    disabled={!user?.is_admin || !formValues.image_prune_enabled}
+                    value={formValues.image_prune_day}
+                    onChange={(event) => edit({ image_prune_day: Number(event.target.value) })}
+                  >
+                    {WEEKDAYS.map((day, index) => (
+                      <option key={day} value={index}>
+                        {t(day)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <label>
+                  {t("At (server time)")}
+                  <select
+                    disabled={!user?.is_admin || !formValues.image_prune_enabled}
+                    value={formValues.image_prune_hour}
+                    onChange={(event) => edit({ image_prune_hour: Number(event.target.value) })}
+                  >
+                    {hourOptions()}
+                  </select>
+                </label>
+                <div className="muted">
+                  {t("Next run: {date}", {
+                    date: formatDate(settings.next_image_prune_run, t("not scheduled")),
+                  })}
+                </div>
               </div>
             </div>
           </section>

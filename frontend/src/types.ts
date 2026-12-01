@@ -285,6 +285,12 @@ export interface AppSettings {
   auto_update_enabled: boolean;
   /** Hour of the server's clock, 0 to 23. */
   auto_update_hour: number;
+  /** Weekly prune of every image no container uses. */
+  image_prune_enabled: boolean;
+  /** Day of the week, 0 (Monday) to 6 (Sunday). */
+  image_prune_day: number;
+  /** Hour of the server's clock, 0 to 23. */
+  image_prune_hour: number;
   notify_webhook_url: string;
   notify_on_critical: boolean;
   notify_on_update: boolean;
@@ -295,6 +301,7 @@ export interface AppSettings {
   next_scan_run: string | null;
   next_update_run: string | null;
   next_auto_update_run: string | null;
+  next_image_prune_run: string | null;
   repo_path: string;
   data_path: string;
 }
@@ -308,6 +315,9 @@ export type SettingsPatch = Partial<
     | "update_check_interval_hours"
     | "auto_update_enabled"
     | "auto_update_hour"
+    | "image_prune_enabled"
+    | "image_prune_day"
+    | "image_prune_hour"
     | "notify_webhook_url"
     | "notify_on_critical"
     | "notify_on_update"

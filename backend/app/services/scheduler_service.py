@@ -21,6 +21,7 @@ SCAN_JOB_ID = "scheduled-scan"
 UPDATE_JOB_ID = "scheduled-update-check"
 BLOCKLIST_JOB_ID = "scheduled-blocklist"
 AUTO_UPDATE_JOB_ID = "scheduled-auto-update"
+IMAGE_PRUNE_JOB_ID = "scheduled-image-prune"
 
 _scheduler: BackgroundScheduler | None = None
 
@@ -55,6 +56,15 @@ def _run_scheduled_auto_update() -> None:
         JobKind.AUTO_UPDATE,
         tasks.AUTO_UPDATE_LABEL,
         tasks.auto_update_runner(notify=True),
+        trigger="schedule",
+    )
+
+
+def _run_scheduled_image_prune() -> None:
+    job_service.submit(
+        JobKind.IMAGE_PRUNE,
+        "Scheduled prune of unused images",
+        tasks.image_prune_runner(),
         trigger="schedule",
     )
 
@@ -118,6 +128,15 @@ def reconfigure() -> None:
         func=_run_scheduled_auto_update,
         name="Auto-update of labelled services",
     )
+    _apply(
+        IMAGE_PRUNE_JOB_ID,
+        enabled=config["image_prune_enabled"],
+        trigger=CronTrigger(
+            day_of_week=config["image_prune_day"], hour=config["image_prune_hour"]
+        ),
+        func=_run_scheduled_image_prune,
+        name="Weekly prune of unused images",
+    )
 
 
 def _apply(
@@ -146,7 +165,7 @@ def _apply(
 def next_run_times() -> dict[str, datetime | None]:
     """Next fire time per schedule, for display in the settings UI."""
     result: dict[str, datetime | None] = {}
-    for job_id in (SCAN_JOB_ID, UPDATE_JOB_ID, AUTO_UPDATE_JOB_ID):
+    for job_id in (SCAN_JOB_ID, UPDATE_JOB_ID, AUTO_UPDATE_JOB_ID, IMAGE_PRUNE_JOB_ID):
         job = _scheduler.get_job(job_id) if _scheduler else None
         result[job_id] = job.next_run_time if job else None
     return result
