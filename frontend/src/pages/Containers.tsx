@@ -33,6 +33,7 @@ import { formatBytes, formatDate, formatPorts } from "../format";
 import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
+import { askUpdateService } from "../stackActions";
 import type {
   Container,
   ContainerAction,
@@ -157,6 +158,16 @@ export default function Containers() {
     [refresh, confirm, t],
   );
 
+  // Must match the job label of the container update route.
+  const updating = (container: Container): boolean =>
+    jobs.some((job) => job.label === `Update ${container.name}` && isActive(job));
+
+  const update = async (container: Container): Promise<void> => {
+    if (await askUpdateService(confirm, container.name)) {
+      await start(() => api.updateContainer(container.id));
+    }
+  };
+
   // An image counts as "pending" while a job that names it is still in flight,
   // so its CVE cell shows progress instead of a stale result.
   const pendingImages = useMemo(() => {
@@ -275,9 +286,7 @@ export default function Containers() {
                       container={container}
                       update={updates[container.image]}
                       project={projects[container.id]}
-                      pending={jobs.some(
-                        (job) => job.label === `Update ${container.name}` && isActive(job),
-                      )}
+                      pending={updating(container)}
                       onJob={track}
                       onError={setError}
                     />
@@ -334,6 +343,20 @@ export default function Containers() {
                         </button>
                       );
                     })}
+                    {/* Always there: a new git commit or a rebuilt tag is often known
+                        before the next scheduled update check. */}
+                    {container.compose_service && (
+                      <button
+                        type="button"
+                        className="secondary small icon-only"
+                        title={t("Pull or rebuild the image, then recreate this container")}
+                        aria-label={t("update")}
+                        disabled={updating(container)}
+                        onClick={() => void update(container)}
+                      >
+                        <ArrowUpCircle size={14} />
+                      </button>
+                    )}
                     {user?.is_admin && container.state === "running" && (
                       <button
                         type="button"

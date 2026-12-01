@@ -116,5 +116,9 @@
   "Download newer images and rebuild services with a build: section, without recreating anything": "Télécharge les images plus récentes et reconstruit les services avec une section build:, sans rien recréer",
   "Pull or rebuild its image, then recreate this container only (brief downtime). Volumes and their data are kept.": "Télécharge ou reconstruit son image, puis recrée ce conteneur seulement (courte coupure). Les volumes et leurs données sont conservés.",
   "Pull or rebuild this service's image, then recreate its container": "Télécharger ou reconstruire l'image de ce service, puis recréer son conteneur",
-  "Updating…": "Mise à jour…"
+  "Updating…": "Mise à jour…",
+  "Update stack {name}?": "Mettre à jour la stack {name} ?",
+  "Pull every image and rebuild the ones built from source (a git source builds its latest commit), then recreate only the services whose image changed. Volumes and their data are kept.": "Télécharge chaque image et reconstruit celles construites depuis les sources (une source git construit son dernier commit), puis recrée seulement les services dont l'image a changé. Les volumes et leurs données sont conservés.",
+  "Pull or rebuild the images, then recreate what changed": "Télécharger ou reconstruire les images, puis recréer ce qui a changé",
+  "The last update check found a newer image or git commit": "La dernière vérification a trouvé une image ou un commit git plus récent"
 }

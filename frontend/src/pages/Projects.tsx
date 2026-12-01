@@ -1,16 +1,18 @@
-import { FolderGit2, Plus, Trash2 } from "lucide-react";
+import { ArrowUpCircle, FolderGit2, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useConfirm } from "../components/ConfirmDialog";
+import JobList from "../components/JobList";
 import RepoGit from "../components/RepoGit";
 import SortHeader from "../components/SortHeader";
 import { formatDate } from "../format";
+import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
-import { askDelete, waitForJob } from "../stackActions";
-import type { Project } from "../types";
+import { askDelete, askUpdateStack, waitForJob } from "../stackActions";
+import type { Project, UpdateSummary } from "../types";
 
 // Down, then stopped, partial and up, so stacks that need a look come first.
 function stackRank(project: Project): number {
@@ -39,6 +41,8 @@ export default function Projects() {
   const [notice, setNotice] = useState<string | null>(null);
   // The stack being deleted, while its job runs.
   const [deleting, setDeleting] = useState<string | null>(null);
+  // Images with a known update, from the last update check: a hint on the row.
+  const [outdated, setOutdated] = useState<Set<string>>(new Set());
   const navigate = useNavigate();
   const confirm = useConfirm();
   const t = useT();
@@ -61,7 +65,19 @@ export default function Projects() {
       .listProjects()
       .then(setProjects)
       .catch((loadError: Error) => setError(loadError.message));
+    // Best effort: the list works without it.
+    api
+      .listUpdates()
+      .then((updates: UpdateSummary[]) =>
+        setOutdated(
+          new Set(updates.filter((update) => update.update_available).map((update) => update.image)),
+        ),
+      )
+      .catch(() => undefined);
   }, []);
+
+  // An update recreates containers and re-checks the images: reload both.
+  const { jobs, start, dismiss } = useJobs(load, setActionError);
 
   useEffect(() => {
     load();
@@ -84,6 +100,16 @@ export default function Projects() {
     }
   }
 
+  // Must match the job label of the stack action route (`Update <name>`).
+  const updating = (project: Project): boolean =>
+    jobs.some((job) => job.label === `Update ${project.name}` && isActive(job));
+
+  async function update(project: Project): Promise<void> {
+    if (await askUpdateStack(confirm, project)) {
+      await start(() => api.runAction(project.id, "update"));
+    }
+  }
+
   if (error) return <div className="error">{t("Failed to load projects: {error}", { error })}</div>;
   if (!projects) return <div>{t("Loading…")}</div>;
 
@@ -95,6 +121,7 @@ export default function Projects() {
           <Plus size={15} /> {t("New stack")}
         </button>
       </div>
+      <JobList jobs={jobs} onDismiss={dismiss} />
       {actionError && <div className="error">{actionError}</div>}
       {notice && (
         <div className="output ok padded">
@@ -135,6 +162,14 @@ export default function Projects() {
                 </td>
                 <td>
                   <StackStatus project={project} />
+                  {project.containers.some((container) => outdated.has(container.image)) && (
+                    <span
+                      className="badge paused"
+                      title={t("The last update check found a newer image or git commit")}
+                    >
+                      <ArrowUpCircle size={12} /> {t("update")}
+                    </span>
+                  )}
                 </td>
                 <td>{project.services.map((service) => service.name).join(", ") || "—"}</td>
                 <td>
@@ -142,16 +177,31 @@ export default function Projects() {
                 </td>
                 <td>{formatDate(project.modified_at)}</td>
                 <td>
-                  <button
-                    type="button"
-                    className="secondary small icon-only"
-                    title={t("Delete this stack")}
-                    aria-label={t("delete")}
-                    disabled={deleting !== null}
-                    onClick={() => remove(project)}
-                  >
-                    <Trash2 size={14} />
-                  </button>
+                  <div className="button-row inline">
+                    {/* Only a stack with containers: on a stack that is down, update starts it. */}
+                    {project.containers.length > 0 && (
+                      <button
+                        type="button"
+                        className="secondary small icon-only"
+                        title={t("Pull or rebuild the images, then recreate what changed")}
+                        aria-label={t("update")}
+                        disabled={updating(project)}
+                        onClick={() => void update(project)}
+                      >
+                        <ArrowUpCircle size={14} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="secondary small icon-only"
+                      title={t("Delete this stack")}
+                      aria-label={t("delete")}
+                      disabled={deleting !== null}
+                      onClick={() => remove(project)}
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

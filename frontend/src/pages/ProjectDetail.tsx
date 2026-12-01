@@ -35,7 +35,7 @@ import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { msg, useT } from "../i18n";
 import { imageRepo, retagImage } from "../imageRef";
-import { askDelete, askName, waitForJob } from "../stackActions";
+import { askDelete, askName, askUpdateService, waitForJob } from "../stackActions";
 import type { Project, ProjectAction, UpdateSummary } from "../types";
 
 // CodeMirror is by far the heaviest dependency in the bundle, so it loads on demand.
@@ -206,15 +206,9 @@ export default function ProjectDetail() {
 
   // One service: pull or rebuild its image, then recreate only its container.
   const updateService = async (container: { id: string; name: string }): Promise<void> => {
-    const accepted = await confirm({
-      title: t("Update {name}?", { name: container.name }),
-      icon: ArrowUpCircle,
-      message: t(
-        "Pull or rebuild its image, then recreate this container only (brief downtime). Volumes and their data are kept.",
-      ),
-      confirmLabel: t("Update"),
-    });
-    if (accepted) await start(() => api.updateContainer(container.id));
+    if (await askUpdateService(confirm, container.name)) {
+      await start(() => api.updateContainer(container.id));
+    }
   };
 
   const applyTag = (tag: string): void => {

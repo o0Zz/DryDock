@@ -1,3 +1,4 @@
+import { ArrowUpCircle } from "lucide-react";
 import { api } from "./api";
 import type { Confirm } from "./components/ConfirmDialog";
 import { isActive, JOBS_CHANGED_EVENT } from "./hooks/useJobs";
@@ -43,6 +44,30 @@ export async function askDelete(
     tone: "danger",
   });
   return accepted ? choice : null;
+}
+
+/** Ask before updating one service: pull or rebuild its image, recreate its container. */
+export function askUpdateService(confirm: Confirm, name: string): Promise<boolean> {
+  return confirm({
+    title: translate("Update {name}?", { name }),
+    icon: ArrowUpCircle,
+    message: translate(
+      "Pull or rebuild its image, then recreate this container only (brief downtime). Volumes and their data are kept.",
+    ),
+    confirmLabel: translate("Update"),
+  });
+}
+
+/** Ask before updating a whole stack (`update`: pull, build, then `up -d`). */
+export function askUpdateStack(confirm: Confirm, project: Project): Promise<boolean> {
+  return confirm({
+    title: translate("Update stack {name}?", { name: project.name }),
+    icon: ArrowUpCircle,
+    message: translate(
+      "Pull every image and rebuild the ones built from source (a git source builds its latest commit), then recreate only the services whose image changed. Volumes and their data are kept.",
+    ),
+    confirmLabel: translate("Update"),
+  });
 }
 
 /** Ask for a new stack name. Resolves to null when cancelled. */
