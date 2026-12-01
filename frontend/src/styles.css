@@ -336,6 +336,29 @@ button.linklike {
   gap: 0.4rem;
 }
 
+/* App icons in the lists (components/AppIcon.tsx) */
+.app-icon {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 4px;
+  object-fit: contain;
+}
+.app-icon-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+.with-icon {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+.with-icon > .app-icon { margin-top: 1px; }
+
 .icon-link svg,
 button.linklike svg {
   color: var(--muted);
@@ -1215,6 +1238,8 @@ pre.diff .diff-gap { color: var(--muted); }
 .exposure-row a { display: inline-flex; align-items: center; gap: 0.25rem; overflow-wrap: anywhere; }
 .exposure-row-header { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
 .exposure-row label { display: flex; flex-direction: column; gap: 0.2rem; }
+.icon-field { display: flex; align-items: flex-end; gap: 0.5rem; }
+.icon-field label { flex: 1; min-width: 0; }
 .exposure-row input[type="text"],
 .exposure-row input[type="number"] { min-width: 0; width: 100%; }
 .exposure-host { display: flex; align-items: center; gap: 0.25rem; }

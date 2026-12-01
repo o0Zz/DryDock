@@ -357,6 +357,20 @@ export const api = {
       method: "POST",
       body: JSON.stringify({ content, service, enabled }),
     }),
+  setIcon: (id: string, content: string, service: string, icon: string) =>
+    request<ComposeContent>(`/api/proxy/projects/${id}/icon`, {
+      method: "POST",
+      body: JSON.stringify({ content, service, icon }),
+    }),
+
+  // icons: an <img> src, not a fetch; the server looks it up once and caches it
+  iconUrl: (source: { image?: string | null; icon?: string | null; host?: string | null }) => {
+    const params = new URLSearchParams();
+    if (source.image) params.set("image", source.image);
+    if (source.icon) params.set("icon", source.icon);
+    if (source.host) params.set("host", source.host);
+    return `/api/icons?${params}`;
+  },
 
   // networks
   listNetworks: () => request<DockerNetwork[]>("/api/networks"),

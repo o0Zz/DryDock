@@ -172,6 +172,8 @@ def _image_version(image: str, labels: dict[str, str]) -> str | None:
 # A service opts in to the scheduled auto-update with this label. Read from the
 # container, so it takes effect once the stack is deployed with it.
 AUTO_UPDATE_LABEL = "drydock.update"
+ICON_LABEL = "drydock.icon"
+EXPOSE_HOST_LABEL = "expose.host"
 AUTO_UPDATE_VALUE = "auto"
 
 
@@ -201,6 +203,8 @@ def _to_schema(container: DockerContainer) -> Container:
         started_at=_optional_time(state.get("StartedAt")),
         finished_at=_optional_time(state.get("FinishedAt")),
         auto_update=labels.get(AUTO_UPDATE_LABEL) == AUTO_UPDATE_VALUE,
+        icon=(labels.get(ICON_LABEL) or "").strip() or None,
+        expose_host=(labels.get(EXPOSE_HOST_LABEL) or "").split(",")[0].strip() or None,
     )
 
 

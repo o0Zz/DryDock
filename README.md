@@ -113,6 +113,7 @@ DryDock reads these labels from your Compose files. The **Services** panel besid
 | `expose.port` | a container port | none | The port the proxy forwards to. |
 | `expose.private` | `true`, `false` | `true` | Private: allowed IPs only (`LAN_RANGES`, your public IP, `TRUSTED_IPS`). `false`: anyone. |
 | `drydock.update` | `auto` | none | The daily auto-update (Settings) pulls and recreates the service when its tag is rebuilt or its git ref moves. Never a newer tag. |
+| `drydock.icon` | `jellyfin` or `https://.../logo.png` | from the image | Icon shown in the lists: a [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) or [selfh.st](https://selfh.st/icons/) name, or an image URL. Without it, DryDock picks one from the image name, then the favicon of the exposed host. |
 
 ```yaml
 services:

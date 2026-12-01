@@ -7,6 +7,7 @@ from app.schemas.proxy import (
     AutoUpdateRequest,
     ExposeRequest,
     ExposureContent,
+    IconRequest,
     ProxyOverview,
     ServiceExposure,
     UnexposeRequest,
@@ -115,4 +116,13 @@ def auto_update(project_id: str, body: AutoUpdateRequest) -> ExposureContent:
         content=proxy_service.set_auto_update(
             body.content, service=body.service, enabled=body.enabled
         )
+    )
+
+
+@router.post("/projects/{project_id}/icon", response_model=ExposureContent)
+def icon(project_id: str, body: IconRequest) -> ExposureContent:
+    """The editor's content with the service's `drydock.icon` label set or dropped."""
+    _project(project_id)
+    return ExposureContent(
+        content=proxy_service.set_icon(body.content, service=body.service, icon=body.icon)
     )

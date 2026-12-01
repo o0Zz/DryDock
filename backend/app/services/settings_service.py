@@ -29,6 +29,9 @@ DEFAULTS: dict[str, Any] = {
     "image_prune_enabled": False,
     "image_prune_day": 6,
     "image_prune_hour": 3,
+    # App icons in the lists (icon_service): fetched once from dashboard-icons or the
+    # service's own site, then cached. Off: lettered badges only, nothing downloaded.
+    "app_icons_enabled": True,
     # Optional webhook fired after a scheduled run finds something notable.
     "notify_webhook_url": "",
     "notify_on_critical": True,

@@ -127,6 +127,9 @@ export default function ExposurePanel({
                   api.setAutoUpdate(projectId, content, exposure.service, enabled),
                 )
               }
+              onIcon={(icon) =>
+                void change(() => api.setIcon(projectId, content, exposure.service, icon))
+              }
             />
           ),
         )}
@@ -144,12 +147,14 @@ function ServiceRow({
   onEdit,
   onRemove,
   onAutoUpdate,
+  onIcon,
 }: {
   exposure: ServiceExposure;
   busy: boolean;
   onEdit: () => void;
   onRemove: () => void;
   onAutoUpdate: (enabled: boolean) => void;
+  onIcon: (icon: string) => void;
 }) {
   const t = useT();
   return (
@@ -199,7 +204,52 @@ function ServiceRow({
         />
         {t("Auto-update")}
       </label>
+      <IconField key={exposure.icon ?? ""} current={exposure.icon} busy={busy} onSave={onIcon} />
     </div>
+  );
+}
+
+/** The `drydock.icon` label: a name from the icon sets or a URL; empty picks one from the image. */
+function IconField({
+  current,
+  busy,
+  onSave,
+}: {
+  current: string | null;
+  busy: boolean;
+  onSave: (icon: string) => void;
+}) {
+  const t = useT();
+  const [value, setValue] = useState(current ?? "");
+  const changed = value.trim() !== (current ?? "");
+  return (
+    <form
+      className="icon-field"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (changed) onSave(value.trim());
+      }}
+    >
+      <label
+        title={t(
+          "Adds drydock.icon: a name from dashboard-icons or selfh.st (jellyfin), or an image URL. Empty: DryDock picks one from the image, then the site's favicon.",
+        )}
+      >
+        {t("Icon")}
+        <input
+          type="text"
+          placeholder={t("from the image")}
+          value={value}
+          disabled={busy}
+          onChange={(event) => setValue(event.target.value)}
+        />
+      </label>
+      {changed && (
+        <button type="submit" className="secondary small" disabled={busy}>
+          {t("Apply")}
+        </button>
+      )}
+    </form>
   );
 }
 
@@ -224,6 +274,11 @@ const LABELS: { label: string; example: string; text: string }[] = [
     label: "drydock.update",
     example: "drydock.update=auto",
     text: msg("auto: the scheduled auto-update (Settings) pulls and recreates the service when its tag is rebuilt or its git ref moves. Never a newer tag."),
+  },
+  {
+    label: "drydock.icon",
+    example: "drydock.icon=jellyfin",
+    text: msg("Icon shown in the lists: a dashboard-icons or selfh.st name, or an image URL. Without it, DryDock picks one from the image, then the exposed site's favicon."),
   },
 ];
 

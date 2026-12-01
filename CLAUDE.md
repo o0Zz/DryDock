@@ -43,7 +43,7 @@ backend/
                        stats_history_service, git_service, git_auth_service, repo_git_service,
                        ai_service, proxy_service, fail2ban_config_service, fail2ban_jails,
                        fail2ban_ini,
-                       blocklist_service
+                       blocklist_service, icon_service
   migrations/versions/ Alembic revisions
   tests/               pytest
 frontend/src/
@@ -109,7 +109,12 @@ Dockerfile             3-stage build (frontend, backend venv, runtime with docke
   - The chat call blocks (up to 180s) instead of being a job: the user waits for the answer. Provider failures map to 502, a missing setup to 400.
   - Only the Compose file is sent, never the `.env`.
   - The system prompt (`COMPOSE_SYSTEM`) lists the labels DryDock reads, so the model writes `expose.*` and `drydock.update` instead of a proxy's own labels.
-- **Labels:** user-facing labels are `expose.host`, `expose.port`, `expose.private` and `drydock.update`. A new one goes in four places: the README's Labels table, `LABELS` in `ExposurePanel`, `COMPOSE_SYSTEM`, and this file. Other `drydock.*` labels are DryDock's own.
+- **App icons** (`icon_service`, `GET /api/icons?image=&icon=&host=`): the lists show an icon per container and stack (`AppIcon`). Docker has none, so the first found wins: the `drydock.icon` label (a name or an http(s) URL), then a name taken from the image (`lscr.io/linuxserver/jellyfin` gives `jellyfin`; role words like `server` are skipped), then the favicon of the first `expose.host` (completed with `proxy_domain`; `apple-touch-icon` first, then `/favicon.ico`).
+  - Names match an index built from dashboard-icons' `metadata.json` and selfh.st's `index.json` on jsDelivr (dashboard-icons first; names before aliases). It is kept in `<data>/icons/index.json` for 7 days; a failed download waits an hour.
+  - Each icon is downloaded once and cached in `<data>/icons/<key>.<ext>`, keyed by label, image without its tag, and host. A miss is cached for a day (`.miss`). Only image media types, 512 kB at most. The browser only talks to DryDock; the route sends a sandboxing CSP, since an SVG may hold scripts.
+  - The `app_icons_enabled` setting (on by default) turns it off: every icon is a 404, and `AppIcon` shows the name's first letter on a colored square.
+  - A stack takes a service's `drydock.icon` first, then its exposed container, its first container, then the first `image:` of the file. The Services panel edits the label (`/api/proxy/projects/{id}/icon`, same round-trip as auto-update).
+- **Labels:** user-facing labels are `expose.host`, `expose.port`, `expose.private`, `drydock.update` and `drydock.icon`. A new one goes in four places: the README's Labels table, `LABELS` in `ExposurePanel`, `COMPOSE_SYSTEM`, and this file. Other `drydock.*` labels are DryDock's own.
 - **Reverse proxy** (`proxy_service`, `/api/proxy`, `proxy_sync`): Traefik routes `https://<host>` to containers. DryDock never carries traffic, so a DryDock restart cuts nothing.
   - The Compose files carry neutral labels that name no proxy: `expose.host` (comma-separated), `expose.port` (container port) and `expose.private` (anything but `false` is private). Every route gets HSTS, no label: everything is HTTPS. They are real Docker labels, so a plain `docker compose up` keeps them.
   - `app/proxy_sync.py` runs as a side container from DryDock's own image (`python -m app.proxy_sync`, label `drydock.proxy-sync=true`). Every 5s it lists the running containers with `expose.host` (one API call) and writes `OUTPUT/expose.yml` for Traefik's file provider, only when it changes (temp file with a dot name, then rename: Traefik must never read a half-written file). It holds one router and one service per route, with the `private` (ipAllowList) and `hsts` middlewares. Traefik watches the folder and keeps its last good config when it refuses a file. Another proxy would need another renderer here, not other labels.

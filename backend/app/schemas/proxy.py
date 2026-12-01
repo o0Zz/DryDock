@@ -17,6 +17,8 @@ class ServiceExposure(BaseModel):
     legacy: bool = False
     # `drydock.update=auto`: the scheduled auto-update may recreate it.
     auto_update: bool = False
+    # `drydock.icon`: an icon URL or a dashboard-icons name; None picks one from the image.
+    icon: str | None = None
 
 
 class ProxyRoute(BaseModel):
@@ -71,3 +73,9 @@ class UnexposeRequest(ExposureContent):
 class AutoUpdateRequest(ExposureContent):
     service: str = Field(min_length=1, max_length=255)
     enabled: bool
+
+
+class IconRequest(ExposureContent):
+    service: str = Field(min_length=1, max_length=255)
+    # A dashboard-icons name or an http(s) URL; empty drops the label.
+    icon: str = Field(default="", max_length=500, pattern=r"^$|^https?://\S+$|^[A-Za-z0-9._-]+$")

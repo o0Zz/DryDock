@@ -10,6 +10,7 @@ import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import AppIcon, { containerIcon } from "../components/AppIcon";
 import ImageName from "../components/ImageName";
 import JobList from "../components/JobList";
 import LogPanel from "../components/LogPanel";
@@ -271,29 +272,34 @@ export default function Containers() {
             {sorting.rows.map((container) => (
               <tr key={container.id}>
                 <td>
-                  <Link
-                    className="row-name"
-                    to={`/containers/${container.id}`}
-                    title={t("Details, logs, CVEs and updates\nCreated {date}", {
-                      date: formatDate(container.created_at),
-                    })}
-                  >
-                    {container.name}
-                  </Link>
-                  {container.compose_project && (
-                    <div className="row-sub">
-                      {projects[container.id] ? (
-                        <Link
-                          to={`/projects/${projects[container.id].id}`}
-                          title={t("Open the stack")}
-                        >
-                          {container.compose_project} / {container.compose_service}
-                        </Link>
-                      ) : (
-                        `${container.compose_project} / ${container.compose_service ?? ""}`
+                  <div className="with-icon">
+                    <AppIcon name={container.name} source={containerIcon(container)} />
+                    <div>
+                      <Link
+                        className="row-name"
+                        to={`/containers/${container.id}`}
+                        title={t("Details, logs, CVEs and updates\nCreated {date}", {
+                          date: formatDate(container.created_at),
+                        })}
+                      >
+                        {container.name}
+                      </Link>
+                      {container.compose_project && (
+                        <div className="row-sub">
+                          {projects[container.id] ? (
+                            <Link
+                              to={`/projects/${projects[container.id].id}`}
+                              title={t("Open the stack")}
+                            >
+                              {container.compose_project} / {container.compose_service}
+                            </Link>
+                          ) : (
+                            `${container.compose_project} / ${container.compose_service ?? ""}`
+                          )}
+                        </div>
                       )}
                     </div>
-                  )}
+                  </div>
                 </td>
                 <td>
                   <Link

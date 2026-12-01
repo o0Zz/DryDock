@@ -57,17 +57,7 @@ def _legacy(key: str) -> bool:
 
 
 def _labels(spec: dict[str, Any]) -> dict[str, str]:
-    """A service's labels as a mapping, from either Compose form (list or mapping)."""
-    raw = spec.get("labels")
-    if isinstance(raw, dict):
-        return {str(key): "" if value is None else str(value) for key, value in raw.items()}
-    if isinstance(raw, list):
-        labels = {}
-        for item in raw:
-            key, _, value = str(item).partition("=")
-            labels[key.strip()] = value.strip()
-        return labels
-    return {}
+    return repo_service.service_labels(spec)
 
 
 def _declared_ports(spec: dict[str, Any]) -> list[int]:
@@ -113,6 +103,7 @@ def describe(name: str, spec: Any) -> ServiceExposure:
         legacy=any(_legacy(key) for key in labels),
         auto_update=labels.get(docker_service.AUTO_UPDATE_LABEL, "").strip()
         == docker_service.AUTO_UPDATE_VALUE,
+        icon=labels.get(docker_service.ICON_LABEL, "").strip() or None,
     )
 
 
@@ -449,6 +440,22 @@ def set_auto_update(content: str, *, service: str, enabled: bool) -> str:
         spec,
         lambda key: key == docker_service.AUTO_UPDATE_LABEL,
         {docker_service.AUTO_UPDATE_LABEL: docker_service.AUTO_UPDATE_VALUE} if enabled else {},
+    )
+    _put_trailing_comment(spec, spec_tail)
+    _put_trailing_comment(data, file_tail)
+    return _dump(yaml, data, content)
+
+
+def set_icon(content: str, *, service: str, icon: str) -> str:
+    """Set the service's `drydock.icon` label, or drop it when `icon` is empty."""
+    yaml, data = _load(content)
+    spec = _service(data, service)
+    spec_tail, file_tail = _take_trailing_comment(spec), _take_trailing_comment(data)
+    icon = icon.strip()
+    _rewrite_labels(
+        spec,
+        lambda key: key == docker_service.ICON_LABEL,
+        {docker_service.ICON_LABEL: icon} if icon else {},
     )
     _put_trailing_comment(spec, spec_tail)
     _put_trailing_comment(data, file_tail)

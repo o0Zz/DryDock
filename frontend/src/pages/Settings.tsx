@@ -332,6 +332,24 @@ export default function Settings() {
           </section>
 
           <section className="section">
+            <h2>{t("App icons")}</h2>
+            <p className="muted">
+              {t(
+                "Icons in the container and stack lists. DryDock downloads each one once, from dashboard-icons and selfh.st (jsDelivr) or the exposed site's favicon, and keeps it in its data folder. The browser never calls out.",
+              )}
+            </p>
+            <label className="checkbox-label">
+              <input
+                type="checkbox"
+                disabled={!user?.is_admin}
+                checked={formValues.app_icons_enabled}
+                onChange={(event) => edit({ app_icons_enabled: event.target.checked })}
+              />
+              {t("Show app icons (off: letters only, nothing downloaded)")}
+            </label>
+          </section>
+
+          <section className="section">
             <h2>{t("Notifications")}</h2>
             <p className="muted">
               {notifyBefore}

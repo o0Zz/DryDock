@@ -418,12 +418,15 @@ from the internet. Only set false when the user asks for public access.
 It never moves to a newer tag, so it suits a floating tag (latest, stable, a major \
 like v3). Do not add it to databases or apps with data migrations (Home Assistant, \
 Nextcloud) unless the user asks.
+- drydock.icon: the icon DryDock shows for the service, a dashboard-icons or \
+selfh.st icon name (jellyfin) or an image URL. Only set it when the user asks: \
+DryDock finds most icons from the image name.
 An exposed service must also join the proxy's Docker network (named proxy unless the \
 file already uses another one, declared at the top level with external: true) and \
 stay on default. The Services panel beside the editor does this for the user. Do \
 not write traefik.* labels: DryDock's proxy sync writes Traefik's \
 config from the expose.* labels. Labels that start with drydock. other than \
-drydock.update are set by DryDock itself; never add them."""
+drydock.update and drydock.icon are set by DryDock itself; never add them."""
 
 _FENCE = re.compile(r"```[ \t]*(?:ya?ml)?[ \t]*\n(.*?)```", re.DOTALL | re.IGNORECASE)
 

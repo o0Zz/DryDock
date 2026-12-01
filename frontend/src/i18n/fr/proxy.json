@@ -59,5 +59,9 @@
   "A bare name in the Services panel becomes <name>.<domain>. Use the domain of the proxy's wildcard certificate.": "Un nom simple dans le panneau Services devient <nom>.<domaine>. Utilisez le domaine du certificat wildcard du proxy.",
   "Routes": "Routes",
   "Has hand-written traefik.* labels. Expose replaces them.": "A des labels traefik.* écrits à la main. Exposer les remplace.",
-  "Type your provider's name as Traefik (lego) spells it, then add its variables to the .env.": "Tapez le nom de votre fournisseur tel que Traefik (lego) l'écrit, puis ajoutez ses variables au .env."
+  "Type your provider's name as Traefik (lego) spells it, then add its variables to the .env.": "Tapez le nom de votre fournisseur tel que Traefik (lego) l'écrit, puis ajoutez ses variables au .env.",
+  "Adds drydock.icon: a name from dashboard-icons or selfh.st (jellyfin), or an image URL. Empty: DryDock picks one from the image, then the site's favicon.": "Ajoute drydock.icon : un nom de dashboard-icons ou selfh.st (jellyfin), ou l'URL d'une image. Vide : DryDock en choisit une d'après l'image, puis le favicon du site.",
+  "Icon": "Icône",
+  "from the image": "d'après l'image",
+  "Icon shown in the lists: a dashboard-icons or selfh.st name, or an image URL. Without it, DryDock picks one from the image, then the exposed site's favicon.": "Icône affichée dans les listes : un nom de dashboard-icons ou selfh.st, ou l'URL d'une image. Sans lui, DryDock en choisit une d'après l'image, puis le favicon du site exposé."
 }

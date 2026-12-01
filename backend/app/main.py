@@ -18,6 +18,7 @@ from app.api import (
     dashboard,
     git,
     host,
+    icons,
     images,
     jobs,
     logs,
@@ -167,6 +168,7 @@ app.include_router(containers.router, dependencies=_auth)
 app.include_router(volumes.router, dependencies=_auth)
 app.include_router(networks.router, dependencies=_auth)
 app.include_router(images.router, dependencies=_auth)
+app.include_router(icons.router, dependencies=_auth)
 app.include_router(scans.router, dependencies=_auth)
 app.include_router(updates.router, dependencies=_auth)
 app.include_router(jobs.router, dependencies=_auth)

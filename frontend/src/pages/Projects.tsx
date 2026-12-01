@@ -1,8 +1,9 @@
-import { ArrowUpCircle, FolderGit2, Plus, Trash2 } from "lucide-react";
+import { ArrowUpCircle, Plus, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import AppIcon, { projectIcon } from "../components/AppIcon";
 import { useConfirm } from "../components/ConfirmDialog";
 import JobList from "../components/JobList";
 import RepoGit from "../components/RepoGit";
@@ -157,7 +158,7 @@ export default function Projects() {
               <tr key={project.id}>
                 <td>
                   <Link className="icon-link row-name" to={`/projects/${project.id}`}>
-                    <FolderGit2 size={15} /> {project.name}
+                    <AppIcon name={project.name} source={projectIcon(project)} /> {project.name}
                   </Link>
                 </td>
                 <td>

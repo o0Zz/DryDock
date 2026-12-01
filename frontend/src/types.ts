@@ -23,6 +23,8 @@ export interface ProjectService {
   image: string | null;
   /** `url#ref` when the service builds from a git repo. */
   git_source: string | null;
+  /** `drydock.icon` label: an icon name or URL. */
+  icon: string | null;
 }
 
 export interface Project {
@@ -154,6 +156,10 @@ export interface Container {
   finished_at: string | null;
   /** Labelled `drydock.update=auto`: the scheduled auto-update may recreate it. */
   auto_update: boolean;
+  /** `drydock.icon` label: an icon name or URL. */
+  icon: string | null;
+  /** First name of `expose.host`, as written: its favicon is an icon fallback. */
+  expose_host: string | null;
 }
 
 export interface ContainerActionResult {
@@ -291,6 +297,8 @@ export interface AppSettings {
   image_prune_day: number;
   /** Hour of the server's clock, 0 to 23. */
   image_prune_hour: number;
+  /** Icons in the lists, fetched once and cached by DryDock. Off: letters only. */
+  app_icons_enabled: boolean;
   notify_webhook_url: string;
   notify_on_critical: boolean;
   notify_on_update: boolean;
@@ -318,6 +326,7 @@ export type SettingsPatch = Partial<
     | "image_prune_enabled"
     | "image_prune_day"
     | "image_prune_hour"
+    | "app_icons_enabled"
     | "notify_webhook_url"
     | "notify_on_critical"
     | "notify_on_update"
@@ -586,6 +595,8 @@ export interface ServiceExposure {
   legacy: boolean;
   /** Labelled `drydock.update=auto`. */
   auto_update: boolean;
+  /** `drydock.icon` label, or null to pick one from the image. */
+  icon: string | null;
 }
 
 export interface ExposeRequest {

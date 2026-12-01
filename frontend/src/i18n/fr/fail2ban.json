@@ -31,7 +31,6 @@
   "Bad bots (user agent)": "Mauvais bots (user agent)",
   "Reading the host…": "Lecture de l'hôte…",
   "Applied: fail2ban checked the config and reloaded.": "Appliqué : fail2ban a vérifié la config et rechargé.",
-  "Apply": "Appliquer",
   "Preview the files": "Aperçu des fichiers",
   "Nothing changes on the host.": "Rien ne change sur l'hôte.",
   "new file": "nouveau fichier",

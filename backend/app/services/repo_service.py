@@ -6,6 +6,7 @@ import re
 from collections import defaultdict
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 import yaml
 
@@ -46,6 +47,20 @@ def _looks_like_compose(path: Path) -> bool:
     return isinstance(data, dict) and isinstance(data.get("services"), dict)
 
 
+def service_labels(spec: dict[str, Any]) -> dict[str, str]:
+    """A service's labels as a mapping, from either Compose form (list or mapping)."""
+    raw = spec.get("labels")
+    if isinstance(raw, dict):
+        return {str(key): "" if value is None else str(value) for key, value in raw.items()}
+    if isinstance(raw, list):
+        labels = {}
+        for item in raw:
+            key, _, value = str(item).partition("=")
+            labels[key.strip()] = value.strip()
+        return labels
+    return {}
+
+
 def _parse_services(compose_path: Path) -> list[ProjectService]:
     data = _load_yaml(compose_path)
     services = data.get("services") if isinstance(data, dict) else None
@@ -60,6 +75,7 @@ def _parse_services(compose_path: Path) -> list[ProjectService]:
                 name=str(name),
                 image=spec.get("image"),
                 git_source=str(source) if source else None,
+                icon=service_labels(spec).get("drydock.icon", "").strip() or None,
             )
         )
     return result

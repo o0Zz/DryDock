@@ -34,6 +34,10 @@ class Container(BaseModel):
     finished_at: datetime | None = None
     # `drydock.update=auto`: the scheduled auto-update may pull and recreate it.
     auto_update: bool = False
+    # `drydock.icon`: an icon URL or a dashboard-icons name, for the lists.
+    icon: str | None = None
+    # First name of `expose.host`, as written: its site's favicon is an icon fallback.
+    expose_host: str | None = None
 
 
 class ContainerRename(BaseModel):

@@ -133,5 +133,8 @@
   "Thursday": "Jeudi",
   "Friday": "Vendredi",
   "Saturday": "Samedi",
-  "Sunday": "Dimanche"
+  "Sunday": "Dimanche",
+  "App icons": "Icônes des applis",
+  "Icons in the container and stack lists. DryDock downloads each one once, from dashboard-icons and selfh.st (jsDelivr) or the exposed site's favicon, and keeps it in its data folder. The browser never calls out.": "Icônes dans les listes de conteneurs et de stacks. DryDock télécharge chacune une seule fois, depuis dashboard-icons et selfh.st (jsDelivr) ou le favicon du site exposé, et la garde dans son dossier de données. Le navigateur ne contacte jamais l'extérieur.",
+  "Show app icons (off: letters only, nothing downloaded)": "Afficher les icônes des applis (désactivé : lettres seulement, rien n'est téléchargé)"
 }

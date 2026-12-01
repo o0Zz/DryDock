@@ -11,6 +11,8 @@ class ProjectService(BaseModel):
     image: str | None = None
     # `url#ref` when the service builds from a git repo; update checks follow its commits.
     git_source: str | None = None
+    # `drydock.icon` label: an icon URL or a dashboard-icons name.
+    icon: str | None = None
 
 
 class Project(BaseModel):

@@ -13,6 +13,7 @@ class SettingsRead(BaseModel):
     image_prune_enabled: bool
     image_prune_day: int
     image_prune_hour: int
+    app_icons_enabled: bool
     notify_webhook_url: str
     notify_on_critical: bool
     notify_on_update: bool
@@ -38,6 +39,7 @@ class SettingsUpdate(BaseModel):
     # 0 is Monday, like APScheduler's day_of_week.
     image_prune_day: int | None = Field(default=None, ge=0, le=6)
     image_prune_hour: int | None = Field(default=None, ge=0, le=23)
+    app_icons_enabled: bool | None = None
     notify_webhook_url: str | None = Field(default=None, max_length=2000)
     notify_on_critical: bool | None = None
     notify_on_update: bool | None = None
