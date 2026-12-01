@@ -290,7 +290,7 @@ export default function Containers() {
                       onJob={track}
                       onError={setError}
                     />
-                    <AutoUpdateBadge container={container} />
+                    <AutoUpdateBadge container={container} compact />
                   </div>
                 </td>
                 <td>
