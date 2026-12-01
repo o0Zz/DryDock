@@ -4,7 +4,8 @@
 # CI passes APP_VERSION. A local `docker compose build` does not, so it is
 # computed here from .git with the same rule as CI: release/X.Y.Z gives
 # X.Y.Z+<commit count>, a vX.Y.Z tag gives X.Y.Z, any other branch gives
-# 0.0.0-<branch>+<commit count>.
+# 0.0.0-<branch>+<commit count>. A tag is only taken when HEAD is on no branch:
+# a git URL context built from #vX.Y.Z, or a detached checkout of the tag.
 # A git URL build context has no .git unless the build passes
 # BUILDKIT_CONTEXT_KEEP_GIT_DIR=1. An ARG here cannot turn it on.
 FROM --platform=$BUILDPLATFORM alpine:3.22 AS version
@@ -28,6 +29,10 @@ RUN set -eu; \
         # Its HEAD is also detached, with the ref it was built from as a branch.
         if [ "$branch" = HEAD ]; then \
             branch=$(g for-each-ref --points-at HEAD --count 1 --format '%(refname:lstrip=2)' refs/heads); \
+            # A tag context (#v1.0.0) has no branch, only the tag.
+            if [ -z "$branch" ]; then \
+                branch=$(g tag --points-at HEAD --list 'v[0-9]*' --sort=-v:refname | head -n 1); \
+            fi; \
             branch="${branch:-HEAD}"; \
         fi; \
         release=$(printf '%s' "$branch" | sed -nE 's#^release/([0-9]+\.[0-9]+(\.[0-9]+)?).*#\1#p'); \
