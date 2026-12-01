@@ -47,18 +47,29 @@ export function containerStateRank(state: string): number {
   return rank === -1 ? CONTAINER_STATE_ORDER.length : rank;
 }
 
-/** The actions that make sense for a container in this state. */
+/**
+ * The actions offered for a container in this state.
+ *
+ * No pause: nobody uses it on a server. Unpause stays for a container paused
+ * elsewhere. No kill either: stop already sends SIGKILL after the grace period,
+ * and while a stop waits, its button turns into kill (`actionWhileBusy`).
+ */
 export function containerActionsFor(state: string): ContainerAction[] {
   switch (state) {
     case "running":
-      return ["stop", "restart", "pause", "kill"];
+      return ["stop", "restart"];
     case "paused":
       return ["unpause", "kill"];
     case "restarting":
-      return ["stop", "kill"];
+      return ["stop"];
     default:
       return ["start"];
   }
+}
+
+/** A stop waiting for the container to exit can be cut short: its button becomes kill. */
+export function actionWhileBusy(action: ContainerAction, busy: ContainerAction | null): ContainerAction {
+  return action === "stop" && (busy === "stop" || busy === "kill") ? "kill" : action;
 }
 
 // xterm.js is heavy; only load it when a console is opened.

@@ -23,6 +23,7 @@ import UpdateAction from "../components/UpdateAction";
 import Uptime from "../components/Uptime";
 import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
 import {
+  actionWhileBusy,
   CONTAINER_ACTION_ICONS,
   CONTAINER_ACTION_LABELS,
   ContainerConsole,
@@ -327,16 +328,21 @@ export default function Containers() {
                     >
                       <ScrollText size={14} />
                     </button>
-                    {containerActionsFor(container.state).map((action) => {
+                    {containerActionsFor(container.state).map((listed) => {
+                      const rowBusy = busy?.startsWith(`${container.id}:`)
+                        ? (busy.slice(container.id.length + 1) as ContainerAction)
+                        : null;
+                      const action = actionWhileBusy(listed, rowBusy);
                       const Icon = CONTAINER_ACTION_ICONS[action];
+                      const label = t(CONTAINER_ACTION_LABELS[action]);
                       return (
                         <button
-                          key={action}
+                          key={listed}
                           type="button"
-                          className="secondary small icon-only"
-                          title={t(CONTAINER_ACTION_LABELS[action])}
-                          aria-label={t(CONTAINER_ACTION_LABELS[action])}
-                          disabled={busy === `${container.id}:${action}`}
+                          className={`secondary small icon-only${action === "kill" ? " kill-now" : ""}`}
+                          title={action === listed ? label : t("Still stopping: kill it now")}
+                          aria-label={label}
+                          disabled={rowBusy === action}
                           onClick={() => runAction(container.id, action)}
                         >
                           <Icon size={14} />

@@ -166,5 +166,6 @@
   "Labelled drydock.update=auto: the scheduled auto-update pulls and recreates it when its tag is rebuilt or its git ref moves.": "Label drydock.update=auto : la mise à jour automatique planifiée le récupère et le recrée quand son tag est reconstruit ou que sa référence git avance.",
   "auto-update": "mise à jour auto",
   "Update the container, or run \"update\" on the project, to rebuild it.": "Mettez à jour le conteneur, ou lancez « update » sur le projet, pour la reconstruire.",
-  "Pull or rebuild the image, then recreate this container": "Télécharger ou reconstruire l'image, puis recréer ce conteneur"
+  "Pull or rebuild the image, then recreate this container": "Télécharger ou reconstruire l'image, puis recréer ce conteneur",
+  "Still stopping: kill it now": "Arrêt toujours en cours : forcer l'arrêt maintenant"
 }

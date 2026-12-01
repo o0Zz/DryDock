@@ -32,6 +32,7 @@ import UpdateAction from "../components/UpdateAction";
 import AutoUpdateBadge from "../components/AutoUpdateBadge";
 import UpdateBadge, { hasUpdate } from "../components/UpdateBadge";
 import {
+  actionWhileBusy,
   CONTAINER_ACTION_ICONS,
   CONTAINER_ACTION_LABELS,
   ContainerConsole,
@@ -196,15 +197,18 @@ export default function ContainerDetail() {
           <HealthBadge health={detail.health} />
         </h1>
         <div className="button-row inline">
-          {containerActionsFor(detail.state).map((action) => {
+          {containerActionsFor(detail.state).map((listed) => {
+            const action = actionWhileBusy(listed, busy);
             const Icon = CONTAINER_ACTION_ICONS[action];
             const label = t(CONTAINER_ACTION_LABELS[action]);
             return (
               <button
-                key={action}
+                key={listed}
                 type="button"
-                className="secondary"
-                disabled={busy !== null}
+                className={action === "kill" ? "secondary kill-now" : "secondary"}
+                title={action === listed ? undefined : t("Still stopping: kill it now")}
+                // The kill that replaces a waiting stop stays clickable.
+                disabled={busy !== null && !(action === "kill" && busy === "stop")}
                 onClick={() => runAction(action)}
               >
                 <Icon size={15} /> {busy === action ? t("{action}…", { action: label }) : label}
