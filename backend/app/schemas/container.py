@@ -14,6 +14,9 @@ class Container(BaseModel):
     id: str
     name: str
     image: str
+    # The image the container runs. It differs from the tag's current image once
+    # the tag is rebuilt or pulled and the container not yet recreated.
+    image_id: str | None = None
     # From the image's org.opencontainers.image.version label; tells what a
     # floating tag like `latest` actually runs.
     image_version: str | None = None
@@ -68,7 +71,6 @@ class NetworkInfo(BaseModel):
 class ContainerDetail(Container):
     """Curated `docker inspect` view for the container detail page."""
 
-    image_id: str | None = None
     command: list[str] | None = None
     entrypoint: list[str] | None = None
     working_dir: str | None = None

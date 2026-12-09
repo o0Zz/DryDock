@@ -1,16 +1,24 @@
-import { Shield, ShieldAlert, ShieldCheck } from "lucide-react";
+import { Shield, ShieldAlert, ShieldCheck, ShieldQuestionMark } from "lucide-react";
 import { formatDate } from "../format";
 import { useT } from "../i18n";
 import type { ScanSummary } from "../types";
 
+/** True when the scan was of another image than `imageId`, e.g. before a rebuild. */
+export function isStaleScan(scan: ScanSummary | undefined, imageId: string | null | undefined): boolean {
+  return Boolean(scan?.image_id && imageId && scan.image_id !== imageId);
+}
+
 /** Compact CVE summary for one image; clicking it queues a (re)scan. */
 export default function ScanBadge({
   scan,
+  imageId,
   pending,
   onScan,
   onOpen,
 }: {
   scan: ScanSummary | undefined;
+  /** The image ID in use now: a scan of another ID is shown as outdated. */
+  imageId?: string | null;
   pending: boolean;
   onScan: () => void;
   onOpen?: (scan: ScanSummary) => void;
@@ -32,6 +40,24 @@ export default function ScanBadge({
   }
 
   const scannedAt = formatDate(scan.scanned_at);
+
+  if (isStaleScan(scan, imageId)) {
+    // Same tag, new image (rebuilt or pulled): the old counts no longer apply.
+    return (
+      <button
+        type="button"
+        className="linklike"
+        title={t("Scanned an older image on {date} ({critical}C · {high}H)\nClick to scan the current one", {
+          date: scannedAt,
+          critical: scan.critical,
+          high: scan.high,
+        })}
+        onClick={onScan}
+      >
+        <ShieldQuestionMark size={14} /> {t("rescan")}
+      </button>
+    );
+  }
 
   if (scan.error) {
     return (

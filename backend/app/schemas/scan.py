@@ -12,6 +12,8 @@ class ScanSummary(BaseModel):
 
     id: int
     image: str
+    # Local image ID scanned; None for an image not present locally or an old row.
+    image_id: str | None = None
     scanned_at: UtcDatetime
     critical: int = 0
     high: int = 0

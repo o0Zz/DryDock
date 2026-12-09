@@ -347,6 +347,7 @@ export default function Images() {
                 <td>
                   <ScanBadge
                     scan={row.scan}
+                    imageId={row.local?.id}
                     pending={false}
                     onScan={() => start(() => api.scanImage(row.image))}
                     onOpen={openDetail}

@@ -27,6 +27,7 @@ import ImageName from "../components/ImageName";
 import JobList from "../components/JobList";
 import LogPanel from "../components/LogPanel";
 import Meter from "../components/Meter";
+import { isStaleScan } from "../components/ScanBadge";
 import ScanFindings from "../components/ScanFindings";
 import UpdateAction from "../components/UpdateAction";
 import AutoUpdateBadge from "../components/AutoUpdateBadge";
@@ -269,7 +270,7 @@ export default function ContainerDetail() {
 
       {tab === "overview" && <OverviewTab detail={detail} isAdmin={!!user?.is_admin} />}
       {tab === "logs" && <LogsTab id={detail.id} name={detail.name} />}
-      {tab === "cves" && <CvesTab image={detail.image} />}
+      {tab === "cves" && <CvesTab image={detail.image} imageId={detail.image_id} />}
       {tab === "updates" && <UpdatesTab container={detail} project={project} />}
 
       {liveStats && tab === "overview" && (
@@ -519,7 +520,7 @@ function LogsTab({ id, name }: { id: string; name: string }) {
   );
 }
 
-function CvesTab({ image }: { image: string }) {
+function CvesTab({ image, imageId }: { image: string; imageId: string | null }) {
   const [history, setHistory] = useState<ScanSummary[] | null>(null);
   const [scan, setScan] = useState<ScanDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -572,6 +573,11 @@ function CvesTab({ image }: { image: string }) {
       </div>
       <JobList jobs={jobs} onDismiss={dismiss} />
       {error && <div className="error">{error}</div>}
+      {scan && history?.[0]?.id === scan.id && isStaleScan(scan, imageId) && (
+        <div className="notice">
+          {t("This scan is of an older image. The container now runs another one: rescan it.")}
+        </div>
+      )}
 
       {history === null ? (
         <div className="empty">{t("Loading…")}</div>

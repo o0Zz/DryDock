@@ -16,6 +16,7 @@ from typing import TypeVar
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.models.job import JobKind
 from app.models.scan import Scan, ScanFinding
 from app.models.update import UpdateCheck
 from app.schemas.common import PruneResult
@@ -50,15 +51,26 @@ RowT = TypeVar("RowT")
 # --- Persistence -------------------------------------------------------------
 
 
+def _current_image_id(image: str) -> str | None:
+    try:
+        return docker_service.local_image_id(image)
+    except docker_service.DockerUnavailable as exc:
+        logger.warning("Could not resolve the image ID of %s: %s", image, exc)
+        return None
+
+
 def _store_scan(db: Session, image: str) -> Scan:
     """Scan one image and persist the outcome, successful or not."""
+    # Read before the scan: trivy resolves the reference itself, so a tag moved
+    # during the scan is flagged stale on the next look instead of hidden.
+    image_id = _current_image_id(image)
     try:
         result = trivy_service.scan_image(image)
     except trivy_service.TrivyError as exc:
         logger.warning("Scan of %s failed: %s", image, exc)
-        scan = Scan(image=image, error=str(exc)[:1000])
+        scan = Scan(image=image, image_id=image_id, error=str(exc)[:1000])
     else:
-        scan = Scan(image=image, **result.counts)
+        scan = Scan(image=image, image_id=image_id, **result.counts)
         scan.findings = [ScanFinding(**asdict(finding)) for finding in result.findings]
     db.add(scan)
     db.commit()
@@ -146,6 +158,45 @@ def _stack_images(compose_path: Path) -> list[str]:
         if service.image
     }
     return sorted(images)
+
+
+def _project_images(compose_path: Path) -> list[str]:
+    """The images the containers of one Compose file run, built ones included."""
+    projects = [
+        project
+        for project in repo_service.discover_projects()
+        if Path(project.compose_path) == compose_path
+    ]
+    return sorted(
+        {
+            container.image
+            for project in repo_service.attach_containers(projects)
+            for container in project.containers
+            if container.image and container.state == "running"
+        }
+    )
+
+
+def _scan_is_stale(db: Session, image: str) -> bool:
+    """True when the image is here and its newest scan is missing or of another image ID."""
+    image_id = _current_image_id(image)
+    if image_id is None:
+        return False
+    newest = db.scalar(select(Scan).where(Scan.image == image).order_by(Scan.id.desc()).limit(1))
+    return newest is None or newest.image_id != image_id
+
+
+def queue_stale_scans(db: Session, images: Sequence[str]) -> list[str]:
+    """Queue a scan for each image a deploy changed, so its CVE badge is not left stale.
+
+    Each is its own job labelled like a manual scan, so the lists show it as pending.
+    """
+    queued = [image for image in images if _scan_is_stale(db, image)]
+    for image in queued:
+        job_service.submit(
+            JobKind.SCAN_IMAGE, f"Scan {image}", scan_runner(lambda image=image: [image])
+        )
+    return queued
 
 
 def all_known_images() -> list[str]:
@@ -387,6 +438,7 @@ def container_update_runner(
         ctx.advance(f"Re-checking {image}")
         source = git_images(compose_path).get(image)
         store_update_check(ctx.db, image, git=source, built=source is not None)
+        queue_stale_scans(ctx.db, [image])
         ctx.advance(f"{service} updated to the latest {image}")
 
     return run
@@ -560,6 +612,7 @@ def auto_update_runner(*, notify: bool = False) -> JobRunner:
                 else:
                     lines.append(f"{target.name}: updated")
                     updated.append(target.name)
+                    queue_stale_scans(ctx.db, [target.image])
             ctx.set_output("\n".join(lines))
             ctx.advance()
 
@@ -596,6 +649,9 @@ def project_action_runner(
             for image in _stack_images(compose_path):
                 if image not in sources:
                     store_update_check(ctx.db, image)
+        if action in ("up", "update", "reload"):
+            # A new or rebuilt image keeps its tag: scan what the containers run now.
+            queue_stale_scans(ctx.db, _project_images(compose_path))
         ctx.advance(f"docker compose {action} done")
 
     return run

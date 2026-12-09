@@ -65,6 +65,7 @@ def _action_result(
         return {"action": action, "exit_code": exit_code, "stdout": stdout, "stderr": stderr}
 
     monkeypatch.setattr(compose_service, "run_action", run_action)
+    monkeypatch.setattr(tasks, "queue_stale_scans", lambda db, images: [])
     return calls
 
 
@@ -87,6 +88,24 @@ def test_project_action_runner_fails_on_non_zero_exit(monkeypatch: pytest.Monkey
         tasks.project_action_runner(COMPOSE, "pull")(ctx)
     # Output is stored before the failure, so the UI can still show it.
     assert ctx.output == "partial\npull access denied"
+
+
+@pytest.mark.parametrize(("action", "scanned"), [("up", True), ("update", True), ("pull", False)])
+def test_project_action_rescans_what_it_recreated(
+    monkeypatch: pytest.MonkeyPatch, action: str, scanned: bool
+) -> None:
+    _action_result(monkeypatch, 0, "", "")
+    monkeypatch.setattr(tasks, "git_images", lambda path: {})
+    monkeypatch.setattr(tasks, "_stack_images", lambda path: [])
+    monkeypatch.setattr(tasks, "store_update_check", lambda db, image, git=None, built=False: None)
+    monkeypatch.setattr(tasks, "_project_images", lambda path: ["docker-app"])
+    queued: list[str] = []
+    monkeypatch.setattr(tasks, "queue_stale_scans", lambda db, images: queued.extend(images))
+
+    tasks.project_action_runner(COMPOSE, action)(FakeJobContext())
+
+    # `pull` recreates nothing: the containers still run the scanned image.
+    assert queued == (["docker-app"] if scanned else [])
 
 
 def test_stack_update_rechecks_its_images(monkeypatch: pytest.MonkeyPatch) -> None:

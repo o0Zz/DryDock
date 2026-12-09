@@ -169,5 +169,8 @@
   "Pull or rebuild the image, then recreate this container": "Télécharger ou reconstruire l'image, puis recréer ce conteneur",
   "Still stopping: kill it now": "Arrêt toujours en cours : forcer l'arrêt maintenant",
   "Labelled for auto-update, but auto-update is off in Settings. Click to update now.": "Label d'auto-update présent, mais l'auto-update est désactivé dans les Paramètres. Cliquez pour mettre à jour maintenant.",
-  "Auto-update on: every day at {time}, when its tag is rebuilt or its git ref moves. Click to update now.": "Auto-update actif : chaque jour à {time}, quand son tag est reconstruit ou que sa référence git avance. Cliquez pour mettre à jour maintenant."
+  "Auto-update on: every day at {time}, when its tag is rebuilt or its git ref moves. Click to update now.": "Auto-update actif : chaque jour à {time}, quand son tag est reconstruit ou que sa référence git avance. Cliquez pour mettre à jour maintenant.",
+  "Scanned an older image on {date} ({critical}C · {high}H)\nClick to scan the current one": "Image précédente analysée le {date} ({critical}C · {high}H)\nCliquer pour analyser l'actuelle",
+  "rescan": "réanalyser",
+  "This scan is of an older image. The container now runs another one: rescan it.": "Cette analyse porte sur une image précédente. Le conteneur en exécute une autre : relancez l'analyse."
 }

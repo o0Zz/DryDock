@@ -139,6 +139,8 @@ export interface Container {
   id: string;
   name: string;
   image: string;
+  /** The image the container runs; a rebuilt tag points elsewhere until it is recreated. */
+  image_id: string | null;
   image_version: string | null;
   status: string;
   state: string;
@@ -189,7 +191,6 @@ export interface NetworkInfo {
 
 /** Curated `docker inspect` view; `raw` and real env values are admin-only. */
 export interface ContainerDetail extends Container {
-  image_id: string | null;
   command: string[] | null;
   entrypoint: string[] | null;
   working_dir: string | null;
@@ -207,6 +208,8 @@ export interface ContainerDetail extends Container {
 export interface ScanSummary {
   id: number;
   image: string;
+  /** Local image ID scanned; null for an image that was not local, or an old scan. */
+  image_id: string | null;
   scanned_at: string;
   critical: number;
   high: number;

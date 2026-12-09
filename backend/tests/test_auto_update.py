@@ -91,6 +91,7 @@ def host(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         steps=[],
         notified=[],
         list_calls=[],
+        scanned=[],  # images queued for a scan after their update
     )
 
     def list_containers(*, all_states: bool = True, label: str | None = None) -> list[Container]:
@@ -116,6 +117,9 @@ def host(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(tasks.host_path_service, "own_container_id", lambda: state.own)
     monkeypatch.setattr(tasks, "git_images", lambda compose_path=None: {})
     monkeypatch.setattr(tasks, "store_update_check", store_update_check)
+    monkeypatch.setattr(
+        tasks, "queue_stale_scans", lambda db, images: state.scanned.extend(images)
+    )
     monkeypatch.setattr(compose_service, "pull_service", step("pull"))
     monkeypatch.setattr(compose_service, "build_service", step("build"))
     monkeypatch.setattr(compose_service, "recreate_service", step("up"))
@@ -159,6 +163,8 @@ def test_updates_only_services_with_a_same_tag_update(host: SimpleNamespace) -> 
     assert host.list_calls[0] == (False, LABEL)
     assert ctx.output == "infra/swag: up to date\ninfra/traefik: updated"
     assert host.notified == [("update.applied", {"updated": ["infra/traefik"], "failed": []})]
+    # The rebuilt image keeps its tag: only the updated one gets a fresh scan.
+    assert host.scanned == ["traefik:latest"]
 
 
 def test_nothing_to_update_sends_nothing(host: SimpleNamespace) -> None:

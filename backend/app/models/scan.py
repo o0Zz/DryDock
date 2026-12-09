@@ -16,6 +16,9 @@ class Scan(Base):
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     image: Mapped[str] = mapped_column(String, index=True, nullable=False)
+    # Local image ID the reference pointed to at scan time. A rebuilt or pulled
+    # tag keeps its name but gets a new ID, so this tells a stale result apart.
+    image_id: Mapped[str | None] = mapped_column(String, nullable=True)
     scanned_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, nullable=False)
     critical: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     high: Mapped[int] = mapped_column(Integer, default=0, nullable=False)

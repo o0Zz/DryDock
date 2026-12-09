@@ -323,6 +323,7 @@ export default function Containers() {
                 <td>
                   <ScanBadge
                     scan={scans[container.image]}
+                    imageId={container.image_id}
                     pending={pendingImages.has(container.image)}
                     onScan={() => start(() => api.scanImage(container.image))}
                     onOpen={() => navigate(`/containers/${container.id}?tab=cves`)}

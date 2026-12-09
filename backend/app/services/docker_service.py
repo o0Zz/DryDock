@@ -189,6 +189,7 @@ def _to_schema(container: DockerContainer) -> Container:
         id=container.id or "",
         name=container.name or "",
         image=image_tags,
+        image_id=attrs.get("Image") or None,
         image_version=_image_version(image_tags, labels),
         status=container.status,
         state=state.get("Status") or container.status,
@@ -290,7 +291,6 @@ def get_container_detail(container_id: str, *, privileged: bool) -> ContainerDet
 
     return ContainerDetail(
         **_to_schema(container).model_dump(),
-        image_id=attrs.get("Image"),
         command=_as_list(config.get("Cmd")),
         entrypoint=_as_list(config.get("Entrypoint")),
         working_dir=config.get("WorkingDir") or None,
@@ -1128,6 +1128,16 @@ def registry_login(registry: str, username: str, password: str) -> None:
 
 
 # --- Images ------------------------------------------------------------------
+
+
+def local_image_id(image: str) -> str | None:
+    """The local image ID a reference points to now, or None when it is not here."""
+    try:
+        return _client().images.get(image).id
+    except DockerImageNotFound:
+        return None
+    except DockerException as exc:
+        raise DockerUnavailable(str(exc)) from exc
 
 
 def local_repo_digest(image: str) -> str | None:

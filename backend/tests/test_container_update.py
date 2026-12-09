@@ -268,6 +268,9 @@ def steps(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
         "store_update_check",
         lambda db, image, git=None, built=False: log.append(("check", image, built)),
     )
+    monkeypatch.setattr(
+        tasks, "queue_stale_scans", lambda db, images: log.append(("scan", *images))
+    )
     return log
 
 
@@ -280,6 +283,7 @@ def test_runner_pulls_recreates_then_rechecks(steps: list[tuple[Any, ...]]) -> N
         ("build", COMPOSE, "nginx", "web"),
         ("up", COMPOSE, "nginx", "web"),
         ("check", "nginx:latest", False),
+        ("scan", "nginx:latest"),
     ]
     assert (ctx.done, ctx.total) == (4, 4)
     assert ctx.messages[-1] == "nginx updated to the latest nginx:latest"
