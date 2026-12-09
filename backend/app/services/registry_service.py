@@ -10,6 +10,7 @@ from __future__ import annotations
 import base64
 import logging
 import re
+import time
 from dataclasses import dataclass
 
 import httpx
@@ -21,6 +22,16 @@ TIMEOUT = 15.0
 PAGE_SIZE = 1000
 # Docker Hub images like home-assistant have thousands of tags; cap the walk.
 MAX_PAGES = 30
+# A 429 waits for the registry's Retry-After (this when it sends none), at most
+# RATE_LIMIT_MAX_WAIT, and gives up after RATE_LIMIT_RETRIES.
+RATE_LIMIT_WAIT = 10.0
+RATE_LIMIT_MAX_WAIT = 60.0
+RATE_LIMIT_RETRIES = 3
+# These list tags in push order, not by name. A newer tag was pushed after the
+# current one, so the walk starts there (`last=<tag>`) and skips the thousands of
+# older ones (immich has a `commit-<sha>` tag per commit). They answer an unknown
+# `last` with an empty list, so a deleted current tag reads as "no newer tag".
+PUSH_ORDER_REGISTRIES = {"ghcr.io", "lscr.io"}
 
 _VERSION_RE = re.compile(r"^(?P<prefix>\D*)(?P<ver>\d+(?:\.\d+)*)(?P<suffix>.*)$")
 _CHALLENGE_RE = re.compile(r'(\w+)="([^"]*)"')
@@ -169,10 +180,27 @@ def _authorization(client: httpx.Client, challenge: str, auth: Credentials) -> s
     return f"Bearer {token}"
 
 
-def list_tags(registry: str, repository: str, auth: Credentials = None) -> list[str]:
-    url: str | None = f"https://{registry}/v2/{repository}/tags/list?n={PAGE_SIZE}"
+def _retry_after(response: httpx.Response) -> float:
+    try:
+        wait = float(response.headers.get("retry-after", ""))
+    except ValueError:
+        wait = RATE_LIMIT_WAIT
+    return min(max(wait, 1.0), RATE_LIMIT_MAX_WAIT)
+
+
+def list_tags(
+    registry: str, repository: str, auth: Credentials = None, after: str | None = None
+) -> list[str]:
+    """The repository's tags, or only those listed after the tag `after`."""
+    url: str | None = str(
+        httpx.URL(
+            f"https://{registry}/v2/{repository}/tags/list",
+            params={"n": PAGE_SIZE, **({"last": after} if after else {})},
+        )
+    )
     headers: dict[str, str] = {}
     tags: list[str] = []
+    retries = RATE_LIMIT_RETRIES
     try:
         with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
             for _ in range(MAX_PAGES):
@@ -183,6 +211,18 @@ def list_tags(registry: str, repository: str, auth: Credentials = None) -> list[
                     challenge = response.headers.get("www-authenticate", "")
                     headers["Authorization"] = _authorization(client, challenge, auth)
                     response = client.get(url, headers=headers)
+                # Checks run in a background job, so waiting out a rate limit is fine.
+                while response.status_code == 429 and retries > 0:
+                    retries -= 1
+                    wait = _retry_after(response)
+                    logger.info("%s rate limited the tag list; retrying in %.0fs", registry, wait)
+                    time.sleep(wait)
+                    response = client.get(url, headers=headers)
+                if response.status_code == 429:
+                    raise RegistryError(
+                        "registry rate limit reached (429)"
+                        + ("" if auth else "; a registry login raises the limit")
+                    )
                 if response.status_code in (401, 403):
                     raise RegistryError(
                         "registry rejected the stored credentials"
@@ -212,4 +252,5 @@ def newer_tags(image: str, auth: Credentials) -> tuple[str | None, str | None]:
     registry, repository, tag = parse_reference(image)
     if parse_version(tag) is None:
         return None, None
-    return find_newer(tag, list_tags(registry, repository, auth))
+    after = tag if registry in PUSH_ORDER_REGISTRIES else None
+    return find_newer(tag, list_tags(registry, repository, auth, after))

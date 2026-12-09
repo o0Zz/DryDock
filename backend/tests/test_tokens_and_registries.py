@@ -2,7 +2,7 @@
 
 import base64
 import json
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -216,6 +216,68 @@ def test_tag_listing_sends_credentials_to_the_token_endpoint(
 
     assert tags == ["1.0", "1.1"]
     assert seen == ["Basic " + base64.b64encode(b"bot:secret").decode()]
+
+
+def _mock_registry(
+    monkeypatch: pytest.MonkeyPatch, handler: Callable[[httpx.Request], httpx.Response]
+) -> None:
+    real_client = httpx.Client
+    monkeypatch.setattr(
+        registry_service.httpx,
+        "Client",
+        lambda **kwargs: real_client(transport=httpx.MockTransport(handler), **kwargs),
+    )
+
+
+def test_push_order_registry_lists_tags_after_the_current_one(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    seen: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.params.get("last"))
+        return httpx.Response(200, json={"tags": ["commit-abc", "v3.1.0", "v4"]})
+
+    _mock_registry(monkeypatch, handler)
+
+    assert registry_service.newer_tags("ghcr.io/immich-app/immich-server:v3", None) == (
+        "v4",
+        None,
+    )
+    assert seen == ["v3"]
+
+    seen.clear()
+    registry_service.newer_tags("nginx:1.27", None)
+    assert seen == [None]
+
+
+def test_tag_listing_waits_out_a_rate_limit(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls: list[int] = []
+    waits: list[float] = []
+    monkeypatch.setattr(registry_service.time, "sleep", waits.append)
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(1)
+        if len(calls) == 1:
+            return httpx.Response(429, headers={"retry-after": "7"})
+        return httpx.Response(200, json={"tags": ["1.0"]})
+
+    _mock_registry(monkeypatch, handler)
+
+    assert registry_service.list_tags("ghcr.io", "org/app") == ["1.0"]
+    assert waits == [7.0]
+
+
+def test_tag_listing_gives_up_after_repeated_rate_limits(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    waits: list[float] = []
+    monkeypatch.setattr(registry_service.time, "sleep", waits.append)
+    _mock_registry(monkeypatch, lambda request: httpx.Response(429))
+
+    with pytest.raises(registry_service.RegistryError, match="rate limit"):
+        registry_service.list_tags("ghcr.io", "org/app")
+    assert waits == [registry_service.RATE_LIMIT_WAIT] * registry_service.RATE_LIMIT_RETRIES
 
 
 def test_edit_keeps_the_password_unless_given(
