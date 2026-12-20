@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { matchesQuery, useFilterQuery, usePageFilter } from "../pageFilter";
 
 export interface Sort<K extends string> {
   column: K;
@@ -23,6 +24,12 @@ interface SortOptions<T, K extends string> {
   descendingFirst?: NoInfer<K>[];
   /** Rows of a lower group always come first, whatever the direction (folders before files). */
   group?: (row: T) => number;
+  /** Puts the table behind the filter bar: the texts a row matches on, and what Enter opens. */
+  filter?: {
+    placeholder: string;
+    text: (row: T) => (string | null | undefined)[];
+    open?: (row: T) => void;
+  };
 }
 
 function loadSort<K extends string>(storageKey: string, columns: string[]): Sort<K> | null {
@@ -43,10 +50,28 @@ function compareValues(a: SortValue, b: SortValue): number {
 /** Click-to-sort state for a table, kept in localStorage. */
 export function useSort<T, K extends string>(
   rows: T[] | null | undefined,
-  { storageKey, columns, initial, descendingFirst = [], group }: SortOptions<T, K>,
+  { storageKey, columns, initial, descendingFirst = [], group, filter }: SortOptions<T, K>,
 ): Sorting<K> & { rows: T[] } {
   const [sort, setSort] = useState<Sort<K> | null>(
     () => loadSort<K>(storageKey, Object.keys(columns)) ?? initial ?? null,
+  );
+  const query = useFilterQuery();
+  const sorted = sortRows(
+    rows && filter ? rows.filter((row) => matchesQuery(query, filter.text(row))) : rows,
+    sort,
+    columns,
+    group,
+  );
+  const first = sorted[0];
+  usePageFilter(
+    filter
+      ? {
+          placeholder: filter.placeholder,
+          shown: sorted.length,
+          total: rows?.length ?? 0,
+          onSubmit: filter.open && first !== undefined ? () => filter.open?.(first) : undefined,
+        }
+      : null,
   );
 
   useEffect(() => {
@@ -65,8 +90,17 @@ export function useSort<T, K extends string>(
         : { column, descending: descendingFirst.includes(column) },
     );
 
-  if (!rows) return { sort, toggle, rows: [] };
-  if (!sort) return { sort, toggle, rows };
+  return { sort, toggle, rows: sorted };
+}
+
+function sortRows<T, K extends string>(
+  rows: T[] | null | undefined,
+  sort: Sort<K> | null,
+  columns: Record<K, (row: T) => SortValue>,
+  group: ((row: T) => number) | undefined,
+): T[] {
+  if (!rows) return [];
+  if (!sort) return rows;
 
   const value = columns[sort.column];
   const tieBreak = columns[Object.keys(columns)[0] as K];
@@ -78,11 +112,10 @@ export function useSort<T, K extends string>(
     if (left == null || right == null) return left == null ? (right == null ? 0 : 1) : -1;
     return direction * compareValues(left, right);
   };
-  const sorted = [...rows].sort(
+  return [...rows].sort(
     (a, b) =>
       (group ? group(a) - group(b) : 0) ||
       compare(a, b) ||
       compareValues(tieBreak(a), tieBreak(b)),
   );
-  return { sort, toggle, rows: sorted };
 }

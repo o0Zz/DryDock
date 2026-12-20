@@ -10,6 +10,7 @@ Everything DryDock does, by job. The [README](../README.md) has the short versio
 - **Images:** see which images are in use, and remove or prune the rest. A weekly prune can run on its own (Settings, off by default).
 - **Volumes:** named volume management. Admins can browse the files in a volume (read-only) and download them.
 - **Networks:** driver, subnet and attached containers of every network. Remove one, or prune the custom networks no container uses. Networks of stopped stacks are kept, unlike `docker network prune`.
+- **Filter bar:** one filter at the top of every page. Start typing anywhere on a page, no click needed, and its list filters as you type: stacks, containers, images, volumes, networks, routes, bans, users, the files of a volume, and log lines. Several words must all match (`immich server`). **Enter** opens the first row, **Escape** clears, `/` or **Ctrl+K** puts the cursor in the bar. On a page with no list (dashboard, settings, a stack or container page) it jumps instead: type part of a name, pick a stack or container, **Enter** opens it. On a phone it is a search icon.
 - **Background jobs:** scans, update checks, stack actions and prunes run in the background. The top bar shows progress from any page. Compose commands run in a short-lived helper container, so DryDock can update its own stack and come back.
 
 ## Expose

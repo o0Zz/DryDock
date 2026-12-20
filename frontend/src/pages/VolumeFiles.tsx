@@ -31,6 +31,13 @@ export default function VolumeFiles() {
     },
     descendingFirst: ["size", "modified"],
     group: (entry) => (entry.type === "dir" ? 0 : 1),
+    filter: {
+      placeholder: t("Filter files…"),
+      text: (entry) => [entry.name],
+      open: (entry) => {
+        if (entry.type === "dir") open(joinPath(listing?.path ?? path, entry.name));
+      },
+    },
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);

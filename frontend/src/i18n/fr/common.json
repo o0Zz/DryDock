@@ -59,5 +59,13 @@
   "Add": "Ajouter",
   "Your password and API tokens": "Votre mot de passe et vos jetons d'API",
   "AI assistant": "Assistant IA",
-  "Apply": "Appliquer"
+  "Apply": "Appliquer",
+  "Go to a stack or container…": "Aller à une stack ou un conteneur…",
+  "Filter": "Filtrer",
+  "Type anywhere to filter. Enter opens the first one, Escape clears.": "Tapez n'importe où pour filtrer. Entrée ouvre le premier, Échap efface.",
+  "Clear the filter": "Effacer le filtre",
+  "No match.": "Aucun résultat.",
+  "stack": "stack",
+  "container": "conteneur",
+  "Filter users…": "Filtrer les utilisateurs…"
 }

@@ -17,6 +17,7 @@ import {
 import { useEffect, useState } from "react";
 import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
+import FilterBar from "./components/FilterBar";
 import JobsIndicator from "./components/JobsIndicator";
 import LanguagePicker from "./components/LanguagePicker";
 import { useT } from "./i18n";
@@ -75,6 +76,7 @@ export default function App() {
           <Anchor size={22} />
           DryDock <span className="version">v{__APP_VERSION__}</span>
         </div>
+        <FilterBar />
         <div className="topbar-user">
           <JobsIndicator />
           <LanguagePicker />

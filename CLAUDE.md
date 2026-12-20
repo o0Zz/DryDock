@@ -50,7 +50,9 @@ frontend/src/
   pages/               one file per route
   components/          shared UI (LogPanel, JobList, JobsIndicator, ContainerConsole,
                        ComposeAssistant, AiSettings, ExposurePanel, ...)
-  hooks/               useJobs, useContainerStats, useSort (click-to-sort tables with SortHeader)
+  hooks/               useJobs, useContainerStats, useSort (click-to-sort tables with SortHeader,
+                       and the filter bar's rows)
+  pageFilter.tsx       the topbar filter's context (FilterBar)
   api.ts, types.ts     typed API client and response types
   i18n.tsx, i18n/fr/   translations: English text is the key, one JSON file per UI area
 docs/                  user docs (features, reverse-proxy, git, troubleshooting) and
@@ -128,6 +130,9 @@ Dockerfile             3-stage build (frontend, backend venv, runtime with docke
   - The route list reads every Compose file, and resolves `${VAR}` in host names from the stack's `.env`. A host another stack uses is refused (409). The Proxy page shows the proxy's container and the sync's. The proxy is found by its `drydock.proxy` label (its value is the `kind`), else by image name (`traefik`); the running one wins over a stopped copy.
   - Settings: `proxy_domain` (a bare name gets `.<domain>`) and `proxy_network`.
 - **Networks** (`docker_service`): a network's inspect only lists running containers, and `docker network prune` goes by that, so it would remove the networks of stopped stacks. DryDock builds usage from every container's `NetworkSettings.Networks`, keyed by network name (a container that never started has no `NetworkID` yet). Remove and prune refuse used networks and Docker's own (`bridge`, `host`, `none`); prune is a job that removes the free ones one by one.
+- **Filter bar** (`FilterBar`, `pageFilter.tsx`): one filter in the topbar for every page. A key press outside a field, an editor or a dialog lands in it, so a page filters as soon as it opens. `/` and Ctrl+K focus it, Escape clears it, and it empties on every navigation (path or query, so a tab or folder too).
+  - A page opts in with `usePageFilter({ placeholder, shown, total, onSubmit })` and reads the text with `useFilterQuery()`. A table does both through `useSort`'s `filter` option (`text` per row, `open` for Enter on the first sorted row). Registrations stack: a tab registers over its page, and the page's comes back when it unmounts. `matchesQuery` needs every word somewhere in the row's texts.
+  - With no registration (dashboard, settings, detail pages) it is a "go to": it lists the stacks and containers that match (fetched once, kept 30s), and Enter or a click opens one.
 - **Live data:** logs use SSE (`/api/logs/...`). Container stats are polled every 5s. Each poll also feeds `stats_history_service`, an in-memory ring buffer (60 samples, about 5 min, lost on restart) behind the CPU and memory sparklines. It has no sampler of its own, so it only fills while a page polls. The console is a WebSocket (`/api/containers/{id}/exec`).
 - **Dashboard:** `/api/dashboard` returns counts and the "needs attention" lists in one call. CVE and update counts only include tracked images (running or named in a Compose file), so replaced tags stop counting. Host facts come from `docker info`.
   - Host load (`/api/dashboard/host`, polled every 5s) comes from `host_service`. It reads `/proc` and `/sys/class/thermal`. These are not namespaced, so inside the container they describe the host. Each value is `null` where missing (Windows dev, VMs without a sensor).

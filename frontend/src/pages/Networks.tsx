@@ -27,6 +27,16 @@ export default function Networks() {
     },
     initial: { column: "name", descending: false },
     descendingFirst: ["containers", "created"],
+    filter: {
+      placeholder: t("Filter networks…"),
+      text: (network) => [
+        network.name,
+        network.driver,
+        network.compose_project,
+        ...network.subnets,
+        ...network.used_by.map((networkUser) => networkUser.name),
+      ],
+    },
   });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

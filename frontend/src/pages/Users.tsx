@@ -32,6 +32,7 @@ export default function Users() {
     },
     initial: { column: "username", descending: false },
     descendingFirst: ["created"],
+    filter: { placeholder: t("Filter users…"), text: (user) => [user.username] },
   });
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);

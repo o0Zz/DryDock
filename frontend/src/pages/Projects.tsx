@@ -59,6 +59,16 @@ export default function Projects() {
     },
     initial: { column: "name", descending: false },
     descendingFirst: ["services", "modified"],
+    filter: {
+      placeholder: t("Filter stacks…"),
+      text: (project) => [
+        project.name,
+        project.relative_path,
+        ...project.services.flatMap((service) => [service.name, service.image]),
+        ...project.containers.map((container) => container.image),
+      ],
+      open: (project) => navigate(`/projects/${project.id}`),
+    },
   });
 
   const load = useCallback((): void => {

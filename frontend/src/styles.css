@@ -1027,6 +1027,91 @@ button.danger { background: #cf222e; }
   font-size: 0.8rem;
 }
 
+/* --- Filter bar (topbar) -------------------------------------------------- */
+
+.filter-bar {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  min-width: 0;
+  margin: 0 1.5rem;
+}
+.filter-bar-toggle { display: none; }
+.filter-bar-field {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+}
+.filter-bar-field input[type="text"] {
+  width: 100%;
+  padding-left: 2rem;
+  padding-right: 4.5rem;
+}
+.filter-bar-icon {
+  position: absolute;
+  left: 0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--muted);
+  pointer-events: none;
+}
+.filter-bar-count {
+  position: absolute;
+  right: 2rem;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+.filter-bar-clear {
+  position: absolute;
+  right: 0.35rem;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  padding: 0.2rem;
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.filter-bar-count.none { color: #cf222e; }
+.filter-bar-clear:hover { color: var(--text); }
+.filter-bar-results {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 200;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+.filter-bar-results li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.filter-bar-results li.muted { cursor: default; }
+.filter-bar-results li.highlight { background: var(--bg); }
+.filter-bar-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.filter-bar-kind { font-size: 0.75rem; }
+
 /* --- Phone and narrow tablet --------------------------------------------- */
 
 /* Only shown on narrow screens. */
@@ -1049,6 +1134,21 @@ button.danger { background: #cf222e; }
     gap: 0.5rem;
   }
   .brand { font-size: 1.05rem; gap: 0.4rem; }
+  /* The filter is an icon until it is opened or holds text. */
+  .filter-bar { flex: 0 0 auto; margin: 0 0 0 auto; }
+  .filter-bar-toggle { display: inline-flex; }
+  .filter-bar-field { display: none; }
+  /* Open, it covers the whole topbar: there is no room beside the rest. */
+  .filter-bar.open {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    align-items: center;
+    padding: 0 0.75rem;
+    background: var(--panel);
+  }
+  .filter-bar.open .filter-bar-toggle { display: none; }
+  .filter-bar.open .filter-bar-field { display: block; max-width: none; }
   .menu-toggle { display: inline-flex; }
   .topbar-user { gap: 0.4rem; }
   .topbar-user-name,

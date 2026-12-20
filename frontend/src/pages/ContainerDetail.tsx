@@ -44,6 +44,7 @@ import { formatBytes, formatDate, shortCommit } from "../format";
 import { useContainerStats } from "../hooks/useContainerStats";
 import { useJobs } from "../hooks/useJobs";
 import { msg, useT } from "../i18n";
+import { useFilterQuery, usePageFilter } from "../pageFilter";
 import type {
   ContainerAction,
   ContainerDetail as ContainerDetailData,
@@ -499,24 +500,11 @@ function OverviewTab({ detail, isAdmin }: { detail: ContainerDetailData; isAdmin
 }
 
 function LogsTab({ id, name }: { id: string; name: string }) {
-  const [filter, setFilter] = useState("");
   const t = useT();
+  const filter = useFilterQuery();
+  usePageFilter({ placeholder: t("Filter lines…") });
   return (
-    <>
-      <div className="button-row">
-        <input
-          placeholder={t("Filter lines…")}
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-        />
-      </div>
-      <LogPanel
-        inline
-        title={name}
-        url={`/api/logs/container/${id}?tail=200`}
-        filter={filter}
-      />
-    </>
+    <LogPanel inline title={name} url={`/api/logs/container/${id}?tail=200`} filter={filter} />
   );
 }
 

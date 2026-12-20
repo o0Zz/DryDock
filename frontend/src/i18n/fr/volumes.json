@@ -10,5 +10,8 @@
   "No volumes found.": "Aucun volume.",
   "Browse files": "Parcourir les fichiers",
   "Volume is attached to a container": "Le volume est attaché à un conteneur",
-  "Delete volume": "Supprimer le volume"
+  "Delete volume": "Supprimer le volume",
+  "Filter volumes…": "Filtrer les volumes…",
+  "Filter networks…": "Filtrer les réseaux…",
+  "Filter files…": "Filtrer les fichiers…"
 }

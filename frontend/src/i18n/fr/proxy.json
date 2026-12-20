@@ -64,5 +64,6 @@
   "Icon": "Icône",
   "from the image": "d'après l'image",
   "Icon shown in the lists: a dashboard-icons or selfh.st name, or an image URL. Without it, DryDock picks one from the image, then the exposed site's favicon.": "Icône affichée dans les listes : un nom de dashboard-icons ou selfh.st, ou l'URL d'une image. Sans lui, DryDock en choisit une d'après l'image, puis le favicon du site exposé.",
-  "A dashboard in the proxy's FRAME_ANCESTORS may show it in an iframe. Replaces the service's own Content-Security-Policy.": "Un tableau de bord listé dans FRAME_ANCESTORS du proxy peut l'afficher dans une iframe. Remplace la Content-Security-Policy du service."
+  "A dashboard in the proxy's FRAME_ANCESTORS may show it in an iframe. Replaces the service's own Content-Security-Policy.": "Un tableau de bord listé dans FRAME_ANCESTORS du proxy peut l'afficher dans une iframe. Remplace la Content-Security-Policy du service.",
+  "Filter routes…": "Filtrer les routes…"
 }

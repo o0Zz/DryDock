@@ -57,7 +57,6 @@ export default function Images() {
   const [notice, setNotice] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [filter, setFilter] = useState("");
   const [detail, setDetail] = useState<ScanDetail | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
@@ -148,20 +147,17 @@ export default function Images() {
       if (row) row.update = update;
     });
 
-    const needle = filter.trim().toLowerCase();
-    return [...byImage.values()]
-      .filter((row) => !needle || row.image.toLowerCase().includes(needle))
-      .sort((left, right) => {
-        const [leftCritical, leftHigh, leftUpdate, leftName] = rank(left);
-        const [rightCritical, rightHigh, rightUpdate, rightName] = rank(right);
-        return (
-          leftCritical - rightCritical ||
-          leftHigh - rightHigh ||
-          leftUpdate - rightUpdate ||
-          leftName.localeCompare(rightName)
-        );
-      });
-  }, [scans, updates, running, composeImages, localImages, filter]);
+    return [...byImage.values()].sort((left, right) => {
+      const [leftCritical, leftHigh, leftUpdate, leftName] = rank(left);
+      const [rightCritical, rightHigh, rightUpdate, rightName] = rank(right);
+      return (
+        leftCritical - rightCritical ||
+        leftHigh - rightHigh ||
+        leftUpdate - rightUpdate ||
+        leftName.localeCompare(rightName)
+      );
+    });
+  }, [scans, updates, running, composeImages, localImages]);
 
   // No default: rows stay worst first until a header is clicked.
   const sorting = useSort(rows, {
@@ -180,6 +176,14 @@ export default function Images() {
       scanned: (row) => (row.scan ? Date.parse(row.scan.scanned_at) : null),
     },
     descendingFirst: ["cves", "fixable", "update", "scanned"],
+    filter: {
+      placeholder: t("Filter images…"),
+      text: (row) => [row.image],
+      // Enter opens the CVE list of a scanned image.
+      open: (row) => {
+        if (row.scan && !row.scan.error) void openDetail(row.scan);
+      },
+    },
   });
 
   const onDelete = useCallback(
@@ -293,15 +297,10 @@ export default function Images() {
       {notice && <div className="output ok padded">{notice}</div>}
 
       <div className="button-row">
-        <input
-          placeholder={t("Filter images…")}
-          value={filter}
-          onChange={(event) => setFilter(event.target.value)}
-        />
         <span className="muted">
-          {rows.length === 1
-            ? t("{count} image", { count: rows.length })
-            : t("{count} images", { count: rows.length })}
+          {sorting.rows.length === 1
+            ? t("{count} image", { count: sorting.rows.length })
+            : t("{count} images", { count: sorting.rows.length })}
         </span>
       </div>
 

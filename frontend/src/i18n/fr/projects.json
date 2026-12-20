@@ -120,5 +120,6 @@
   "Update stack {name}?": "Mettre à jour la stack {name} ?",
   "Pull every image and rebuild the ones built from source (a git source builds its latest commit), then recreate only the services whose image changed. Volumes and their data are kept.": "Télécharge chaque image et reconstruit celles construites depuis les sources (une source git construit son dernier commit), puis recrée seulement les services dont l'image a changé. Les volumes et leurs données sont conservés.",
   "Pull or rebuild the images, then recreate what changed": "Télécharger ou reconstruire les images, puis recréer ce qui a changé",
-  "The last update check found a newer image or git commit": "La dernière vérification a trouvé une image ou un commit git plus récent"
+  "The last update check found a newer image or git commit": "La dernière vérification a trouvé une image ou un commit git plus récent",
+  "Filter stacks…": "Filtrer les stacks…"
 }

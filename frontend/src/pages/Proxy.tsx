@@ -9,12 +9,13 @@ import {
   ShieldBan,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { VisibilityBadge } from "../components/ExposurePanel";
 import ProxySecurity from "../components/ProxySecurity";
 import { useT } from "../i18n";
+import { matchesQuery, useFilterQuery, usePageFilter } from "../pageFilter";
 import { PROXY_TEMPLATES } from "../stackTemplates";
 import type { ProxyContainer, ProxyOverview } from "../types";
 
@@ -111,6 +112,17 @@ export default function Proxy() {
 function RoutesTab({ proxy, onSaved }: { proxy: ProxyOverview; onSaved: () => Promise<void> }) {
   const t = useT();
   const { user } = useAuth();
+  const navigate = useNavigate();
+  const query = useFilterQuery();
+  const routes = proxy.routes.filter((route) =>
+    matchesQuery(query, [...route.hosts, route.project_name, route.service]),
+  );
+  usePageFilter({
+    placeholder: t("Filter routes…"),
+    shown: routes.length,
+    total: proxy.routes.length,
+    onSubmit: routes[0] ? () => navigate(`/projects/${routes[0].project_id}`) : undefined,
+  });
   return (
     <>
       <p className="muted">
@@ -189,7 +201,7 @@ function RoutesTab({ proxy, onSaved }: { proxy: ProxyOverview; onSaved: () => Pr
               </tr>
             </thead>
             <tbody>
-              {proxy.routes.map((route) => (
+              {routes.map((route) => (
                 <tr key={`${route.project_id}/${route.service}`}>
                   <td>
                     {route.hosts.map((host) => (

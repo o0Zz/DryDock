@@ -49,7 +49,7 @@
   "Reset default jails": "Réinitialiser les jails par défaut",
   "Edit": "Modifier",
   "{retries} tries in {window}, ban {bantime}": "{retries} essais en {window}, ban {bantime}",
-  "Filter by IP or jail…": "Filtrer par IP ou jail…",
+  "Filter bans by IP or jail…": "Filtrer les bannissements par IP ou jail…",
   "No jail named {name} on the host.": "Aucun jail nommé {name} sur l'hôte.",
   "A jail already has this name.": "Un jail porte déjà ce nom.",
   "Letters, digits, . _ and - only.": "Lettres, chiffres, . _ et - uniquement.",

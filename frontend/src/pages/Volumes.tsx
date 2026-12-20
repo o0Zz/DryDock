@@ -1,6 +1,6 @@
 import { HardDrive, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useConfirm } from "../components/ConfirmDialog";
@@ -17,6 +17,7 @@ export default function Volumes() {
   const confirm = useConfirm();
   const t = useT();
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [volumes, setVolumes] = useState<Volume[] | null>(null);
   const sorting = useSort(volumes, {
     storageKey: "drydock.sort.volumes",
@@ -29,6 +30,18 @@ export default function Volumes() {
     },
     initial: { column: "name", descending: false },
     descendingFirst: ["used", "created"],
+    filter: {
+      placeholder: t("Filter volumes…"),
+      text: (volume) => [
+        volume.name,
+        volume.compose_project,
+        ...volume.used_by.map((volumeUser) => volumeUser.name),
+      ],
+      // Only admins may browse a volume's files.
+      open: user?.is_admin
+        ? (volume) => navigate(`/volumes/${encodeURIComponent(volume.name)}`)
+        : undefined,
+    },
   });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);

@@ -75,6 +75,17 @@ export default function Containers() {
     },
     initial: { column: "name", descending: false },
     descendingFirst: ["cpu", "memory"],
+    filter: {
+      placeholder: t("Filter containers…"),
+      text: (container) => [
+        container.name,
+        container.image,
+        container.compose_project,
+        container.compose_service,
+        container.state,
+      ],
+      open: (container) => navigate(`/containers/${container.id}`),
+    },
   });
 
   const refresh = useCallback((): void => {

@@ -62,15 +62,8 @@ export default function ProxySecurity() {
 
 function Bans({ report }: { report: Fail2banReport }) {
   const t = useT();
-  const [filter, setFilter] = useState("");
-  const needle = filter.trim().toLowerCase();
-  const bans = needle
-    ? report.active_bans.filter(
-        (ban) => ban.ip.includes(needle) || ban.jail.toLowerCase().includes(needle),
-      )
-    : report.active_bans;
   // No default: the server lists the newest bans first.
-  const sorting = useSort(bans, {
+  const sorting = useSort(report.active_bans, {
     storageKey: "drydock.sort.bans",
     columns: {
       banned: (ban) => Date.parse(ban.banned_at),
@@ -81,6 +74,7 @@ function Bans({ report }: { report: Fail2banReport }) {
       times: (ban) => ban.ban_count,
     },
     descendingFirst: ["banned", "until", "times"],
+    filter: { placeholder: t("Filter bans by IP or jail…"), text: (ban) => [ban.ip, ban.jail] },
   });
 
   return (
@@ -90,13 +84,6 @@ function Bans({ report }: { report: Fail2banReport }) {
         <p className="muted">{t("Nobody is banned right now.")}</p>
       ) : (
         <>
-          <div className="button-row">
-            <input
-              placeholder={t("Filter by IP or jail…")}
-              value={filter}
-              onChange={(event) => setFilter(event.target.value)}
-            />
-          </div>
           <table className="projects-table">
             <thead>
               <tr>
