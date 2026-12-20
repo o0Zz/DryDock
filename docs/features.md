@@ -36,5 +36,6 @@ Everything DryDock does, by job. The [README](../README.md) has the short versio
 - **Git logins:** admins save a login per git host (GitHub, Gitea, your own) on the Settings page. Builds from a private git URL and their update checks use it, with no token in your Compose files. Given a repo URL, DryDock checks the login before it saves it.
 - **Git for the repo folder:** when your Compose folder is in a git repo, the Projects page lists the changes and has **Commit & push** and **Pull** (fast-forward only), for admins. See [Git](git.md).
 - **AI assistant:** a chat beside the Compose editor. Ask for a change ("add a healthcheck to web"), see the diff, apply it to the editor, then save as usual. Nothing is saved for you. Admins pick the provider on the Settings page: OpenAI (or any OpenAI-compatible server, such as Ollama), Anthropic with an API key, or GitHub Copilot with a GitHub sign-in. Only the Compose file is sent, never the `.env`.
-- **English and French:** pick the language in the top bar; it defaults to your browser's. Works on a phone too: the menu folds into a drawer.
+- **Account menu:** the avatar at the top right opens your account page (password, API tokens), the language and sign out.
+- **English and French:** pick the language in the account menu; it defaults to your browser's. Works on a phone too: the menu folds into a drawer.
 - **Logs page:** DryDock's own log, to see why a scan or a check failed.

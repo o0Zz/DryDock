@@ -42,16 +42,6 @@ body {
   gap: 0.75rem;
 }
 
-.topbar-user-name {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  font-weight: 600;
-  font-size: 0.9rem;
-}
-a.topbar-user-name { color: var(--text); text-decoration: none; }
-a.topbar-user-name:hover { color: var(--accent); }
-
 .sidebar {
   grid-area: sidebar;
   background: var(--panel);
@@ -1010,22 +1000,98 @@ button.danger { background: #cf222e; }
 }
 .confirm-steps svg { color: var(--accent); flex-shrink: 0; }
 
-/* --- Language picker ----------------------------------------------------- */
+/* --- Account menu (topbar) ---------------------------------------------- */
 
-.language-picker {
+.user-menu { position: relative; }
+button.user-menu-button {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  color: var(--muted);
-}
-.language-picker select {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--panel);
+  gap: 0.45rem;
+  background: transparent;
   color: var(--text);
-  padding: 0.2rem 0.3rem;
+  border: 1px solid transparent;
+  padding: 0.2rem 0.4rem 0.2rem 0.2rem;
+  border-radius: 999px;
+  font-weight: 600;
+  font-size: 0.9rem;
+  text-transform: none;
+}
+button.user-menu-button:hover,
+button.user-menu-button[aria-expanded="true"] { border-color: var(--border); background: var(--bg); }
+.user-menu-chevron { color: var(--muted); }
+.user-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.user-avatar.large { width: 2.25rem; height: 2.25rem; font-size: 1rem; }
+.user-menu-dropdown {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.4rem);
+  min-width: 260px;
+  padding: 0.35rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  z-index: 200;
+}
+.user-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0.6rem 0.7rem;
+  margin-bottom: 0.3rem;
+  border-bottom: 1px solid var(--border);
+}
+.user-menu-header-name { font-weight: 600; }
+.user-menu-role { color: var(--muted); font-size: 0.8rem; white-space: nowrap; }
+.user-menu-item,
+button.user-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.45rem 0.6rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  justify-content: flex-start;
+  text-align: left;
+  text-decoration: none;
+  text-transform: none;
+  cursor: pointer;
+}
+.user-menu-item:hover,
+.user-menu-item:focus-visible { background: var(--bg); outline: none; }
+.user-menu-item svg { color: var(--muted); }
+.user-menu-item.indent { padding-left: 0.85rem; }
+.user-menu-check { display: inline-flex; width: 14px; }
+.user-menu-check svg { color: var(--accent); }
+button.user-menu-item.sign-out,
+button.user-menu-item.sign-out svg { color: #cf222e; }
+.user-menu-section {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.6rem 0.2rem;
+  color: var(--muted);
   font-size: 0.8rem;
 }
+.user-menu-separator { height: 1px; margin: 0.3rem 0; background: var(--border); }
 
 /* --- Filter bar (topbar) -------------------------------------------------- */
 
@@ -1151,11 +1217,11 @@ button.danger { background: #cf222e; }
   .filter-bar.open .filter-bar-field { display: block; max-width: none; }
   .menu-toggle { display: inline-flex; }
   .topbar-user { gap: 0.4rem; }
-  .topbar-user-name,
+  .user-menu-name,
+  .user-menu-chevron,
   .version,
   .hide-narrow,
   .jobs-pill-label { display: none; }
-  .language-picker svg { display: none; }
 
   /* The sidebar becomes a drawer over the page. */
   .sidebar {

@@ -5,7 +5,6 @@ import {
   HardDrive,
   Layers,
   LayoutDashboard,
-  LogOut,
   Menu,
   Network,
   Boxes,
@@ -15,11 +14,11 @@ import {
   Users as UsersIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link, Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "./auth";
 import FilterBar from "./components/FilterBar";
 import JobsIndicator from "./components/JobsIndicator";
-import LanguagePicker from "./components/LanguagePicker";
+import UserMenu from "./components/UserMenu";
 import { useT } from "./i18n";
 import ContainerDetail from "./pages/ContainerDetail";
 import Containers from "./pages/Containers";
@@ -41,7 +40,7 @@ import VolumeFiles from "./pages/VolumeFiles";
 import Volumes from "./pages/Volumes";
 
 export default function App() {
-  const { user, loading, logout } = useAuth();
+  const { user, loading } = useAuth();
   const t = useT();
   // Phone layout: the sidebar is a drawer, closed again after each navigation.
   const [menuOpen, setMenuOpen] = useState(false);
@@ -79,18 +78,7 @@ export default function App() {
         <FilterBar />
         <div className="topbar-user">
           <JobsIndicator />
-          <LanguagePicker />
-          <Link
-            className="topbar-user-name"
-            to="/settings?tab=account"
-            title={t("Your password and API tokens")}
-          >
-            {user.username}
-            {user.is_admin && <span className="badge admin-badge">admin</span>}
-          </Link>
-          <button className="secondary small" onClick={() => logout()}>
-            <LogOut size={15} /> <span className="hide-narrow">{t("Sign out")}</span>
-          </button>
+          <UserMenu />
         </div>
       </header>
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}

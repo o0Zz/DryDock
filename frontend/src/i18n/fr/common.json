@@ -57,7 +57,6 @@
   "Username": "Nom d'utilisateur",
   "Actions": "Actions",
   "Add": "Ajouter",
-  "Your password and API tokens": "Votre mot de passe et vos jetons d'API",
   "AI assistant": "Assistant IA",
   "Apply": "Appliquer",
   "Go to a stack or container…": "Aller à une stack ou un conteneur…",
@@ -67,5 +66,8 @@
   "No match.": "Aucun résultat.",
   "stack": "stack",
   "container": "conteneur",
-  "Filter users…": "Filtrer les utilisateurs…"
+  "Filter users…": "Filtrer les utilisateurs…",
+  "Account menu": "Menu du compte",
+  "Administrator": "Administrateur",
+  "Password and API tokens": "Mot de passe et jetons d'API"
 }
