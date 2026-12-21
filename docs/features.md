@@ -38,4 +38,4 @@ Everything DryDock does, by job. The [README](../README.md) has the short versio
 - **AI assistant:** a chat beside the Compose editor. Ask for a change ("add a healthcheck to web"), see the diff, apply it to the editor, then save as usual. Nothing is saved for you. Admins pick the provider on the Settings page: OpenAI (or any OpenAI-compatible server, such as Ollama), Anthropic with an API key, or GitHub Copilot with a GitHub sign-in. Only the Compose file is sent, never the `.env`.
 - **Account menu:** the avatar at the top right opens your account page (password, API tokens), the language and sign out.
 - **English and French:** pick the language in the account menu; it defaults to your browser's. Works on a phone too: the menu folds into a drawer.
-- **Logs page:** DryDock's own log, to see why a scan or a check failed.
+- **Logs (Settings › Logs, admin):** DryDock's own log and the recent background jobs, to see why a scan or a check failed. A failed job links to its log lines.

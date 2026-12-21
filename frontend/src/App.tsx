@@ -9,7 +9,6 @@ import {
   Network,
   Boxes,
   Server,
-  ScrollText,
   Settings as SettingsIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -26,7 +25,6 @@ import Fail2banJail from "./pages/Fail2banJail";
 import Host from "./pages/Host";
 import Images from "./pages/Images";
 import Login from "./pages/Login";
-import Logs from "./pages/Logs";
 import NewProject from "./pages/NewProject";
 import Networks from "./pages/Networks";
 import ProjectDetail from "./pages/ProjectDetail";
@@ -109,11 +107,6 @@ export default function App() {
           <NavLink to="/settings">
             <SettingsIcon size={18} /> {t("Settings")}
           </NavLink>
-          {user.is_admin && (
-            <NavLink to="/logs">
-              <ScrollText size={18} /> {t("Logs")}
-            </NavLink>
-          )}
         </nav>
       </aside>
       <main className="content">
@@ -134,7 +127,7 @@ export default function App() {
           <Route path="/scans" element={<Navigate to="/images" replace />} />
           <Route path="/host" element={<Host />} />
           <Route path="/settings" element={<Settings />} />
-          {user.is_admin && <Route path="/logs" element={<Logs />} />}
+          <Route path="/logs" element={<Navigate to="/settings?tab=logs" replace />} />
           <Route path="/users" element={<Navigate to="/settings?tab=users" replace />} />
         </Routes>
       </main>

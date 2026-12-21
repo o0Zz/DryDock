@@ -1,4 +1,6 @@
 import { AlertCircle, AlertTriangle, CheckCircle2, Loader2, X } from "lucide-react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../auth";
 import { isActive } from "../hooks/useJobs";
 import { msg, useT } from "../i18n";
 import type { Job, JobStatus } from "../types";
@@ -28,6 +30,7 @@ export default function JobList({
   onDismiss: (id: string) => void;
 }) {
   const t = useT();
+  const { user } = useAuth();
   if (jobs.length === 0) return null;
 
   return (
@@ -61,7 +64,21 @@ export default function JobList({
               </div>
               <div className="muted">
                 {job.error ?? job.message ?? t(JOB_STATUS_TEXT[job.status])}
-                {failedImages > 0 && ` — ${t("see Logs for details")}`}
+                {/* The log is admin only. A failed job logs its ID with the error. */}
+                {user?.is_admin && (job.status === "error" || failedImages > 0) && (
+                  <>
+                    {" — "}
+                    <Link
+                      to={
+                        job.status === "error"
+                          ? `/settings?tab=logs&filter=${encodeURIComponent(job.id)}`
+                          : "/settings?tab=logs"
+                      }
+                    >
+                      {t("see Logs for details")}
+                    </Link>
+                  </>
+                )}
               </div>
               {running && job.total > 0 && (
                 <div className="job-bar">

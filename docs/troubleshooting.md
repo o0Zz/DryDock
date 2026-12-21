@@ -36,7 +36,7 @@ DryDock avoids this by running Compose through the repo's host path. It reads th
 
 **Fix:**
 
-1. Check the DryDock log (Logs page) for that line. If it is missing, set `DRYDOCK_REPO_HOST_PATH` to the host folder you mount at `/repo`, for example `/home/pi/docker`, and restart DryDock. Detection fails when the DryDock container has a custom `hostname:`.
+1. Check the DryDock log (Settings › Logs) for that line. If it is missing, set `DRYDOCK_REPO_HOST_PATH` to the host folder you mount at `/repo`, for example `/home/pi/docker`, and restart DryDock. Detection fails when the DryDock container has a custom `hostname:`.
 2. On the host, remove the empty directories Docker created. Look first, then delete only what Docker made:
 
    ```bash

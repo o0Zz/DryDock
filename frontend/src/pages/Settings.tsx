@@ -3,6 +3,7 @@ import {
   KeyRound,
   RefreshCw,
   Save,
+  ScrollText,
   Server,
   Sparkles,
   UserRound,
@@ -13,6 +14,7 @@ import { useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import AiSettings from "../components/AiSettings";
+import AppLogs from "../components/AppLogs";
 import ApiTokens from "../components/ApiTokens";
 import ChangePassword from "../components/ChangePassword";
 import GitCredentials from "../components/GitCredentials";
@@ -20,9 +22,9 @@ import RegistryCredentials from "../components/RegistryCredentials";
 import UserAdmin from "../components/UserAdmin";
 import { formatDate } from "../format";
 import { msg, useT } from "../i18n";
-import type { AppSettings, Job, SettingsPatch } from "../types";
+import type { AppSettings, SettingsPatch } from "../types";
 
-type Tab = "schedules" | "credentials" | "ai" | "account" | "users" | "system";
+type Tab = "schedules" | "credentials" | "ai" | "account" | "users" | "logs" | "system";
 
 const TABS: { id: Tab; label: string; icon: ReactNode; adminOnly?: boolean }[] = [
   { id: "schedules", label: msg("Schedules & alerts"), icon: <CalendarClock size={15} /> },
@@ -30,6 +32,7 @@ const TABS: { id: Tab; label: string; icon: ReactNode; adminOnly?: boolean }[] =
   { id: "ai", label: msg("AI assistant"), icon: <Sparkles size={15} />, adminOnly: true },
   { id: "account", label: msg("Account"), icon: <UserRound size={15} /> },
   { id: "users", label: msg("Users"), icon: <UsersIcon size={15} />, adminOnly: true },
+  { id: "logs", label: msg("Logs"), icon: <ScrollText size={15} />, adminOnly: true },
   { id: "system", label: msg("System"), icon: <Server size={15} /> },
 ];
 
@@ -61,20 +64,14 @@ export default function Settings() {
   const tab = tabs.find((candidate) => candidate.id === searchParams.get("tab"))?.id ?? "schedules";
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [draft, setDraft] = useState<SettingsPatch>({});
-  const [jobs, setJobs] = useState<Job[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
   const load = useCallback(async (): Promise<void> => {
     try {
-      const [currentSettings, recentJobs] = await Promise.all([
-        api.getSettings(),
-        api.listJobs(10),
-      ]);
-      setSettings(currentSettings);
+      setSettings(await api.getSettings());
       setDraft({});
-      setJobs(recentJobs);
       setError(null);
     } catch (loadError) {
       setError((loadError as Error).message);
@@ -429,6 +426,12 @@ export default function Settings() {
         </div>
       )}
 
+      {user?.is_admin && tab === "logs" && (
+        <div className="settings-panel">
+          <AppLogs />
+        </div>
+      )}
+
       <div className="settings-panel" hidden={tab !== "system"}>
         <section className="section">
           <h2>{t("Environment")}</h2>
@@ -449,49 +452,6 @@ export default function Settings() {
           </ul>
         </section>
 
-        <section className="section">
-          <h2>{t("Recent background jobs")}</h2>
-          {jobs.length === 0 ? (
-            <div className="empty">{t("Nothing has run yet.")}</div>
-          ) : (
-            <table className="projects-table">
-              <thead>
-                <tr>
-                  <th>{t("Job")}</th>
-                  <th>{t("Status")}</th>
-                  <th>{t("Trigger")}</th>
-                  <th>{t("Result")}</th>
-                  <th>{t("Started")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {jobs.map((job) => (
-                  <tr key={job.id}>
-                    <td>{job.label}</td>
-                    <td>
-                      <span
-                        className={`badge ${
-                          job.status === "success"
-                            ? "running"
-                            : job.status === "error"
-                              ? "exited"
-                              : "paused"
-                        }`}
-                      >
-                        {job.status}
-                      </span>
-                    </td>
-                    <td className="muted">{job.trigger}</td>
-                    <td className="muted">{job.error ?? job.message ?? "—"}</td>
-                    <td className="muted">
-                      {formatDate(job.started_at)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </section>
       </div>
     </div>
   );

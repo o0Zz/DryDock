@@ -58,8 +58,9 @@ export function PageFilterProvider({ children }: { children: ReactNode }) {
   const submits = useRef(new Map<string, () => boolean>());
   const { pathname, search } = useLocation();
 
-  // Each page, tab and folder starts with an empty filter.
-  useEffect(() => setQuery(""), [pathname, search]);
+  // Each page, tab and folder starts with an empty filter, or the one a link
+  // asked for with ?filter= (a failed job's "see logs").
+  useEffect(() => setQuery(new URLSearchParams(search).get("filter") ?? ""), [pathname, search]);
 
   const register = useCallback(
     (id: string, registration: FilterRegistration, submit: () => boolean): void => {
