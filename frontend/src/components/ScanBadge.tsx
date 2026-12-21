@@ -8,6 +8,16 @@ export function isStaleScan(scan: ScanSummary | undefined, imageId: string | nul
   return Boolean(scan?.image_id && imageId && scan.image_id !== imageId);
 }
 
+/** Sort key for "worst first": critical, then high, medium, low. Null without a usable scan,
+ * so unscanned rows sort last. */
+export function cveRank(scan: ScanSummary | null | undefined): number | null {
+  if (!scan || scan.error) return null;
+  return [scan.critical, scan.high, scan.medium, scan.low].reduce(
+    (total, count) => total * 10000 + count,
+    0,
+  );
+}
+
 /** Compact CVE summary for one image; clicking it queues a (re)scan. */
 export default function ScanBadge({
   scan,

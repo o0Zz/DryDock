@@ -16,7 +16,7 @@ import JobList from "../components/JobList";
 import LogPanel from "../components/LogPanel";
 import { useConfirm } from "../components/ConfirmDialog";
 import ContainerStatus from "../components/ContainerStatus";
-import ScanBadge from "../components/ScanBadge";
+import ScanBadge, { cveRank } from "../components/ScanBadge";
 import SortHeader from "../components/SortHeader";
 import Sparkline from "../components/Sparkline";
 import UpdateAction from "../components/UpdateAction";
@@ -69,12 +69,13 @@ export default function Containers() {
     columns: {
       name: (container) => container.name,
       image: (container) => container.image,
+      cves: (container) => cveRank(scans[container.image]),
       status: (container) => containerStateRank(container.state),
       cpu: (container) => stats[container.id]?.cpu_percent,
       memory: (container) => stats[container.id]?.memory_usage,
     },
     initial: { column: "name", descending: false },
-    descendingFirst: ["cpu", "memory"],
+    descendingFirst: ["cves", "cpu", "memory"],
     filter: {
       placeholder: t("Filter containers…"),
       text: (container) => [
@@ -265,7 +266,9 @@ export default function Containers() {
               <SortHeader sorting={sorting} column="image">
                 {t("Image")}
               </SortHeader>
-              <th>{t("CVEs")}</th>
+              <SortHeader sorting={sorting} column="cves">
+                {t("CVEs")}
+              </SortHeader>
               <SortHeader sorting={sorting} column="status">
                 {t("Status")}
               </SortHeader>

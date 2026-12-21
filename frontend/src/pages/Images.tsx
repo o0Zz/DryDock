@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import { useConfirm } from "../components/ConfirmDialog";
 import JobList from "../components/JobList";
-import ScanBadge from "../components/ScanBadge";
+import ScanBadge, { cveRank } from "../components/ScanBadge";
 import SortHeader from "../components/SortHeader";
 import ScanFindings from "../components/ScanFindings";
 import UpdateBadge, { hasUpdate } from "../components/UpdateBadge";
@@ -164,13 +164,7 @@ export default function Images() {
     storageKey: "drydock.sort.images",
     columns: {
       image: (row) => row.image,
-      cves: (row) =>
-        row.scan && !row.scan.error
-          ? [row.scan.critical, row.scan.high, row.scan.medium, row.scan.low].reduce(
-              (total, count) => total * 10000 + count,
-              0,
-            )
-          : null,
+      cves: (row) => cveRank(row.scan),
       fixable: (row) => (row.scan && !row.scan.error ? row.scan.fixable : null),
       update: (row) => (hasUpdate(row.update) ? 1 : 0),
       scanned: (row) => (row.scan ? Date.parse(row.scan.scanned_at) : null),
