@@ -327,7 +327,7 @@ function StackGroups({
 
   return (
     <div className="run-table-wrap">
-      <table className="projects-table compact run-table">
+      <table className="projects-table run-table">
         <thead>
           <tr>
             <SortHeader sorting={sorting} column="name">
@@ -448,7 +448,7 @@ function ContainerList({
 
   return (
     <div className="run-table-wrap">
-      <table className="projects-table compact run-table">
+      <table className="projects-table run-table">
         <thead>
           <tr>
             <SortHeader sorting={sorting} column="name">

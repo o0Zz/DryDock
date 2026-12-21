@@ -1,16 +1,19 @@
-import { HardDrive, RefreshCw, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { FolderOpen, HardDrive, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import ActionMenu from "../components/ActionMenu";
 import { useConfirm } from "../components/ConfirmDialog";
 import ContainerLink from "../components/ContainerLink";
 import JobList from "../components/JobList";
+import RowTitle, { RowIcon } from "../components/RowTitle";
 import SortHeader from "../components/SortHeader";
 import { formatDate } from "../format";
 import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
+import { askName } from "../stackActions";
 import type { Volume } from "../types";
 
 export default function Volumes() {
@@ -45,7 +48,6 @@ export default function Volumes() {
   });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
 
   const refresh = useCallback((): void => {
@@ -83,12 +85,16 @@ export default function Volumes() {
     }
   }
 
-  function onCreate(event: FormEvent): void {
-    event.preventDefault();
-    run(async () => {
-      await api.createVolume(name.trim());
-      setName("");
-    }, t("Volume \"{name}\" created.", { name: name.trim() }));
+  async function onCreate(): Promise<void> {
+    const name = await askName(confirm, {
+      title: t("New volume"),
+      message: t("An empty named volume. Compose files can use it as external."),
+      confirmLabel: t("Create"),
+      initial: "",
+      label: t("Name"),
+    });
+    if (!name) return;
+    run(() => api.createVolume(name), t('Volume "{name}" created.', { name }));
   }
 
   async function onDelete(volume: Volume): Promise<void> {
@@ -99,7 +105,7 @@ export default function Volumes() {
       tone: "danger",
     });
     if (!confirmed) return;
-    run(() => api.deleteVolume(volume.name), t("Volume \"{name}\" removed.", { name: volume.name }));
+    run(() => api.deleteVolume(volume.name), t('Volume "{name}" removed.', { name: volume.name }));
   }
 
   async function onPrune(): Promise<void> {
@@ -118,12 +124,21 @@ export default function Volumes() {
     <div>
       <div className="row-between">
         <h1>{t("Volumes")}</h1>
-        <div className="button-row">
+        <div className="button-row inline">
           <button type="button" className="secondary" disabled={busy || pruning} onClick={onPrune}>
             <Trash2 size={15} /> {t("Prune unused")}
           </button>
-          <button type="button" className="secondary" onClick={refresh}>
-            <RefreshCw size={15} /> {t("Refresh")}
+          <button
+            type="button"
+            className="secondary icon-only"
+            title={t("Refresh")}
+            aria-label={t("Refresh")}
+            onClick={refresh}
+          >
+            <RefreshCw size={15} />
+          </button>
+          <button type="button" disabled={busy} onClick={() => void onCreate()}>
+            <Plus size={15} /> {t("New volume")}
           </button>
         </div>
       </div>
@@ -132,109 +147,108 @@ export default function Volumes() {
       {notice && <div className="output ok padded">{notice}</div>}
       <JobList jobs={pruneJobs} onDismiss={dismiss} />
 
-      <div className="section">
-        <h2>{t("Create volume")}</h2>
-        <form className="button-row" onSubmit={onCreate}>
-          <input
-            placeholder={t("volume name")}
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-          />
-          <button type="submit" disabled={busy || !name.trim()}>
-            <HardDrive size={15} /> {t("Create")}
-          </button>
-        </form>
-      </div>
-
       {!volumes ? (
         <div className="empty">{t("Loading…")}</div>
       ) : volumes.length === 0 ? (
         <div className="empty">{t("No volumes found.")}</div>
       ) : (
-        <table className="projects-table">
-          <thead>
-            <tr>
-              <SortHeader sorting={sorting} column="name">
-                {t("Name")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="driver">
-                {t("Driver")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="used">
-                {t("Used by")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="compose">
-                {t("Compose")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="created">
-                {t("Created")}
-              </SortHeader>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {sorting.rows.map((volume) => {
-              const inUse = volume.used_by.length > 0;
-              return (
-                <tr key={volume.name}>
-                  <td>
-                    {user?.is_admin ? (
-                      <Link
-                        className="icon-link row-name"
-                        to={`/volumes/${encodeURIComponent(volume.name)}`}
-                        title={t("Browse files")}
-                      >
-                        <HardDrive size={15} /> {volume.name}
-                      </Link>
-                    ) : (
-                      <span className="icon-link row-name">
-                        <HardDrive size={15} /> {volume.name}
-                      </span>
-                    )}
-                    <div className="muted">
-                      <code>{volume.mountpoint}</code>
-                    </div>
-                  </td>
-                  <td>{volume.driver}</td>
-                  <td>
-                    {inUse ? (
-                      volume.used_by.map((attachment) => (
+        <div className="run-table-wrap">
+          <table className="projects-table run-table">
+            <thead>
+              <tr>
+                <SortHeader sorting={sorting} column="name">
+                  {t("Name")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="used">
+                  {t("Used by")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="compose">
+                  {t("Stack")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="driver">
+                  {t("Driver")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="created">
+                  {t("Created")}
+                </SortHeader>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {sorting.rows.map((volume) => {
+                const inUse = volume.used_by.length > 0;
+                // Only admins may browse a volume's files.
+                const browse = !!user?.is_admin;
+                return (
+                  <tr key={volume.name}>
+                    <td>
+                      <RowTitle
+                        icon={
+                          <RowIcon>
+                            <HardDrive size={13} />
+                          </RowIcon>
+                        }
+                        name={volume.name}
+                        to={browse ? `/volumes/${encodeURIComponent(volume.name)}` : undefined}
+                        title={browse ? t("Browse files") : undefined}
+                        badges={!inUse && <span className="badge">{t("unused")}</span>}
+                        sub={[<code key="path">{volume.mountpoint}</code>]}
+                      />
+                    </td>
+                    <td>
+                      {volume.used_by.map((attachment) => (
                         <div key={`${attachment.id}:${attachment.destination}`}>
                           <ContainerLink
                             id={attachment.id}
                             name={attachment.name}
                             running={attachment.running}
                           />
-                          <div className="muted">
+                          <span className="muted">
+                            {" "}
                             <code>{attachment.destination}</code>
                             {!attachment.rw && ` (${t("ro")})`}
-                          </div>
+                          </span>
                         </div>
-                      ))
-                    ) : (
-                      <span className="badge">{t("unused")}</span>
-                    )}
-                  </td>
-                  <td>{volume.compose_project ?? "—"}</td>
-                  <td className="muted">
-                    {formatDate(volume.created_at)}
-                  </td>
-                  <td>
-                    <button
-                      type="button"
-                      className="secondary small"
-                      disabled={busy || inUse}
-                      title={inUse ? t("Volume is attached to a container") : t("Delete volume")}
-                      onClick={() => onDelete(volume)}
-                    >
-                      <Trash2 size={14} /> {t("Delete")}
-                    </button>
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                      ))}
+                      {!inUse && <span className="muted">—</span>}
+                    </td>
+                    <td>{volume.compose_project ?? "—"}</td>
+                    <td>{volume.driver}</td>
+                    <td className="muted">{formatDate(volume.created_at)}</td>
+                    <td>
+                      <div className="row-actions">
+                        {browse && (
+                          <Link
+                            className="button secondary small"
+                            to={`/volumes/${encodeURIComponent(volume.name)}`}
+                          >
+                            <FolderOpen size={14} /> {t("Browse")}
+                          </Link>
+                        )}
+                        <ActionMenu
+                          small
+                          label={t("More actions for {name}", { name: volume.name })}
+                          items={[
+                            {
+                              label: t("Delete…"),
+                              icon: Trash2,
+                              danger: true,
+                              disabled: busy || inUse,
+                              title: inUse
+                                ? t("Volume is attached to a container")
+                                : t("Delete volume"),
+                              onSelect: () => void onDelete(volume),
+                            },
+                          ]}
+                        />
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

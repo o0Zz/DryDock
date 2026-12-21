@@ -132,7 +132,7 @@ export default function RepoGit({ onPulled }: { onPulled: () => void }) {
         <p className="muted">{t("No changes to commit.")}</p>
       ) : (
         <>
-          <table className="projects-table compact">
+          <table className="projects-table">
             <tbody>
               {state.changes.map((change) => (
                 <tr key={change.path}>

@@ -11,6 +11,7 @@ import {
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import ActionMenu from "./ActionMenu";
 import { useConfirm } from "./ConfirmDialog";
 import SortHeader from "./SortHeader";
 import { useSort } from "../hooks/useSort";
@@ -153,7 +154,7 @@ export default function UserAdmin() {
               <SortHeader sorting={sorting} column="created">
                 {t("Created")}
               </SortHeader>
-              <th>{t("Actions")}</th>
+              <th />
             </tr>
           </thead>
           <tbody>
@@ -179,39 +180,42 @@ export default function UserAdmin() {
                   </td>
                   <td className="muted">{new Date(user.created_at).toLocaleDateString()}</td>
                   <td>
-                    <div className="button-row">
-                      <button
-                        className="secondary small"
-                        onClick={() => resetPassword(user)}
-                      >
-                        <KeyRound size={14} /> {t("Reset password")}
-                      </button>
-                      <button
-                        className="secondary small"
-                        disabled={isSelf}
-                        onClick={() =>
-                          run(() => api.updateUser(user.id, { is_admin: !user.is_admin }))
-                        }
-                      >
-                        {user.is_admin ? <ShieldOff size={14} /> : <ShieldCheck size={14} />}
-                        {user.is_admin ? t("Revoke admin") : t("Make admin")}
-                      </button>
-                      <button
-                        className="secondary small"
-                        disabled={isSelf}
-                        onClick={() =>
-                          run(() => api.updateUser(user.id, { is_active: !user.is_active }))
-                        }
-                      >
-                        <Power size={14} /> {user.is_active ? t("Disable") : t("Enable")}
-                      </button>
-                      <button
-                        className="secondary small"
-                        disabled={isSelf}
-                        onClick={() => remove(user)}
-                      >
-                        <Trash2 size={14} /> {t("Delete")}
-                      </button>
+                    <div className="row-actions">
+                      <ActionMenu
+                        small
+                        label={t("More actions for {name}", { name: user.username })}
+                        items={[
+                          {
+                            label: t("Reset password"),
+                            icon: KeyRound,
+                            onSelect: () => void resetPassword(user),
+                          },
+                          {
+                            label: user.is_admin ? t("Revoke admin") : t("Make admin"),
+                            icon: user.is_admin ? ShieldOff : ShieldCheck,
+                            disabled: isSelf,
+                            onSelect: () =>
+                              void run(() => api.updateUser(user.id, { is_admin: !user.is_admin })),
+                          },
+                          {
+                            label: user.is_active ? t("Disable") : t("Enable"),
+                            icon: Power,
+                            disabled: isSelf,
+                            onSelect: () =>
+                              void run(() =>
+                                api.updateUser(user.id, { is_active: !user.is_active }),
+                              ),
+                          },
+                          {
+                            label: t("Delete…"),
+                            icon: Trash2,
+                            danger: true,
+                            separator: true,
+                            disabled: isSelf,
+                            onSelect: () => void remove(user),
+                          },
+                        ]}
+                      />
                     </div>
                   </td>
                 </tr>

@@ -16,7 +16,7 @@ Everything DryDock does, by job. The [README](../README.md) has the short versio
 ## Expose
 
 - **Host names:** give a service a host name (`jellyfin.example.org`) with HTTPS, private (an IP allowlist) or public. The **Services** panel beside the Compose editor writes neutral `expose.*` labels that name no proxy.
-- **Proxy page:** every host name in your Compose files, with its stack, service, container port, visibility and state, plus the health of the proxy and its sync. A host name already used by another stack is refused.
+- **Proxy page:** every host name in your Compose files, with its stack, service, container port, visibility and state. Each row has **Open** and a **⋯** menu (copy the address, open the stack, change it in the Compose file). Badges beside the title show whether the proxy, its sync and its network are up. The domain and the network are in the **Settings** tab. A host name already used by another stack is refused.
 - **Proxy stack:** a Traefik template with a wildcard certificate, or one certificate per name through the HTTP challenge. See [Reverse proxy](reverse-proxy.md).
 
 ## Secure

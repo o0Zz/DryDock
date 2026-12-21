@@ -520,7 +520,7 @@ export default function ProjectDetail() {
             </div>
           ) : (
             <div className="run-table-wrap">
-              <table className="projects-table compact run-table">
+              <table className="projects-table run-table">
                 <thead>
                   <tr>
                     <th>{t("Service")}</th>

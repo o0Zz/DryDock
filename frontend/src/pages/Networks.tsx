@@ -1,9 +1,11 @@
 import { Network, RefreshCw, Trash2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
+import ActionMenu from "../components/ActionMenu";
 import { useConfirm } from "../components/ConfirmDialog";
 import ContainerLink from "../components/ContainerLink";
 import JobList from "../components/JobList";
+import RowTitle, { RowIcon } from "../components/RowTitle";
 import SortHeader from "../components/SortHeader";
 import { formatDate } from "../format";
 import { isActive, useJobs } from "../hooks/useJobs";
@@ -90,7 +92,7 @@ export default function Networks() {
     if (!confirmed) return;
     run(
       () => api.deleteNetwork(network.id),
-      t("Network \"{name}\" removed.", { name: network.name }),
+      t('Network "{name}" removed.', { name: network.name }),
     );
   }
 
@@ -112,12 +114,18 @@ export default function Networks() {
     <div>
       <div className="row-between">
         <h1>{t("Networks")}</h1>
-        <div className="button-row">
+        <div className="button-row inline">
           <button type="button" className="secondary" disabled={busy || pruning} onClick={onPrune}>
             <Trash2 size={15} /> {t("Prune unused")}
           </button>
-          <button type="button" className="secondary" onClick={refresh}>
-            <RefreshCw size={15} /> {t("Refresh")}
+          <button
+            type="button"
+            className="secondary icon-only"
+            title={t("Refresh")}
+            aria-label={t("Refresh")}
+            onClick={refresh}
+          >
+            <RefreshCw size={15} />
           </button>
         </div>
       </div>
@@ -129,65 +137,73 @@ export default function Networks() {
       {!networks ? (
         <div className="empty">{t("Loading…")}</div>
       ) : (
-        <table className="projects-table">
-          <thead>
-            <tr>
-              <SortHeader sorting={sorting} column="name">
-                {t("Name")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="driver">
-                {t("Driver")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="subnet">
-                {t("Subnet")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="containers">
-                {t("Containers")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="compose">
-                {t("Compose")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="created">
-                {t("Created")}
-              </SortHeader>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {sorting.rows.map((network) => {
-              const inUse = network.used_by.length > 0;
-              return (
-                <tr key={network.id}>
-                  <td>
-                    <span className="icon-link row-name">
-                      <Network size={15} /> {network.name}
-                    </span>{" "}
-                    {network.predefined && <span className="badge">{t("built-in")}</span>}{" "}
-                    {network.internal && <span className="badge">{t("internal")}</span>}
-                  </td>
-                  <td>
-                    {network.driver}
-                    {network.scope && network.scope !== "local" && (
-                      <span className="muted"> ({network.scope})</span>
-                    )}
-                  </td>
-                  <td>
-                    {network.subnets.length === 0
-                      ? "—"
-                      : network.subnets.map((subnet, index) => (
-                          <div key={subnet}>
-                            <code>{subnet}</code>
-                            {network.gateways[index] && (
-                              <div className="muted">
-                                {t("gateway {address}", { address: network.gateways[index] })}
-                              </div>
+        <div className="run-table-wrap">
+          <table className="projects-table run-table">
+            <thead>
+              <tr>
+                <SortHeader sorting={sorting} column="name">
+                  {t("Name")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="subnet">
+                  {t("Subnet")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="containers">
+                  {t("Containers")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="compose">
+                  {t("Stack")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="created">
+                  {t("Created")}
+                </SortHeader>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {sorting.rows.map((network) => {
+                const inUse = network.used_by.length > 0;
+                return (
+                  <tr key={network.id}>
+                    <td>
+                      <RowTitle
+                        icon={
+                          <RowIcon>
+                            <Network size={13} />
+                          </RowIcon>
+                        }
+                        name={network.name}
+                        badges={
+                          <>
+                            {network.predefined && <span className="badge">{t("built-in")}</span>}{" "}
+                            {network.internal && <span className="badge">{t("internal")}</span>}{" "}
+                            {!inUse && !network.predefined && (
+                              <span className="badge">{t("unused")}</span>
                             )}
-                          </div>
-                        ))}
-                  </td>
-                  <td>
-                    {inUse ? (
-                      network.used_by.map((attachment) => (
+                          </>
+                        }
+                        sub={[
+                          network.scope && network.scope !== "local"
+                            ? `${network.driver} (${network.scope})`
+                            : network.driver,
+                        ]}
+                      />
+                    </td>
+                    <td>
+                      {network.subnets.length === 0
+                        ? "—"
+                        : network.subnets.map((subnet, index) => (
+                            <div key={subnet}>
+                              <code>{subnet}</code>
+                              {network.gateways[index] && (
+                                <div className="row-sub muted">
+                                  {t("gateway {address}", { address: network.gateways[index] })}
+                                </div>
+                              )}
+                            </div>
+                          ))}
+                    </td>
+                    <td>
+                      {network.used_by.map((attachment) => (
                         <div key={attachment.id}>
                           <ContainerLink
                             id={attachment.id}
@@ -198,31 +214,39 @@ export default function Networks() {
                             <span className="muted"> {attachment.ip_address}</span>
                           )}
                         </div>
-                      ))
-                    ) : (
-                      <span className="badge">{t("unused")}</span>
-                    )}
-                  </td>
-                  <td>{network.compose_project ?? "—"}</td>
-                  <td className="muted">{formatDate(network.created_at)}</td>
-                  <td>
-                    {!network.predefined && (
-                      <button
-                        type="button"
-                        className="secondary small"
-                        disabled={busy || inUse}
-                        title={inUse ? t("A container uses this network") : t("Delete network")}
-                        onClick={() => onDelete(network)}
-                      >
-                        <Trash2 size={14} /> {t("Delete")}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+                      ))}
+                      {!inUse && <span className="muted">—</span>}
+                    </td>
+                    <td>{network.compose_project ?? "—"}</td>
+                    <td className="muted">{formatDate(network.created_at)}</td>
+                    <td>
+                      {!network.predefined && (
+                        <div className="row-actions">
+                          <ActionMenu
+                            small
+                            label={t("More actions for {name}", { name: network.name })}
+                            items={[
+                              {
+                                label: t("Delete…"),
+                                icon: Trash2,
+                                danger: true,
+                                disabled: busy || inUse,
+                                title: inUse
+                                  ? t("A container uses this network")
+                                  : t("Delete network"),
+                                onSelect: () => void onDelete(network),
+                              },
+                            ]}
+                          />
+                        </div>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </div>
   );

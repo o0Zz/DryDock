@@ -5,6 +5,7 @@ import { copyText } from "../clipboard";
 import { formatDate } from "../format";
 import { useT } from "../i18n";
 import type { ApiToken, ApiTokenCreated } from "../types";
+import ActionMenu from "./ActionMenu";
 import { useConfirm } from "./ConfirmDialog";
 
 /** The signed-in user's API tokens, for scripts and CI. */
@@ -121,9 +122,20 @@ export default function ApiTokens() {
                 <td className="muted">{formatDate(token.created_at)}</td>
                 <td className="muted">{formatDate(token.last_used_at, t("never"))}</td>
                 <td>
-                  <button type="button" className="secondary small" onClick={() => revoke(token)}>
-                    <Trash2 size={14} /> {t("Revoke")}
-                  </button>
+                  <div className="row-actions">
+                    <ActionMenu
+                      small
+                      label={t("More actions for {name}", { name: token.name })}
+                      items={[
+                        {
+                          label: t("Revoke…"),
+                          icon: Trash2,
+                          danger: true,
+                          onSelect: () => void revoke(token),
+                        },
+                      ]}
+                    />
+                  </div>
                 </td>
               </tr>
             ))}

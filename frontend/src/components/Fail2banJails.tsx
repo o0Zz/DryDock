@@ -1,12 +1,14 @@
-import { CircleAlert, Copy, Pencil, Plus, RotateCcw, Save, X } from "lucide-react";
+import { CircleAlert, Copy, Pencil, Plus, RotateCcw, Save, ShieldBan, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { formatDate } from "../format";
 import { useT } from "../i18n";
 import { waitForJob } from "../stackActions";
 import type { Fail2banEdit, Fail2banJails as Jails, Fail2banPlan, Fail2banReport } from "../types";
+import ActionMenu from "./ActionMenu";
 import { PlanView, PROXY_LOG, ruleText, watches } from "./fail2banParts";
+import RowTitle, { RowIcon } from "./RowTitle";
 
 /**
  * The host's jails, one line each: what a jail reads, when it bans, and its bans. A jail
@@ -21,6 +23,7 @@ export default function Fail2banJails({
   onApplied: () => void;
 }) {
   const t = useT();
+  const navigate = useNavigate();
   const [data, setData] = useState<Jails | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -42,11 +45,16 @@ export default function Fail2banJails({
   }, [load]);
 
   if (!data) {
-    return error ? <pre className="error">{error}</pre> : <div className="empty">{t("Loading…")}</div>;
+    return error ? (
+      <pre className="error">{error}</pre>
+    ) : (
+      <div className="empty">{t("Loading…")}</div>
+    );
   }
 
   // The default set goes where DryDock's jails already look, else the proxy's log.
-  const logpath = data.jails.find((jail) => jail.managed && jail.logpath[0])?.logpath[0] ?? PROXY_LOG;
+  const logpath =
+    data.jails.find((jail) => jail.managed && jail.logpath[0])?.logpath[0] ?? PROXY_LOG;
 
   async function planReset(): Promise<void> {
     setBusy(t("Reading the host…"));
@@ -117,62 +125,83 @@ export default function Fail2banJails({
       {notice && <div className="output ok padded">{notice}</div>}
       {error && <pre className="error">{error}</pre>}
 
-      <table className="projects-table">
-        <thead>
-          <tr>
-            <th>{t("Jail")}</th>
-            <th>{t("Reads")}</th>
-            <th>{t("Bans when")}</th>
-            <th>{t("Banned now")}</th>
-            <th>{t("Last ban")}</th>
-            <th />
-          </tr>
-        </thead>
-        <tbody>
-          {data.jails.map((jail) => {
-            const stats = report?.jails.find((other) => other.name === jail.name);
-            const reads = watches(jail);
-            const path = `/proxy/jails/${encodeURIComponent(jail.name)}`;
-            return (
-              <tr key={jail.name}>
-                <td>
-                  <Link to={path}>{jail.name}</Link>{" "}
-                  {!jail.enabled && <span className="badge">{t("Off")}</span>}
-                  {jail.enabled && stats?.bans === 0 && (
-                    <span
-                      className="muted"
-                      title={t(
-                        "This jail has banned nobody. Check that its log path and filter match your logs.",
-                      )}
-                    >
-                      <CircleAlert size={13} />
-                    </span>
-                  )}
-                </td>
-                <td title={reads.title}>
-                  <code>{reads.label}</code>
-                </td>
-                <td className="muted">{ruleText(jail)}</td>
-                <td>{stats?.active_bans ?? "—"}</td>
-                <td className="muted">{formatDate(stats?.last_ban_at ?? null, "—")}</td>
-                <td>
-                  <div className="button-row inline">
-                    <Link className="button secondary small" to={path}>
-                      <Pencil size={13} /> {t("Edit")}
-                    </Link>
-                    <Link
-                      className="button secondary small"
-                      to={`/proxy/jails/new?from=${encodeURIComponent(jail.name)}`}
-                    >
-                      <Copy size={13} /> {t("Duplicate")}
-                    </Link>
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="run-table-wrap">
+        <table className="projects-table run-table">
+          <thead>
+            <tr>
+              <th>{t("Jail")}</th>
+              <th>{t("Bans when")}</th>
+              <th>{t("Banned now")}</th>
+              <th>{t("Last ban")}</th>
+              <th />
+            </tr>
+          </thead>
+          <tbody>
+            {data.jails.map((jail) => {
+              const stats = report?.jails.find((other) => other.name === jail.name);
+              const reads = watches(jail);
+              const path = `/proxy/jails/${encodeURIComponent(jail.name)}`;
+              return (
+                <tr key={jail.name}>
+                  <td>
+                    <RowTitle
+                      icon={
+                        <RowIcon>
+                          <ShieldBan size={13} />
+                        </RowIcon>
+                      }
+                      name={jail.name}
+                      to={path}
+                      badges={
+                        <>
+                          {!jail.enabled && <span className="badge">{t("Off")}</span>}
+                          {jail.enabled && stats?.bans === 0 && (
+                            <span
+                              className="muted"
+                              title={t(
+                                "This jail has banned nobody. Check that its log path and filter match your logs.",
+                              )}
+                            >
+                              <CircleAlert size={13} />
+                            </span>
+                          )}
+                        </>
+                      }
+                      sub={[
+                        <span key="reads" title={reads.title}>
+                          <code>{reads.label}</code>
+                        </span>,
+                      ]}
+                    />
+                  </td>
+                  <td className="muted">{ruleText(jail)}</td>
+                  <td>{stats?.active_bans ?? "—"}</td>
+                  <td className="muted">{formatDate(stats?.last_ban_at ?? null, "—")}</td>
+                  <td>
+                    <div className="row-actions">
+                      <Link className="button secondary small" to={path}>
+                        <Pencil size={13} /> {t("Edit")}
+                      </Link>
+                      <ActionMenu
+                        small
+                        label={t("More actions for {name}", { name: jail.name })}
+                        items={[
+                          {
+                            label: t("Duplicate…"),
+                            icon: Copy,
+                            onSelect: () =>
+                              navigate(`/proxy/jails/new?from=${encodeURIComponent(jail.name)}`),
+                          },
+                        ]}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

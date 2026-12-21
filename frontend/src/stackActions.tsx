@@ -142,7 +142,14 @@ export function askUpdateStack(confirm: Confirm, project: Project): Promise<bool
 /** Ask for a new stack name. Resolves to null when cancelled. */
 export async function askName(
   confirm: Confirm,
-  options: { title: string; message: string; confirmLabel: string; initial: string },
+  options: {
+    title: string;
+    message: string;
+    confirmLabel: string;
+    initial: string;
+    /** The field's label; by default the rule for stack names. */
+    label?: string;
+  },
 ): Promise<string | null> {
   const choice = { name: options.initial };
   const accepted = await confirm({
@@ -151,7 +158,7 @@ export async function askName(
       <>
         <p>{options.message}</p>
         <label className="field">
-          {translate("New name (lowercase letters, digits, - and _)")}
+          {options.label ?? translate("New name (lowercase letters, digits, - and _)")}
           <input
             defaultValue={options.initial}
             autoFocus

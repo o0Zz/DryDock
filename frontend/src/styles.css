@@ -159,10 +159,14 @@ h1 {
   margin-top: 1rem;
 }
 
+/* Every list in the app has this one look: short rows, details on a second line or in
+   tooltips, the actions at the right end. */
 .projects-table th,
 .projects-table td {
-  padding: 0.75rem;
+  padding: 0.3rem 0.6rem;
+  font-size: 0.85rem;
   text-align: left;
+  vertical-align: middle;
   border-bottom: 1px solid var(--border);
 }
 
@@ -384,6 +388,9 @@ button.linklike svg {
 .badge.exited, .badge.dead, .badge.sev-critical { background: rgba(248, 81, 73, 0.15); color: #cf222e; }
 .badge.paused, .badge.restarting, .badge.sev-high { background: rgba(210, 153, 34, 0.15); color: #9a6700; }
 
+/* A badge that opens what it names (the proxy's container). */
+a.badge.badge-link { text-decoration: none; }
+a.badge.badge-link:hover { text-decoration: underline; }
 /* CVE badge doubles as a rescan button */
 button.badge.scan-badge { text-transform: none; cursor: pointer; }
 /* One-click "pull & recreate" update badge */
@@ -899,15 +906,23 @@ details summary { cursor: pointer; }
   font-size: 0.8rem;
 }
 
-/* Dense table variant (Containers): short cells, details on a second line or in tooltips */
-.projects-table.compact th,
-.projects-table.compact td {
-  padding: 0.3rem 0.6rem;
-  font-size: 0.85rem;
-  vertical-align: middle;
+.projects-table .button-row { flex-wrap: nowrap; gap: 0.25rem; }
+.projects-table .meter { margin-top: 0.1rem; }
+.projects-table td:has(> .row-actions),
+.projects-table th.actions-column { text-align: right; }
+/* A lucide icon in a list's name cell, in the place of an app icon. */
+.row-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
+  margin-top: 1px;
+  border-radius: 4px;
+  background: var(--bg);
+  color: var(--muted);
 }
-.projects-table.compact .button-row { flex-wrap: nowrap; gap: 0.25rem; }
-.projects-table.compact .meter { margin-top: 0.1rem; }
 /* Second line of a cell: the stack under a name, the uptime under a status. */
 .row-sub { font-size: 0.78rem; margin-top: 0.1rem; }
 .row-sub:empty { display: none; }
@@ -1383,7 +1398,7 @@ button.user-menu-item.sign-out svg { color: #cf222e; }
     -webkit-overflow-scrolling: touch;
   }
   .projects-table th,
-  .projects-table td { padding: 0.5rem; }
+  .projects-table td { padding: 0.4rem 0.5rem; }
 
   .tabs { overflow-x: auto; }
   .tabs button.tab { white-space: nowrap; }

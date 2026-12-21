@@ -1,16 +1,13 @@
-import {
-  ArrowUpCircle,
-  RefreshCw,
-  ShieldCheck,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ArrowUpCircle, RefreshCw, ShieldAlert, ShieldCheck, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
+import ActionMenu from "../components/ActionMenu";
+import AppIcon from "../components/AppIcon";
 import { useConfirm } from "../components/ConfirmDialog";
 import JobList from "../components/JobList";
 import ScanBadge, { cveRank } from "../components/ScanBadge";
 import SortHeader from "../components/SortHeader";
+import RowTitle from "../components/RowTitle";
 import ScanFindings from "../components/ScanFindings";
 import UpdateBadge, { hasUpdate } from "../components/UpdateBadge";
 import { formatBytes, formatDate } from "../format";
@@ -200,7 +197,7 @@ export default function Images() {
       setNotice(null);
       try {
         await api.deleteImage(row.image, stoppedContainers.length > 0);
-        setNotice(t("Image \"{name}\" removed.", { name: row.image }));
+        setNotice(t('Image "{name}" removed.', { name: row.image }));
       } catch (removeError) {
         setError((removeError as Error).message);
       } finally {
@@ -275,13 +272,15 @@ export default function Images() {
           </button>
           <button
             type="button"
-            className="secondary"
+            className="secondary icon-only"
+            title={t("Refresh")}
+            aria-label={t("Refresh")}
             onClick={() => {
               load();
               loadImages();
             }}
           >
-            <RefreshCw size={15} /> {t("Refresh")}
+            <RefreshCw size={15} />
           </button>
         </div>
       </div>
@@ -290,14 +289,6 @@ export default function Images() {
       {error && <div className="error">{error}</div>}
       {notice && <div className="output ok padded">{notice}</div>}
 
-      <div className="button-row">
-        <span className="muted">
-          {sorting.rows.length === 1
-            ? t("{count} image", { count: sorting.rows.length })
-            : t("{count} images", { count: sorting.rows.length })}
-        </span>
-      </div>
-
       {loading ? (
         <div className="empty">{t("Loading…")}</div>
       ) : rows.length === 0 ? (
@@ -305,93 +296,104 @@ export default function Images() {
           {t("No images known yet. Start a stack or add a Compose file to the repo.")}
         </div>
       ) : (
-        <table className="projects-table">
-          <thead>
-            <tr>
-              <SortHeader sorting={sorting} column="image">
-                {t("Image")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="cves">
-                {t("CVEs")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="fixable">
-                {t("Fixable")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="update">
-                {t("Update")}
-              </SortHeader>
-              <SortHeader sorting={sorting} column="scanned">
-                {t("Last scanned")}
-              </SortHeader>
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {sorting.rows.map((row) => (
-              <tr key={row.image}>
-                <td>
-                  <div className="icon-link row-name">{row.image}</div>
-                  <div className="muted">
-                    {row.inUse && <span className="badge running">{t("running")}</span>}{" "}
-                    {row.inCompose && <span className="badge">compose</span>}{" "}
-                    {row.local && <span>{formatBytes(row.local.size)}</span>}
-                  </div>
-                </td>
-                <td>
-                  <ScanBadge
-                    scan={row.scan}
-                    imageId={row.local?.id}
-                    pending={false}
-                    onScan={() => start(() => api.scanImage(row.image))}
-                    onOpen={openDetail}
-                  />
-                </td>
-                <td>{row.scan && !row.scan.error ? row.scan.fixable : "—"}</td>
-                <td>
-                  <UpdateBadge update={row.update} />
-                </td>
-                <td className="muted">
-                  {formatDate(row.scan?.scanned_at, t("never"))}
-                </td>
-                <td>
-                  <div className="button-row inline">
-                    <button
-                      type="button"
-                      className="secondary small"
-                      disabled={busy}
-                      onClick={() => start(() => api.scanImage(row.image))}
-                    >
-                      <ShieldCheck size={14} /> {t("Scan")}
-                    </button>
-                    <button
-                      type="button"
-                      className="secondary small"
-                      disabled={busy}
-                      onClick={() => start(() => api.checkUpdates([row.image]))}
-                    >
-                      <ArrowUpCircle size={14} /> {t("Check")}
-                    </button>
-                    {row.local && (
+        <div className="run-table-wrap">
+          <table className="projects-table run-table">
+            <thead>
+              <tr>
+                <SortHeader sorting={sorting} column="image">
+                  {t("Image")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="cves">
+                  {t("CVEs")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="fixable">
+                  {t("Fixable")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="update">
+                  {t("Update")}
+                </SortHeader>
+                <SortHeader sorting={sorting} column="scanned">
+                  {t("Last scanned")}
+                </SortHeader>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {sorting.rows.map((row) => (
+                <tr key={row.image}>
+                  <td>
+                    <RowTitle
+                      icon={<AppIcon name={row.image} source={{ image: row.image }} />}
+                      name={row.image}
+                      badges={
+                        <>
+                          {row.inUse && <span className="badge running">{t("running")}</span>}{" "}
+                          {row.inCompose && <span className="badge">compose</span>}
+                        </>
+                      }
+                      sub={[row.local && formatBytes(row.local.size)]}
+                    />
+                  </td>
+                  <td>
+                    <ScanBadge
+                      scan={row.scan}
+                      imageId={row.local?.id}
+                      pending={false}
+                      onScan={() => start(() => api.scanImage(row.image))}
+                      onOpen={openDetail}
+                    />
+                  </td>
+                  <td>{row.scan && !row.scan.error ? row.scan.fixable : "—"}</td>
+                  <td>
+                    <UpdateBadge update={row.update} />
+                  </td>
+                  <td className="muted">{formatDate(row.scan?.scanned_at, t("never"))}</td>
+                  <td>
+                    <div className="row-actions">
                       <button
                         type="button"
                         className="secondary small"
-                        disabled={removing || row.inUse}
-                        title={
-                          row.inUse
-                            ? t("Image is used by a running container")
-                            : t("Remove image from the local store")
-                        }
-                        onClick={() => onDelete(row)}
+                        disabled={busy}
+                        onClick={() => start(() => api.scanImage(row.image))}
                       >
-                        <Trash2 size={14} /> {t("Delete")}
+                        <ShieldCheck size={14} /> {t("Scan")}
                       </button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                      <ActionMenu
+                        small
+                        label={t("More actions for {name}", { name: row.image })}
+                        items={[
+                          {
+                            label: t("Check for updates"),
+                            icon: ArrowUpCircle,
+                            disabled: busy,
+                            onSelect: () => void start(() => api.checkUpdates([row.image])),
+                          },
+                          row.scan &&
+                            !row.scan.error && {
+                              label: t("Show the CVEs"),
+                              icon: ShieldAlert,
+                              onSelect: () => void openDetail(row.scan as ScanSummary),
+                            },
+                          row.local && {
+                            label: t("Delete…"),
+                            icon: Trash2,
+                            danger: true,
+                            separator: true,
+                            disabled: removing || row.inUse,
+                            title: row.inUse
+                              ? t("Image is used by a running container")
+                              : t("Remove image from the local store"),
+                            onSelect: () => void onDelete(row),
+                          },
+                        ]}
+                      />
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
 
       {detail && <FindingsPanel detail={detail} onClose={() => setDetail(null)} />}

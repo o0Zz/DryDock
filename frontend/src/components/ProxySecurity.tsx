@@ -84,33 +84,35 @@ function Bans({ report }: { report: Fail2banReport }) {
         <p className="muted">{t("Nobody is banned right now.")}</p>
       ) : (
         <>
-          <table className="projects-table">
-            <thead>
-              <tr>
-                <SortHeader sorting={sorting} column="ip">
-                  IP
-                </SortHeader>
-                <SortHeader sorting={sorting} column="jail">
-                  {t("Jail")}
-                </SortHeader>
-                <SortHeader sorting={sorting} column="banned">
-                  {t("Banned")}
-                </SortHeader>
-                <SortHeader sorting={sorting} column="until">
-                  {t("Until")}
-                </SortHeader>
-                <SortHeader sorting={sorting} column="times">
-                  {t("Times")}
-                </SortHeader>
-                <th>{t("Log lines")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorting.rows.map((ban) => (
-                <BanRow key={`${ban.jail}-${ban.ip}-${ban.banned_at}`} ban={ban} />
-              ))}
-            </tbody>
-          </table>
+          <div className="run-table-wrap">
+            <table className="projects-table run-table">
+              <thead>
+                <tr>
+                  <SortHeader sorting={sorting} column="ip">
+                    IP
+                  </SortHeader>
+                  <SortHeader sorting={sorting} column="jail">
+                    {t("Jail")}
+                  </SortHeader>
+                  <SortHeader sorting={sorting} column="banned">
+                    {t("Banned")}
+                  </SortHeader>
+                  <SortHeader sorting={sorting} column="until">
+                    {t("Until")}
+                  </SortHeader>
+                  <SortHeader sorting={sorting} column="times">
+                    {t("Times")}
+                  </SortHeader>
+                  <th>{t("Log lines")}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {sorting.rows.map((ban) => (
+                  <BanRow key={`${ban.jail}-${ban.ip}-${ban.banned_at}`} ban={ban} />
+                ))}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
       {report.top_users.length > 0 && (
@@ -134,7 +136,9 @@ function BanRow({ ban }: { ban: Fail2banBan }) {
   return (
     <tr>
       <td>
-        <code>{ban.ip}</code>
+        <span className="row-name">
+          <code>{ban.ip}</code>
+        </span>
       </td>
       <td>{ban.jail}</td>
       <td className="muted">{formatDate(ban.banned_at)}</td>
