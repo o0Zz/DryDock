@@ -79,15 +79,20 @@ export default function App() {
       </header>
       {menuOpen && <div className="sidebar-backdrop" onClick={() => setMenuOpen(false)} />}
       <aside className={menuOpen ? "sidebar open" : "sidebar"}>
+        {/* Grouped by DryDock's three jobs: run, expose, secure. */}
         <nav>
           <NavLink to="/" end>
             <LayoutDashboard size={18} /> {t("Dashboard")}
           </NavLink>
+          <div className="nav-group">{t("Run")}</div>
           <NavLink to="/projects">
             <Boxes size={18} /> {t("Stacks")}
           </NavLink>
           <NavLink to="/containers">
             <ContainerIcon size={18} /> {t("Containers")}
+          </NavLink>
+          <NavLink to="/images">
+            <Layers size={18} /> {t("Images")}
           </NavLink>
           <NavLink to="/volumes">
             <HardDrive size={18} /> {t("Volumes")}
@@ -95,15 +100,15 @@ export default function App() {
           <NavLink to="/networks">
             <Network size={18} /> {t("Networks")}
           </NavLink>
+          <div className="nav-group">{t("Expose")}</div>
           <NavLink to="/proxy">
             <Globe size={18} /> {t("Proxy")}
           </NavLink>
-          <NavLink to="/images">
-            <Layers size={18} /> {t("Images")}
-          </NavLink>
+          <div className="nav-group">{t("Secure")}</div>
           <NavLink to="/host">
             <Server size={18} /> {t("Host")}
           </NavLink>
+          <div className="nav-separator" />
           <NavLink to="/settings">
             <SettingsIcon size={18} /> {t("Settings")}
           </NavLink>

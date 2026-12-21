@@ -79,6 +79,17 @@ body {
   gap: 0.25rem;
 }
 
+.nav-group {
+  margin: 0.9rem 0 0.15rem;
+  padding: 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.nav-separator { height: 1px; margin: 0.75rem 0.5rem; background: var(--border); }
+
 .sidebar a {
   color: var(--muted);
   text-decoration: none;
