@@ -3,6 +3,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import logging
+import threading
 from collections.abc import AsyncIterator, Callable
 from pathlib import Path
 
@@ -48,9 +49,15 @@ async def _pump(
         logger.info("Log stream cancelled for %s", label)
         raise
     finally:
-        with contextlib.suppress(Exception):  # best-effort cleanup
-            close()
+        # Off the event loop: closing waits for the process and for the reader thread,
+        # which may sit in readline until the process is gone (forever on Windows).
+        threading.Thread(target=_close_quietly, args=(close,), daemon=True).start()
         yield _format_sse("closed", event="close")
+
+
+def _close_quietly(close: Callable[[], None]) -> None:
+    with contextlib.suppress(Exception):  # best-effort cleanup
+        close()
 
 
 def _container_stream(container_id: str, tail: int) -> AsyncIterator[bytes]:
