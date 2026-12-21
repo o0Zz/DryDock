@@ -6,17 +6,14 @@ import {
   ScrollText,
   Server,
   Sparkles,
-  UserRound,
   Users as UsersIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Navigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import AiSettings from "../components/AiSettings";
 import AppLogs from "../components/AppLogs";
-import ApiTokens from "../components/ApiTokens";
-import ChangePassword from "../components/ChangePassword";
 import GitCredentials from "../components/GitCredentials";
 import RegistryCredentials from "../components/RegistryCredentials";
 import UserAdmin from "../components/UserAdmin";
@@ -24,13 +21,12 @@ import { formatDate } from "../format";
 import { msg, useT } from "../i18n";
 import type { AppSettings, SettingsPatch } from "../types";
 
-type Tab = "schedules" | "credentials" | "ai" | "account" | "users" | "logs" | "system";
+type Tab = "schedules" | "credentials" | "ai" | "users" | "logs" | "system";
 
 const TABS: { id: Tab; label: string; icon: ReactNode; adminOnly?: boolean }[] = [
   { id: "schedules", label: msg("Schedules & alerts"), icon: <CalendarClock size={15} /> },
   { id: "credentials", label: msg("Credentials"), icon: <KeyRound size={15} />, adminOnly: true },
   { id: "ai", label: msg("AI assistant"), icon: <Sparkles size={15} />, adminOnly: true },
-  { id: "account", label: msg("Account"), icon: <UserRound size={15} /> },
   { id: "users", label: msg("Users"), icon: <UsersIcon size={15} />, adminOnly: true },
   { id: "logs", label: msg("Logs"), icon: <ScrollText size={15} />, adminOnly: true },
   { id: "system", label: msg("System"), icon: <Server size={15} /> },
@@ -82,6 +78,8 @@ export default function Settings() {
     load();
   }, [load]);
 
+  // Password and tokens moved to the user's own page.
+  if (searchParams.get("tab") === "account") return <Navigate to="/account" replace />;
   if (error && !settings) return <div className="error">{t("Failed to load settings: {error}", { error })}</div>;
   if (!settings) return <div>{t("Loading…")}</div>;
 
@@ -139,6 +137,7 @@ export default function Settings() {
           <RefreshCw size={15} /> {t("Reload")}
         </button>
       </div>
+      <p className="muted page-subtitle">{t("These settings apply to the whole server.")}</p>
 
       {error && <div className="error">{error}</div>}
       {notice && (
@@ -413,11 +412,6 @@ export default function Settings() {
           <AiSettings />
         </div>
       )}
-
-      <div className="settings-panel" hidden={tab !== "account"}>
-        <ChangePassword title={t("Your password")} />
-        <ApiTokens />
-      </div>
 
       {/* Mounted only while open: its table drives the topbar filter. */}
       {user?.is_admin && tab === "users" && (

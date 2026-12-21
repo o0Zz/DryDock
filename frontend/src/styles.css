@@ -809,6 +809,33 @@ textarea:focus {
 
 /* --- Settings ------------------------------------------------------------ */
 
+.page-subtitle { margin: -0.5rem 0 1rem; }
+
+/* Account page: who you are above the cards. */
+.account-header {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-bottom: 1.25rem;
+}
+.account-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.account-language {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+.account-language legend { padding: 0; margin-bottom: 0.4rem; font-weight: 500; }
+.account-language label { display: inline-flex; align-items: center; gap: 0.35rem; }
+
 /* Each section of a settings tab is a card; the shared components keep their markup. */
 .settings-panel .section {
   margin-top: 0;

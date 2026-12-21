@@ -28,7 +28,6 @@
   "Result": "Résultat",
   "The new passwords do not match.": "Les nouveaux mots de passe ne correspondent pas.",
   "Password changed.": "Mot de passe modifié.",
-  "Your password": "Votre mot de passe",
   "Current password": "Mot de passe actuel",
   "New password": "Nouveau mot de passe",
   "Confirm new password": "Confirmer le nouveau mot de passe",
@@ -83,7 +82,6 @@
   "Builds, update checks, pushes and pulls of its private repos will fail.": "Les builds, vérifications de mise à jour, push et pull de ses dépôts privés échoueront.",
   "Schedules & alerts": "Planification et alertes",
   "Credentials": "Identifiants",
-  "Account": "Compte",
   "System": "Système",
   "Unsaved changes": "Modifications non enregistrées",
   "Schedules": "Planification",
@@ -136,5 +134,9 @@
   "Sunday": "Dimanche",
   "App icons": "Icônes des applis",
   "Icons in the container and stack lists. DryDock downloads each one once, from dashboard-icons and selfh.st (jsDelivr) or the exposed site's favicon, and keeps it in its data folder. The browser never calls out.": "Icônes dans les listes de conteneurs et de stacks. DryDock télécharge chacune une seule fois, depuis dashboard-icons et selfh.st (jsDelivr) ou le favicon du site exposé, et la garde dans son dossier de données. Le navigateur ne contacte jamais l'extérieur.",
-  "Show app icons (off: letters only, nothing downloaded)": "Afficher les icônes des applis (désactivé : lettres seulement, rien n'est téléchargé)"
+  "Show app icons (off: letters only, nothing downloaded)": "Afficher les icônes des applis (désactivé : lettres seulement, rien n'est téléchargé)",
+  "Member since {date}": "Membre depuis le {date}",
+  "Preferences": "Préférences",
+  "Saved in this browser.": "Enregistré dans ce navigateur.",
+  "These settings apply to the whole server.": "Ces réglages s'appliquent à tout le serveur."
 }

@@ -30,6 +30,7 @@ import Networks from "./pages/Networks";
 import ProjectDetail from "./pages/ProjectDetail";
 import Projects from "./pages/Projects";
 import Proxy from "./pages/Proxy";
+import Account from "./pages/Account";
 import ChangeDefaultPassword from "./pages/ChangeDefaultPassword";
 import Settings from "./pages/Settings";
 import VolumeFiles from "./pages/VolumeFiles";
@@ -132,6 +133,7 @@ export default function App() {
           <Route path="/scans" element={<Navigate to="/images" replace />} />
           <Route path="/host" element={<Host />} />
           <Route path="/settings" element={<Settings />} />
+          <Route path="/account" element={<Account />} />
           <Route path="/logs" element={<Navigate to="/settings?tab=logs" replace />} />
           <Route path="/users" element={<Navigate to="/settings?tab=users" replace />} />
         </Routes>

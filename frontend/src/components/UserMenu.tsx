@@ -1,4 +1,4 @@
-import { Check, ChevronDown, KeyRound, Languages, LogOut } from "lucide-react";
+import { Check, ChevronDown, Languages, LogOut, UserRound } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAuth } from "../auth";
@@ -65,8 +65,8 @@ export default function UserMenu() {
               </div>
             </div>
           </div>
-          <Link className="user-menu-item" role="menuitem" to="/settings?tab=account">
-            <KeyRound size={15} /> {t("Password and API tokens")}
+          <Link className="user-menu-item" role="menuitem" to="/account">
+            <UserRound size={15} /> {t("Your account")}
           </Link>
           <div className="user-menu-section">
             <Languages size={15} /> {t("Language")}
