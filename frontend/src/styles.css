@@ -724,6 +724,15 @@ textarea:focus {
 
 .section p.muted { margin-top: 0; }
 
+/* Settings › Schedules: one job per row, its timing as a short inline phrase. */
+.schedule-when { display: inline-flex; align-items: center; gap: 0.4rem; white-space: nowrap; }
+.schedule-when.wrap { display: flex; flex-wrap: wrap; white-space: normal; gap: 0.5rem 1rem; }
+.schedule-when input[type="number"] { width: 4.5rem; }
+.schedule-when select { width: auto; }
+.schedule-when .grow { flex: 1 1 18rem; }
+.schedule-table tr.schedule-off .row-name { color: var(--muted); }
+.schedule-note { margin: 0.5rem 0 0; font-size: 0.8rem; }
+
 /* Action clusters inside table rows sit flush with the row. */
 .button-row.inline { margin-top: 0; }
 /* Stack actions: main, interrupting, rare (pushed to the right). */
