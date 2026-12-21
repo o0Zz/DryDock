@@ -34,7 +34,7 @@ A homelab often needs four tools: Portainer to run containers, a proxy manager f
 
 Every stack, container, image, volume and network on the host, with the CVEs and updates beside each one.
 
-![Containers page: status, health, CPU and memory, CVE counts, available updates and auto-update badges](docs/screenshots/containers.png)
+![Stacks page: each stack with its services, status, CVE counts, available updates, CPU and memory, and one Update button per row](docs/screenshots/stacks.png)
 
 - **Stacks:** up, update (pull, build and recreate in one click, per stack or per service), restart, stop, down, rename, duplicate, delete. Edit the Compose file and its `.env` in the browser.
 - **Containers:** live logs, a shell in the browser, health, restarts, CPU and memory sparklines.
@@ -46,7 +46,7 @@ Every stack, container, image, volume and network on the host, with the CVEs and
 
 Give a service a host name from its stack page. DryDock writes neutral labels; the proxy does the rest.
 
-![Stack page: Compose editor with the Services panel exposing navidrome at music.example.org](docs/screenshots/stack-editor.png)
+![Stack page: the Compose file tab with the Services panel exposing navidrome at music.example.org](docs/screenshots/stack-editor.png)
 
 - **Ready-made proxy stack:** Traefik with Let's Encrypt through OVH, Cloudflare, any other DNS provider lego knows, or the HTTP challenge.
 - **Wildcard certificates:** your service names stay out of public certificate logs.
