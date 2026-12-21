@@ -6,6 +6,7 @@ import {
   Server,
   Sparkles,
   UserRound,
+  Users as UsersIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -16,17 +17,19 @@ import ApiTokens from "../components/ApiTokens";
 import ChangePassword from "../components/ChangePassword";
 import GitCredentials from "../components/GitCredentials";
 import RegistryCredentials from "../components/RegistryCredentials";
+import UserAdmin from "../components/UserAdmin";
 import { formatDate } from "../format";
 import { msg, useT } from "../i18n";
 import type { AppSettings, Job, SettingsPatch } from "../types";
 
-type Tab = "schedules" | "credentials" | "ai" | "account" | "system";
+type Tab = "schedules" | "credentials" | "ai" | "account" | "users" | "system";
 
 const TABS: { id: Tab; label: string; icon: ReactNode; adminOnly?: boolean }[] = [
   { id: "schedules", label: msg("Schedules & alerts"), icon: <CalendarClock size={15} /> },
   { id: "credentials", label: msg("Credentials"), icon: <KeyRound size={15} />, adminOnly: true },
   { id: "ai", label: msg("AI assistant"), icon: <Sparkles size={15} />, adminOnly: true },
   { id: "account", label: msg("Account"), icon: <UserRound size={15} /> },
+  { id: "users", label: msg("Users"), icon: <UsersIcon size={15} />, adminOnly: true },
   { id: "system", label: msg("System"), icon: <Server size={15} /> },
 ];
 
@@ -418,6 +421,13 @@ export default function Settings() {
         <ChangePassword title={t("Your password")} />
         <ApiTokens />
       </div>
+
+      {/* Mounted only while open: its table drives the topbar filter. */}
+      {user?.is_admin && tab === "users" && (
+        <div className="settings-panel">
+          <UserAdmin />
+        </div>
+      )}
 
       <div className="settings-panel" hidden={tab !== "system"}>
         <section className="section">

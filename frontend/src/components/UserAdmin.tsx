@@ -11,13 +11,14 @@ import {
 import { useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth";
-import { useConfirm } from "../components/ConfirmDialog";
-import SortHeader from "../components/SortHeader";
+import { useConfirm } from "./ConfirmDialog";
+import SortHeader from "./SortHeader";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { User } from "../types";
 
-export default function Users() {
+/** Settings › Users (admin only): add, promote, deactivate and remove users. */
+export default function UserAdmin() {
   const t = useT();
   const confirm = useConfirm();
   const { user: currentUser } = useAuth();
@@ -104,7 +105,6 @@ export default function Users() {
 
   return (
     <div>
-      <h1>{t("Users")}</h1>
       {error && <div className="error">{error}</div>}
 
       <div className="section">

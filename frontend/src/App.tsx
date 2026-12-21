@@ -11,7 +11,6 @@ import {
   Server,
   ScrollText,
   Settings as SettingsIcon,
-  Users as UsersIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes, useLocation } from "react-router-dom";
@@ -35,7 +34,6 @@ import Projects from "./pages/Projects";
 import Proxy from "./pages/Proxy";
 import ChangeDefaultPassword from "./pages/ChangeDefaultPassword";
 import Settings from "./pages/Settings";
-import Users from "./pages/Users";
 import VolumeFiles from "./pages/VolumeFiles";
 import Volumes from "./pages/Volumes";
 
@@ -116,11 +114,6 @@ export default function App() {
               <ScrollText size={18} /> {t("Logs")}
             </NavLink>
           )}
-          {user.is_admin && (
-            <NavLink to="/users">
-              <UsersIcon size={18} /> {t("Users")}
-            </NavLink>
-          )}
         </nav>
       </aside>
       <main className="content">
@@ -142,7 +135,7 @@ export default function App() {
           <Route path="/host" element={<Host />} />
           <Route path="/settings" element={<Settings />} />
           {user.is_admin && <Route path="/logs" element={<Logs />} />}
-          {user.is_admin && <Route path="/users" element={<Users />} />}
+          <Route path="/users" element={<Navigate to="/settings?tab=users" replace />} />
         </Routes>
       </main>
     </div>
