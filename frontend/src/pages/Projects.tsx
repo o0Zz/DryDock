@@ -121,13 +121,13 @@ export default function Projects() {
     }
   }
 
-  if (error) return <div className="error">{t("Failed to load projects: {error}", { error })}</div>;
+  if (error) return <div className="error">{t("Failed to load stacks: {error}", { error })}</div>;
   if (!projects) return <div>{t("Loading…")}</div>;
 
   return (
     <div>
       <div className="row-between">
-        <h1>{t("Projects")}</h1>
+        <h1>{t("Stacks")}</h1>
         <button type="button" onClick={() => navigate("/projects/new")}>
           <Plus size={15} /> {t("New stack")}
         </button>
@@ -140,7 +140,7 @@ export default function Projects() {
         </div>
       )}
       {projects.length === 0 ? (
-        <div className="empty">{t("No Compose projects found in the mounted repo.")}</div>
+        <div className="empty">{t("No stacks found in the mounted repo.")}</div>
       ) : (
         <table className="projects-table">
           <thead>

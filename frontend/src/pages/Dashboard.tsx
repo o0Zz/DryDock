@@ -300,7 +300,7 @@ export default function Dashboard() {
         <Stat
           icon={<Boxes size={22} />}
           value={stats.projects}
-          label={t("Compose projects")}
+          label={t("Stacks")}
           to="/projects"
         />
         <Stat icon={<Layers size={22} />} value={stats.services} label={t("Services defined")} />

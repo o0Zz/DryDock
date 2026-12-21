@@ -100,7 +100,7 @@ export default function NewProject() {
     <div>
       <div className="row-between">
         <h1>{t("New stack")}</h1>
-        <Link to="/projects">{t("Back to projects")}</Link>
+        <Link to="/projects">{t("Back to stacks")}</Link>
       </div>
       <form className="new-stack-form" onSubmit={onSubmit}>
         <label>

@@ -342,7 +342,7 @@ export default function ProjectDetail() {
     <div>
       <div className="crumb">
         <Link to="/projects">
-          <ChevronLeft size={15} /> {t("Projects")}
+          <ChevronLeft size={15} /> {t("Stacks")}
         </Link>
       </div>
       <div className="row-between">

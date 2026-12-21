@@ -239,7 +239,7 @@ export default function ContainerDetail() {
         {project && (
           <>
             {" · "}
-            {t("project")}{" "}
+            {t("stack")}{" "}
             <Link to={`/projects/${project.id}`}>{project.name}</Link>
             {detail.compose_service && ` / ${detail.compose_service}`}
           </>
@@ -720,7 +720,7 @@ function UpdatesTab({
                 ? t("Change the image tag in the compose file, then redeploy.")
                 : t("Run pull, then up, on the stack to update.")}{" "}
               <Link to={`/projects/${project.id}`}>
-                {t("Open project {name}", { name: project.name })}
+                {t("Open stack {name}", { name: project.name })}
               </Link>
             </>
           ) : (

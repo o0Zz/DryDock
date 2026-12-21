@@ -84,7 +84,7 @@ export default function App() {
             <LayoutDashboard size={18} /> {t("Dashboard")}
           </NavLink>
           <NavLink to="/projects">
-            <Boxes size={18} /> {t("Projects")}
+            <Boxes size={18} /> {t("Stacks")}
           </NavLink>
           <NavLink to="/containers">
             <ContainerIcon size={18} /> {t("Containers")}
