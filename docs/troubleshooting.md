@@ -2,7 +2,7 @@
 
 Common problems and how to fix them.
 
-## Memory shows `0B / 0B` on the Containers page
+## Memory shows `0B / 0B` on the Stacks page
 
 **Symptom:** the Memory column shows `0B / 0B` for every container. CPU and the other stats look normal.
 

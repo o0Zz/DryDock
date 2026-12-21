@@ -1,11 +1,80 @@
-import { ArrowUpCircle } from "lucide-react";
+import {
+  ArrowDownCircle,
+  ArrowUpCircle,
+  Download,
+  Play,
+  RotateCw,
+  Square,
+  type LucideIcon,
+} from "lucide-react";
 import { api } from "./api";
 import type { Confirm } from "./components/ConfirmDialog";
 import { isActive, JOBS_CHANGED_EVENT } from "./hooks/useJobs";
-import { translate } from "./i18n";
-import type { Job, Project } from "./types";
+import { msg, translate } from "./i18n";
+import type { Job, Project, ProjectAction } from "./types";
 
 const POLL_MS = 1500;
+
+/** Stack actions in menu order: the usual ones, then those that interrupt the stack. */
+export const STACK_ACTIONS: ProjectAction[] = ["up", "update", "pull", "reload", "stop", "down"];
+
+export const STACK_ACTION_ICONS: Record<ProjectAction, LucideIcon> = {
+  up: Play,
+  update: ArrowUpCircle,
+  down: ArrowDownCircle,
+  pull: Download,
+  reload: RotateCw,
+  stop: Square,
+};
+
+/** Menu text per action; `reload` is shown as restart, `pull` as pull only. */
+export const STACK_ACTION_LABELS: Record<ProjectAction, string> = {
+  up: msg("Up"),
+  update: msg("Update"),
+  down: msg("Down…"),
+  pull: msg("Pull only"),
+  reload: msg("Restart"),
+  stop: msg("Stop"),
+};
+
+export const STACK_ACTION_HINTS: Record<ProjectAction, string> = {
+  up: msg("Start the stack; recreates services whose config changed"),
+  update: msg(
+    "Pull newer images, rebuild services with a build: section, then up: only the services whose image changed are recreated",
+  ),
+  down: msg("Stop and remove the stack's containers and networks"),
+  pull: msg(
+    "Download newer images and rebuild services with a build: section, without recreating anything",
+  ),
+  reload: msg("Stop the stack, then up: applies your Compose file changes"),
+  stop: msg("Stop the containers without removing them"),
+};
+
+/** Must match the job label built by the backend route (`Up web`, `Pull web`). */
+export function stackActionLabel(action: ProjectAction, projectName: string): string {
+  return `${action[0].toUpperCase()}${action.slice(1)} ${projectName}`;
+}
+
+/** Ask first where an action needs it: `update` (recreates) and `down` (removes). */
+export async function confirmStackAction(
+  confirm: Confirm,
+  project: Project,
+  action: ProjectAction,
+): Promise<boolean> {
+  if (action === "update") return askUpdateStack(confirm, project);
+  if (action !== "down") return true;
+  return confirm({
+    title: translate("Bring this stack down?"),
+    message: translate("Its containers and networks will be removed. Named volumes are kept."),
+    confirmLabel: "Down",
+    tone: "danger",
+  });
+}
+
+/** The stack's main button: up when nothing runs, else update. */
+export function primaryStackAction(project: Project): ProjectAction {
+  return project.containers.some((container) => container.state === "running") ? "update" : "up";
+}
 
 /** Ask before deleting a stack. Resolves to null when cancelled. */
 export async function askDelete(

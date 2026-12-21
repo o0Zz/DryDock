@@ -22,6 +22,8 @@ import {
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
+import ActionMenu from "../components/ActionMenu";
+import { useConfirm } from "../components/ConfirmDialog";
 import HealthBadge from "../components/HealthBadge";
 import ImageName from "../components/ImageName";
 import JobList from "../components/JobList";
@@ -42,9 +44,10 @@ import {
 } from "../containerActions";
 import { formatBytes, formatDate, shortCommit } from "../format";
 import { useContainerStats } from "../hooks/useContainerStats";
-import { useJobs } from "../hooks/useJobs";
+import { isActive, useJobs } from "../hooks/useJobs";
 import { msg, useT } from "../i18n";
 import { useFilterQuery, usePageFilter } from "../pageFilter";
+import { askUpdateService } from "../stackActions";
 import type {
   ContainerAction,
   ContainerDetail as ContainerDetailData,
@@ -81,6 +84,7 @@ export default function ContainerDetail() {
   const t = useT();
   const liveStats = useContainerStats()[id];
   const navigate = useNavigate();
+  const confirm = useConfirm();
 
   const [detail, setDetail] = useState<ContainerDetailData | null>(null);
   const [project, setProject] = useState<Project | null>(null);
@@ -132,6 +136,40 @@ export default function ContainerDetail() {
     [id, load],
   );
 
+  // The header's Update: a job that recreates the container under a new id.
+  const [headerUpdate, setHeaderUpdate] = useState<UpdateSummary | null>(null);
+  const image = detail?.image;
+  useEffect(() => {
+    if (!image) return;
+    api
+      .listUpdates()
+      .then((updateList) =>
+        setHeaderUpdate(updateList.find((summary) => summary.image === image) ?? null),
+      )
+      .catch(() => undefined);
+  }, [image]);
+  const name = detail?.name;
+  const followRecreated = useCallback((): void => {
+    api
+      .listContainers()
+      .then((containerList) => {
+        const recreated = containerList.find((candidate) => candidate.name === name);
+        if (recreated && recreated.id !== id) {
+          navigate(`/containers/${recreated.id}${window.location.search}`, { replace: true });
+        } else {
+          load();
+        }
+      })
+      .catch(() => undefined);
+  }, [name, id, navigate, load]);
+  const { jobs, start, dismiss } = useJobs(followRecreated, setError);
+  const updatingThis = jobs.some((job) => job.label === `Update ${name}` && isActive(job));
+  const updateThis = async (): Promise<void> => {
+    if (name && (await askUpdateService(confirm, name))) {
+      await start(() => api.updateContainer(id));
+    }
+  };
+
   const rename = async (event: FormEvent): Promise<void> => {
     event.preventDefault();
     if (newName === null) return;
@@ -147,30 +185,37 @@ export default function ContainerDetail() {
     }
   };
 
+  // The first action stays a button (start, or stop), the others go in the menu.
+  const stateActions = detail
+    ? containerActionsFor(detail.state)
+        .map((listed) => actionWhileBusy(listed, busy))
+        .sort((a, b) => (a === "restart" ? -1 : b === "restart" ? 1 : 0))
+    : [];
+
   if (loadError && !detail) return <div className="error">{t("Failed to load: {error}", { error: loadError })}</div>;
   if (!detail) return <div>{t("Loading…")}</div>;
 
   return (
     <div>
       <div className="crumb">
-        <Link to="/containers">
-          <ChevronLeft size={15} /> {t("Containers")}
-        </Link>
+        {project ? (
+          <>
+            <Link to="/projects">{t("Stacks")}</Link>
+            {" › "}
+            <Link to={`/projects/${project.id}`}>{project.name}</Link>
+            {detail.compose_service && ` › ${detail.compose_service}`}
+          </>
+        ) : (
+          <Link to="/projects?view=containers">
+            <ChevronLeft size={15} /> {t("All containers")}
+          </Link>
+        )}
       </div>
       <div className="row-between">
         <h1>
           {newName === null ? (
             <>
-              {detail.name}{" "}
-              <button
-                type="button"
-                className="secondary small icon-only"
-                title={t("Rename")}
-                aria-label={t("rename")}
-                onClick={() => setNewName(detail.name)}
-              >
-                <Pencil size={14} />
-              </button>
+              {detail.name}
             </>
           ) : (
             <form className="button-row inline" style={{ display: "inline-flex" }} onSubmit={rename}>
@@ -198,17 +243,26 @@ export default function ContainerDetail() {
           </span>
           <HealthBadge health={detail.health} />
         </h1>
-        <div className="button-row inline">
-          {containerActionsFor(detail.state).map((listed) => {
-            const action = actionWhileBusy(listed, busy);
+        <div className="row-actions">
+          {detail.compose_service && (
+            <button
+              type="button"
+              className={hasUpdate(headerUpdate) ? undefined : "secondary"}
+              title={t("Pull or rebuild the image, then recreate this container")}
+              disabled={updatingThis}
+              onClick={() => void updateThis()}
+            >
+              <ArrowUpCircle size={15} /> {updatingThis ? t("Updating…") : t("Update")}
+            </button>
+          )}
+          {stateActions.slice(0, 1).map((action) => {
             const Icon = CONTAINER_ACTION_ICONS[action];
             const label = t(CONTAINER_ACTION_LABELS[action]);
             return (
               <button
-                key={listed}
+                key={action}
                 type="button"
                 className={action === "kill" ? "secondary kill-now" : "secondary"}
-                title={action === listed ? undefined : t("Still stopping: kill it now")}
                 // The kill that replaces a waiting stop stays clickable.
                 disabled={busy !== null && !(action === "kill" && busy === "stop")}
                 onClick={() => runAction(action)}
@@ -217,19 +271,35 @@ export default function ContainerDetail() {
               </button>
             );
           })}
-          {user?.is_admin && detail.state === "running" && (
-            <button
-              type="button"
-              className="secondary"
-              title={t("Open a shell in this container")}
-              onClick={() => setShowConsole(true)}
-            >
-              <SquareTerminal size={15} /> {t("console")}
-            </button>
-          )}
-          <button type="button" className="secondary" onClick={load}>
-            <RefreshCw size={15} /> {t("Refresh")}
-          </button>
+          <ActionMenu
+            label={t("More actions for {name}", { name: detail.name })}
+            items={[
+              ...stateActions.slice(1).map((action) => ({
+                label: t(CONTAINER_ACTION_LABELS[action]),
+                icon: CONTAINER_ACTION_ICONS[action],
+                danger: action === "kill",
+                disabled: busy !== null && !(action === "kill" && busy === "stop"),
+                onSelect: () => void runAction(action),
+              })),
+              user?.is_admin &&
+                detail.state === "running" && {
+                  label: t("Console"),
+                  icon: SquareTerminal,
+                  onSelect: () => setShowConsole(true),
+                },
+              {
+                label: t("Rename…"),
+                icon: Pencil,
+                onSelect: () => setNewName(detail.name),
+              },
+              {
+                label: t("Refresh"),
+                icon: RefreshCw,
+                separator: true,
+                onSelect: load,
+              },
+            ]}
+          />
         </div>
       </div>
       <div className="muted">
@@ -253,6 +323,7 @@ export default function ContainerDetail() {
         )}
       </div>
       {error && <div className="error">{error}</div>}
+      <JobList jobs={jobs} onDismiss={dismiss} />
 
       <div className="tabs">
         {TABS.map(({ key, label, icon: Icon }) => (
@@ -714,17 +785,19 @@ function UpdatesTab({
 
       {outdated && (
         <div className="output padded">
-          {project ? (
-            <>
-              {update?.newest_tag
-                ? t("Change the image tag in the compose file, then redeploy.")
-                : t("Run pull, then up, on the stack to update.")}{" "}
-              <Link to={`/projects/${project.id}`}>
-                {t("Open stack {name}", { name: project.name })}
-              </Link>
-            </>
-          ) : (
+          {!project ? (
             t("Container not managed by a known Compose project; recreate it with the new image.")
+          ) : update?.newest_tag ? (
+            <Link
+              to={`/projects/${project.id}?retag=${encodeURIComponent(container.image)}`}
+            >
+              {t("Change the tag to {tag} in {name}'s Compose file", {
+                tag: update.newest_same_major_tag ?? update.newest_tag,
+                name: project.name,
+              })}
+            </Link>
+          ) : (
+            t("Update, at the top of the page, pulls or rebuilds the image and recreates this container.")
           )}
         </div>
       )}

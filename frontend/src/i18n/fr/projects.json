@@ -7,7 +7,6 @@
   "New stack": "Nouvelle stack",
   "No stacks found in the mounted repo.": "Aucune stack trouvée dans le dépôt monté.",
   "Services": "Services",
-  "Delete this stack": "Supprimer cette stack",
   "Start the stack; recreates services whose config changed": "Démarre la stack ; recrée les services dont la configuration a changé",
   "Stop and remove the stack's containers and networks": "Arrête et supprime les conteneurs et les réseaux de la stack",
   "Stop the stack, then up: applies your Compose file changes": "Arrête la stack, puis up : applique les modifications du fichier Compose",
@@ -26,7 +25,6 @@
   "Duplicating…": "Duplication…",
   "Copied as": "Copiée sous le nom",
   "Stack logs": "Journaux de la stack",
-  "{running} of {total} running": "{running} sur {total} en marche",
   "No containers for this stack. Deploy it with": "Aucun conteneur pour cette stack. Déployez-la avec",
   "Service": "Service",
   "Compose file": "Fichier Compose",
@@ -75,7 +73,6 @@
   "{hours}h {minutes}m": "{hours} h {minutes} min",
   "{minutes}m": "{minutes} min",
   "Update {image}:": "Mettre à jour {image} :",
-  "Compose file saved {saved}. Newest container created {created}.": "Fichier Compose enregistré le {saved}. Conteneur le plus récent créé le {created}.",
   "The Compose file changed after these containers were created. Run up to apply it.": "Le fichier Compose a changé après la création de ces conteneurs. Lancez up pour l'appliquer.",
   "Git": "Git",
   "Git: {reason}": "Git : {reason}",
@@ -115,11 +112,7 @@
   "Pull newer images, rebuild services with a build: section, then up: only the services whose image changed are recreated": "Télécharge les images plus récentes, reconstruit les services avec une section build:, puis up : seuls les services dont l'image a changé sont recréés",
   "Download newer images and rebuild services with a build: section, without recreating anything": "Télécharge les images plus récentes et reconstruit les services avec une section build:, sans rien recréer",
   "Pull or rebuild its image, then recreate this container only (brief downtime). Volumes and their data are kept.": "Télécharge ou reconstruit son image, puis recrée ce conteneur seulement (courte coupure). Les volumes et leurs données sont conservés.",
-  "Pull or rebuild this service's image, then recreate its container": "Télécharger ou reconstruire l'image de ce service, puis recréer son conteneur",
   "Updating…": "Mise à jour…",
   "Update stack {name}?": "Mettre à jour la stack {name} ?",
-  "Pull every image and rebuild the ones built from source (a git source builds its latest commit), then recreate only the services whose image changed. Volumes and their data are kept.": "Télécharge chaque image et reconstruit celles construites depuis les sources (une source git construit son dernier commit), puis recrée seulement les services dont l'image a changé. Les volumes et leurs données sont conservés.",
-  "Pull or rebuild the images, then recreate what changed": "Télécharger ou reconstruire les images, puis recréer ce qui a changé",
-  "The last update check found a newer image or git commit": "La dernière vérification a trouvé une image ou un commit git plus récent",
-  "Filter stacks…": "Filtrer les stacks…"
+  "Pull every image and rebuild the ones built from source (a git source builds its latest commit), then recreate only the services whose image changed. Volumes and their data are kept.": "Télécharge chaque image et reconstruit celles construites depuis les sources (une source git construit son dernier commit), puis recrée seulement les services dont l'image a changé. Les volumes et leurs données sont conservés."
 }

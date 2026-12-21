@@ -276,7 +276,7 @@ export default function Dashboard() {
             </>
           }
           tone={unhealthy > 0 ? "warn" : "ok"}
-          to="/containers"
+          to="/projects?view=containers"
         />
         <Stat
           icon={<ShieldAlert size={26} />}

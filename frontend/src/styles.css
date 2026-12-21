@@ -933,6 +933,82 @@ button.sort-header {
 button.sort-header:hover { color: var(--text); }
 button.small.icon-only { padding: 0.25rem 0.35rem; line-height: 0; }
 
+/* --- Stacks list and ⋯ menus ------------------------------------------------ */
+
+/* Two buttons side by side, e.g. "By stack" / "All containers". */
+.segmented { display: inline-flex; }
+.segmented button { border-radius: 0; }
+.segmented button:first-child { border-radius: 6px 0 0 6px; }
+.segmented button:last-child { border-radius: 0 6px 6px 0; }
+.row-between .button-row.inline h1 { margin: 0; }
+
+/* Stack and container pages: icon, name and badges, then the actions. */
+.page-header { align-items: flex-start; }
+.page-title { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
+.page-title .app-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 8px; }
+.page-title .app-icon-letter { font-size: 1rem; }
+.page-title-line { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
+.page-title-line h1 { margin: 0; }
+.notice.row-between { align-items: center; }
+.output details summary { cursor: pointer; padding: 0 0.75rem 0.5rem; }
+
+/* A row's main button, then its ⋯ menu. */
+.row-actions { display: flex; align-items: center; justify-content: flex-end; gap: 0.3rem; white-space: nowrap; }
+.run-table th:last-child, .run-table td:last-child { text-align: right; }
+.run-table .stack-row td { background: var(--panel); font-weight: 500; }
+.run-table .stack-row.expanded td { background: rgba(9, 105, 218, 0.04); }
+.run-table .service-row td:first-child { padding-left: 2.6rem; }
+.run-table .group-row td {
+  background: var(--bg);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.run-table .group-row .muted { text-transform: none; letter-spacing: 0; font-weight: 400; }
+.run-table .group-row td:last-child { text-align: left; }
+button.linklike.stack-toggle { color: var(--muted); line-height: 0; padding: 2px 0 0; }
+button.linklike.stack-toggle:disabled { visibility: hidden; }
+
+button.action-menu-button { padding: 0.3rem 0.45rem; line-height: 0; }
+button.action-menu-button.small { padding: 0.25rem 0.35rem; }
+.action-menu {
+  position: fixed;
+  z-index: 300;
+  padding: 0.3rem;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  text-align: left;
+}
+button.action-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.4rem 0.55rem;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 400;
+  text-align: left;
+  text-transform: none;
+}
+button.action-menu-item:hover:not(:disabled),
+button.action-menu-item:focus-visible { background: var(--bg); outline: none; }
+button.action-menu-item:disabled { opacity: 0.5; cursor: default; }
+button.action-menu-item svg { color: var(--muted); }
+button.action-menu-item.danger,
+button.action-menu-item.danger svg { color: #cf222e; background: transparent; }
+.action-menu-spacer { display: inline-block; width: 15px; }
+.action-menu-separator { height: 1px; margin: 0.3rem 0; background: var(--border); }
+
 /* --- Topbar background-jobs indicator ---------------------------------- */
 .jobs-indicator { position: relative; }
 .jobs-pill { display: inline-flex; align-items: center; gap: 0.35rem; }

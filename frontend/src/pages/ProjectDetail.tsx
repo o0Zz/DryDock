@@ -1,114 +1,67 @@
 import {
-  ArrowDownCircle,
   ArrowUpCircle,
   ChevronLeft,
   Copy,
-  Download,
+  FileCode2,
+  KeyRound,
+  LayoutList,
   PenLine,
   Play,
-  RotateCw,
   Save,
   ScrollText,
   Sparkles,
-  Square,
   Tags,
   Trash2,
   Undo2,
-  type LucideIcon,
 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
-import { useConfirm, type ConfirmOptions } from "../components/ConfirmDialog";
+import ActionMenu from "../components/ActionMenu";
+import AppIcon, { projectIcon } from "../components/AppIcon";
 import ComposeAssistant from "../components/ComposeAssistant";
-import ContainerStatus from "../components/ContainerStatus";
+import { useConfirm } from "../components/ConfirmDialog";
 import ExposurePanel from "../components/ExposurePanel";
-import ImageName from "../components/ImageName";
 import { JOB_STATUS_TEXT } from "../components/JobList";
 import LogPanel from "../components/LogPanel";
-import SortHeader from "../components/SortHeader";
-import Uptime, { uptimeSeconds } from "../components/Uptime";
-import { containerStateRank } from "../containerActions";
-import { formatDate, formatPorts } from "../format";
+import {
+  ContainerRow,
+  StackStatus,
+  stackCves,
+  useRowActions,
+  type RunContext,
+} from "../components/RunTable";
+import { hasUpdate } from "../components/UpdateBadge";
+import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
 import { isActive, useJobs } from "../hooks/useJobs";
-import { useSort } from "../hooks/useSort";
 import { msg, useT } from "../i18n";
 import { imageRepo, retagImage } from "../imageRef";
-import { askDelete, askName, askUpdateService, waitForJob } from "../stackActions";
-import type { Project, ProjectAction, UpdateSummary } from "../types";
+import { useFilterQuery, usePageFilter } from "../pageFilter";
+import {
+  askDelete,
+  askName,
+  confirmStackAction,
+  primaryStackAction,
+  STACK_ACTION_HINTS,
+  STACK_ACTION_ICONS,
+  STACK_ACTION_LABELS,
+  STACK_ACTIONS,
+  stackActionLabel,
+  waitForJob,
+} from "../stackActions";
+import type { Project, ProjectAction, ScanSummary, UpdateSummary } from "../types";
 
 // CodeMirror is by far the heaviest dependency in the bundle, so it loads on demand.
 const YamlEditor = lazy(() => import("../components/YamlEditor"));
 
-// Three groups: the main actions, the ones that interrupt the stack, and the rare ones.
-const ACTION_GROUPS: { actions: ProjectAction[]; style: string }[] = [
-  { actions: ["up", "update"], style: "" },
-  { actions: ["reload", "stop"], style: "secondary" },
-  { actions: ["pull", "down"], style: "secondary small" },
-];
-const ACTIONS: ProjectAction[] = ACTION_GROUPS.flatMap((group) => group.actions);
-const ACTION_ICONS: Record<ProjectAction, LucideIcon> = {
-  up: Play,
-  update: ArrowUpCircle,
-  down: ArrowDownCircle,
-  pull: Download,
-  reload: RotateCw,
-  stop: Square,
-};
-
-// Button text when it differs from the action name. Action names are Compose
-// commands and stay untranslated in every language.
-const ACTION_TEXT: Partial<Record<ProjectAction, string>> = {
-  pull: "pull only",
-  reload: "restart",
-};
-
-const ACTION_HINTS: Record<ProjectAction, string> = {
-  up: msg("Start the stack; recreates services whose config changed"),
-  update: msg(
-    "Pull newer images, rebuild services with a build: section, then up: only the services whose image changed are recreated",
-  ),
-  down: msg("Stop and remove the stack's containers and networks"),
-  pull: msg(
-    "Download newer images and rebuild services with a build: section, without recreating anything",
-  ),
-  reload: msg("Stop the stack, then up: applies your Compose file changes"),
-  stop: msg("Stop the containers without removing them"),
-};
-
-// `down` removes containers and networks, so it gets a confirmation step.
-const ACTION_CONFIRMATIONS: Partial<Record<ProjectAction, ConfirmOptions>> = {
-  down: {
-    title: msg("Bring this stack down?"),
-    message: msg("Its containers and networks will be removed. Named volumes are kept."),
-    confirmLabel: "Down",
-    tone: "danger",
-  },
-};
-
-// Must match the job label built by the backend route (`Up web`, `Pull web`).
-function actionLabel(action: ProjectAction, projectName: string): string {
-  return `${action[0].toUpperCase()}${action.slice(1)} ${projectName}`;
-}
+type Tab = "overview" | "compose" | "env" | "logs";
 
 export default function ProjectDetail() {
   const confirm = useConfirm();
   const t = useT();
   const { id = "" } = useParams();
   const [project, setProject] = useState<Project | null>(null);
-  const sorting = useSort(project?.containers, {
-    storageKey: "drydock.sort.stack-containers",
-    columns: {
-      name: (container) => container.name,
-      service: (container) => container.compose_service,
-      image: (container) => container.image,
-      status: (container) => containerStateRank(container.state),
-      uptime: uptimeSeconds,
-    },
-    initial: { column: "name", descending: false },
-    descendingFirst: ["uptime"],
-  });
   const [compose, setCompose] = useState<string>("");
   const [originalCompose, setOriginalCompose] = useState<string>("");
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -116,13 +69,16 @@ export default function ProjectDetail() {
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [showLogs, setShowLogs] = useState(false);
   // Label of the delete, rename or duplicate job while it runs.
   const [stackBusy, setStackBusy] = useState<string | null>(null);
   const [stackNotice, setStackNotice] = useState<ReactNode>(null);
+  const [scans, setScans] = useState<Record<string, ScanSummary>>({});
+  const [updates, setUpdates] = useState<Record<string, UpdateSummary>>({});
+  const [autoUpdate, setAutoUpdate] = useState<RunContext["autoUpdate"]>(null);
+  const stats = useContainerStats();
+  const history = useStatsHistory(stats);
   const navigate = useNavigate();
   const { user } = useAuth();
-  const [fileTab, setFileTab] = useState<"compose" | "env">("compose");
   // The assistant mounts on first open and then stays hidden, so closing keeps the
   // conversation. One side panel shows at a time.
   const [assistantOpened, setAssistantOpened] = useState(false);
@@ -133,13 +89,33 @@ export default function ProjectDetail() {
   // newer tags for that image as a one-click edit of the compose file.
   const [searchParams, setSearchParams] = useSearchParams();
   const retag = searchParams.get("retag");
-  const [retagUpdate, setRetagUpdate] = useState<UpdateSummary | null>(null);
   const [retagApplied, setRetagApplied] = useState<string | null>(null);
   const [retagNote, setRetagNote] = useState<string | null>(null);
+  // In the URL, so a reload or a link opens the same tab. A retag opens the file.
+  const requested = searchParams.get("tab");
+  const tab: Tab =
+    requested === "compose" || requested === "logs" || (requested === "env" && user?.is_admin)
+      ? requested
+      : retag
+        ? "compose"
+        : "overview";
 
   const reloadProject = useCallback(async (): Promise<void> => {
     setProject(await api.getProject(id));
   }, [id]);
+
+  const loadChecks = useCallback((): void => {
+    api
+      .listScans()
+      .then((scanList) => setScans(Object.fromEntries(scanList.map((scan) => [scan.image, scan]))))
+      .catch(() => undefined);
+    api
+      .listUpdates()
+      .then((updateList) =>
+        setUpdates(Object.fromEntries(updateList.map((update) => [update.image, update]))),
+      )
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -151,20 +127,24 @@ export default function ProjectDetail() {
         setOriginalCompose(composeFile.content);
       })
       .catch((error: Error) => !cancelled && setLoadError(error.message));
+    loadChecks();
+    api
+      .getSettings()
+      .then((settings) =>
+        setAutoUpdate({ enabled: settings.auto_update_enabled, hour: settings.auto_update_hour }),
+      )
+      .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, loadChecks]);
 
-  useEffect(() => {
-    if (!retag) return;
-    api
-      .listUpdates()
-      .then((updateList) =>
-        setRetagUpdate(updateList.find((summary) => summary.image === retag) ?? null),
-      )
-      .catch(() => undefined);
-  }, [retag]);
+  const setTab = (next: Tab): void => {
+    if (next === "env") setEnvOpened(true);
+    if (next === "overview") searchParams.delete("tab");
+    else searchParams.set("tab", next);
+    setSearchParams(searchParams, { replace: true });
+  };
 
   const save = useCallback(async (): Promise<boolean> => {
     setSaving(true);
@@ -185,31 +165,42 @@ export default function ProjectDetail() {
   }, [id, compose, t, reloadProject]);
 
   // Compose actions run as background jobs. Container state almost always
-  // changes, so the project reloads when one ends.
-  const { jobs, start } = useJobs(() => reloadProject().catch(() => undefined), setActionError);
+  // changes, so the project and its checks reload when one ends.
+  const { jobs, start, track } = useJobs(() => {
+    reloadProject().catch(() => undefined);
+    loadChecks();
+  }, setActionError);
+
+  const projectOf = useMemo(
+    () =>
+      Object.fromEntries(
+        (project?.containers ?? []).map((container) => [container.id, project as Project] as const),
+      ),
+    [project],
+  );
+  const context: RunContext = {
+    scans,
+    updates,
+    stats,
+    history,
+    projectOf,
+    jobs,
+    isAdmin: !!user?.is_admin,
+    autoUpdate,
+    start,
+    track,
+    setError: setActionError,
+    refresh: () => void reloadProject().catch(() => undefined),
+  };
+  const rowActions = useRowActions(context);
 
   const runAction = useCallback(
     async (action: ProjectAction): Promise<void> => {
-      const question = ACTION_CONFIRMATIONS[action];
-      if (question) {
-        const accepted = await confirm({
-          ...question,
-          title: t(question.title),
-          message: typeof question.message === "string" ? t(question.message) : question.message,
-        });
-        if (!accepted) return;
-      }
+      if (!project || !(await confirmStackAction(confirm, project, action))) return;
       await start(() => api.runAction(id, action));
     },
-    [id, start, confirm, t],
+    [id, project, start, confirm],
   );
-
-  // One service: pull or rebuild its image, then recreate only its container.
-  const updateService = async (container: { id: string; name: string }): Promise<void> => {
-    if (await askUpdateService(confirm, container.name)) {
-      await start(() => api.updateContainer(container.id));
-    }
-  };
 
   const applyTag = (tag: string): void => {
     if (!retag) return;
@@ -236,8 +227,10 @@ export default function ProjectDetail() {
 
   const saveAndDeploy = async (): Promise<void> => {
     if (await save()) {
-      await runAction("up");
+      // Up without its own question: the panel was the question.
+      await start(() => api.runAction(id, "up"));
       dismissRetag();
+      setTab("overview");
     }
   };
 
@@ -310,7 +303,6 @@ export default function ProjectDetail() {
   if (!project) return <div>{t("Loading…")}</div>;
 
   const dirty = compose !== originalCompose;
-  const running = project.containers.filter((container) => container.state === "running").length;
   // `up` recreates the containers of services whose config changed, so a file
   // newer than every container was most likely not deployed yet.
   const newestContainer = Math.max(
@@ -322,7 +314,7 @@ export default function ProjectDetail() {
   const actionJobs = jobs.filter(
     (job) =>
       job.kind === "project_action" &&
-      ACTIONS.some((action) => job.label === actionLabel(action, project.name)),
+      STACK_ACTIONS.some((action) => job.label === stackActionLabel(action, project.name)),
   );
   // Container updates of this stack's services (`Update web-app-1`).
   const serviceJobs = jobs.filter(
@@ -332,10 +324,17 @@ export default function ProjectDetail() {
   );
   const stackJobs = jobs.filter((job) => actionJobs.includes(job) || serviceJobs.includes(job));
   const lastJob = stackJobs[stackJobs.length - 1];
-  const updating = (name: string): boolean =>
-    serviceJobs.some((job) => isActive(job) && job.label === `Update ${name}`);
-  const busyAction = ACTIONS.find((action) =>
-    actionJobs.some((job) => isActive(job) && job.label === actionLabel(action, project.name)),
+  const busyAction = STACK_ACTIONS.find((action) =>
+    actionJobs.some(
+      (job) => isActive(job) && job.label === stackActionLabel(action, project.name),
+    ),
+  );
+  const primary = primaryStackAction(project);
+  const PrimaryIcon = STACK_ACTION_ICONS[primary];
+  const outdated = project.containers.some((container) => hasUpdate(updates[container.image]));
+  const cves = stackCves(project, scans);
+  const services = [...project.containers].sort((a, b) =>
+    (a.compose_service ?? a.name).localeCompare(b.compose_service ?? b.name),
   );
 
   return (
@@ -345,299 +344,313 @@ export default function ProjectDetail() {
           <ChevronLeft size={15} /> {t("Stacks")}
         </Link>
       </div>
-      <div className="row-between">
-        <h1>{project.name}</h1>
-        <div className="button-row inline">
+      <div className="row-between page-header">
+        <div className="page-title">
+          <AppIcon name={project.name} source={projectIcon(project)} />
+          <div>
+            <div className="page-title-line">
+              <h1>{project.name}</h1>
+              <StackStatus project={project} />
+              {cves && cves.total > 0 && (
+                <span className={`badge ${cves.critical ? "exited" : cves.high ? "paused" : ""}`}>
+                  {cves.critical}C · {cves.high}H
+                </span>
+              )}
+              {outdated && (
+                <span className="badge paused">
+                  <ArrowUpCircle size={12} /> {t("update")}
+                </span>
+              )}
+            </div>
+            <div className="muted">
+              <code>{project.relative_path}</code>
+            </div>
+          </div>
+        </div>
+        <div className="row-actions">
           {stackBusy && <span className="muted">{stackBusy}</span>}
-          <button type="button" className="secondary" onClick={() => setShowLogs(true)}>
-            <ScrollText size={15} /> {t("Stack logs")}
-          </button>
+          {busyAction && (
+            <span className="muted">
+              {t("{action}…", { action: t(STACK_ACTION_LABELS[busyAction]) })}
+            </span>
+          )}
           <button
             type="button"
-            className="secondary"
-            disabled={stackBusy !== null || busyAction !== undefined}
-            onClick={renameStack}
+            className={outdated || primary === "up" ? undefined : "secondary"}
+            disabled={busyAction !== undefined}
+            title={t(STACK_ACTION_HINTS[primary])}
+            onClick={() => void runAction(primary)}
           >
-            <PenLine size={15} /> {t("Rename")}
+            <PrimaryIcon size={15} /> {t(STACK_ACTION_LABELS[primary])}
           </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={stackBusy !== null}
-            onClick={duplicateStack}
-          >
-            <Copy size={15} /> {t("Duplicate")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={stackBusy !== null || busyAction !== undefined}
-            onClick={deleteStack}
-          >
-            <Trash2 size={15} /> {t("Delete")}
-          </button>
+          <ActionMenu
+            label={t("More actions for {name}", { name: project.name })}
+            items={[
+              ...STACK_ACTIONS.filter((action) => action !== primary).map((action) => ({
+                label: t(STACK_ACTION_LABELS[action]),
+                icon: STACK_ACTION_ICONS[action],
+                title: t(STACK_ACTION_HINTS[action]),
+                danger: action === "down",
+                disabled: busyAction !== undefined,
+                onSelect: () => void runAction(action),
+              })),
+              {
+                label: t("Rename…"),
+                icon: PenLine,
+                separator: true,
+                disabled: stackBusy !== null || busyAction !== undefined,
+                onSelect: () => void renameStack(),
+              },
+              {
+                label: t("Duplicate…"),
+                icon: Copy,
+                disabled: stackBusy !== null,
+                onSelect: () => void duplicateStack(),
+              },
+              {
+                label: t("Delete…"),
+                icon: Trash2,
+                danger: true,
+                disabled: stackBusy !== null || busyAction !== undefined,
+                onSelect: () => void deleteStack(),
+              },
+            ]}
+          />
         </div>
       </div>
-      <div className="muted">
-        <code>{project.relative_path}</code>
+
+      {stackNotice && <div className="output ok padded">{stackNotice}</div>}
+      {actionError && <div className="error">{actionError}</div>}
+
+      <div className="tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "overview"}
+          className={`tab ${tab === "overview" ? "active" : ""}`}
+          onClick={() => setTab("overview")}
+        >
+          <LayoutList size={15} /> {t("Overview")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "compose"}
+          className={`tab ${tab === "compose" ? "active" : ""}`}
+          onClick={() => setTab("compose")}
+        >
+          <FileCode2 size={15} /> {t("Compose file")}
+          {dirty && <span className="tab-dot" title={t("Unsaved changes")} />}
+        </button>
+        {user?.is_admin && (
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === "env"}
+            className={`tab ${tab === "env" ? "active" : ""}`}
+            title={t("Variables Compose substitutes into the file")}
+            onClick={() => setTab("env")}
+          >
+            <KeyRound size={15} /> .env
+          </button>
+        )}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={tab === "logs"}
+          className={`tab ${tab === "logs" ? "active" : ""}`}
+          onClick={() => setTab("logs")}
+        >
+          <ScrollText size={15} /> {t("Logs")}
+        </button>
       </div>
 
-      {stackNotice && (
-        <div className="output ok padded">
-          {stackNotice}
+      {tab === "overview" && (
+        <>
+          {changedSinceDeploy && (
+            <div className="notice row-between">
+              <span>
+                {t(
+                  "The Compose file changed after these containers were created. Run up to apply it.",
+                )}
+              </span>
+              <button
+                type="button"
+                className="small"
+                disabled={busyAction !== undefined}
+                onClick={() => void runAction("up")}
+              >
+                <Play size={14} /> {t("Up")}
+              </button>
+            </div>
+          )}
+          {lastJob && (
+            <div
+              className={
+                isActive(lastJob)
+                  ? "output"
+                  : lastJob.status === "success"
+                    ? "output ok"
+                    : "output fail"
+              }
+            >
+              <div className="output-header">
+                <strong>{lastJob.label}</strong>
+                <span>
+                  {isActive(lastJob)
+                    ? `${t(JOB_STATUS_TEXT[lastJob.status])}…`
+                    : t(JOB_STATUS_TEXT[lastJob.status])}
+                </span>
+              </div>
+              {(lastJob.output || lastJob.error) && (
+                // Folded once done: the services table is what the page is for.
+                <details open={isActive(lastJob) || lastJob.status === "error"}>
+                  <summary className="muted">{t("Output")}</summary>
+                  {lastJob.output && <pre>{lastJob.output}</pre>}
+                  {lastJob.error && !lastJob.output && (
+                    <pre className="stderr">{lastJob.error}</pre>
+                  )}
+                </details>
+              )}
+            </div>
+          )}
+          {project.containers.length === 0 ? (
+            <div className="empty">
+              {t("No containers for this stack. Deploy it with")} <strong>up</strong>.
+            </div>
+          ) : (
+            <div>
+              <table className="projects-table compact run-table">
+                <thead>
+                  <tr>
+                    <th>{t("Service")}</th>
+                    <th>{t("Status")}</th>
+                    <th>{t("CVEs")}</th>
+                    <th>{t("Update")}</th>
+                    <th>CPU</th>
+                    <th>{t("Memory")}</th>
+                    <th />
+                  </tr>
+                </thead>
+                <tbody>
+                  {services.map((container) => (
+                    <ContainerRow
+                      key={container.id}
+                      container={container}
+                      context={context}
+                      actions={rowActions}
+                      nested
+                    />
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {rowActions.panels}
+        </>
+      )}
+
+      {envOpened && (
+        <div hidden={tab !== "env"}>
+          <EnvFile projectId={id} />
         </div>
       )}
-      <section className="section">
-        <h2>{t("Actions")}</h2>
-        <div className="button-row stack-actions">
-          {ACTION_GROUPS.map((group) => (
-            <div key={group.actions[0]} className="button-row inline">
-              {group.actions.map((action) => {
-                const Icon = ACTION_ICONS[action];
-                const text = ACTION_TEXT[action] ?? action;
-                return (
-                  <button
-                    key={action}
-                    type="button"
-                    className={group.style || undefined}
-                    disabled={busyAction !== undefined}
-                    title={t(ACTION_HINTS[action])}
-                    onClick={() => runAction(action)}
-                  >
-                    <Icon size={15} /> {busyAction === action ? `${text}…` : text}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </div>
-        {actionError && <div className="error">{actionError}</div>}
-        {lastJob && (
-          <div
-            className={
-              isActive(lastJob) ? "output" : lastJob.status === "success" ? "output ok" : "output fail"
-            }
-          >
-            <div className="output-header">
-              <strong>{lastJob.label}</strong>
-              <span>
-                {isActive(lastJob)
-                  ? `${t(JOB_STATUS_TEXT[lastJob.status])}…`
-                  : t(JOB_STATUS_TEXT[lastJob.status])}
-              </span>
-            </div>
-            {lastJob.output && <pre>{lastJob.output}</pre>}
-            {lastJob.error && !lastJob.output && <pre className="stderr">{lastJob.error}</pre>}
-          </div>
-        )}
-      </section>
 
-      <section className="section">
-        <h2>
-          {t("Containers")}{" "}
-          <span className="muted">
-            {t("{running} of {total} running", { running, total: project.containers.length })}
-          </span>
-        </h2>
-        {changedSinceDeploy && (
-          <div
-            className="notice"
-            title={t("Compose file saved {saved}. Newest container created {created}.", {
-              saved: formatDate(project.modified_at),
-              created: formatDate(new Date(newestContainer).toISOString()),
-            })}
-          >
-            {t(
-              "The Compose file changed after these containers were created. Run up to apply it.",
-            )}
-          </div>
+      <div hidden={tab !== "compose"}>
+        {retag && (
+          <RetagPanel
+            image={retag}
+            update={updates[retag] ?? null}
+            applied={retagApplied}
+            note={retagNote}
+            busy={saving || busyAction !== undefined}
+            onApply={applyTag}
+            onDeploy={saveAndDeploy}
+            onDismiss={dismissRetag}
+          />
         )}
-        {project.containers.length === 0 ? (
-          <div className="empty">
-            {t("No containers for this stack. Deploy it with")} <strong>up</strong>.
-          </div>
-        ) : (
-          <table className="projects-table">
-            <thead>
-              <tr>
-                <SortHeader sorting={sorting} column="name">
-                  {t("Name")}
-                </SortHeader>
-                <SortHeader sorting={sorting} column="service">
-                  {t("Service")}
-                </SortHeader>
-                <SortHeader sorting={sorting} column="image">
-                  {t("Image")}
-                </SortHeader>
-                <SortHeader sorting={sorting} column="status">
-                  {t("Status")}
-                </SortHeader>
-                <SortHeader sorting={sorting} column="uptime">
-                  {t("Uptime")}
-                </SortHeader>
-                <th>{t("Ports")}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {sorting.rows.map((container) => (
-                <tr key={container.id}>
-                  <td>
-                    <Link className="row-name" to={`/containers/${container.id}`}>
-                      {container.name}
-                    </Link>
-                  </td>
-                  <td>{container.compose_service ?? "—"}</td>
-                  <td>
-                    <ImageName image={container.image} version={container.image_version} />
-                  </td>
-                  <td>
-                    <ContainerStatus container={container} />
-                  </td>
-                  <td>
-                    <Uptime container={container} />
-                  </td>
-                  <td>
-                    {formatPorts(container.ports)}
-                  </td>
-                  <td>
-                    {container.compose_service && (
-                      <button
-                        type="button"
-                        className="secondary small"
-                        disabled={busyAction !== undefined || updating(container.name)}
-                        title={t("Pull or rebuild this service's image, then recreate its container")}
-                        onClick={() => void updateService(container)}
-                      >
-                        <ArrowUpCircle size={13} />{" "}
-                        {updating(container.name) ? t("Updating…") : t("Update")}
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      <section className="section">
-        {user?.is_admin ? (
-          <div className="tabs">
-            <button
-              type="button"
-              className={`tab ${fileTab === "compose" ? "active" : ""}`}
-              onClick={() => setFileTab("compose")}
-            >
-              {t("Compose file")}
-            </button>
-            <button
-              type="button"
-              className={`tab ${fileTab === "env" ? "active" : ""}`}
-              title={t("Variables Compose substitutes into the file")}
-              onClick={() => {
-                setFileTab("env");
-                setEnvOpened(true);
+        <div className={sidePanel ? "editor-with-assistant" : undefined}>
+          <Suspense fallback={<div className="empty">{t("Loading editor…")}</div>}>
+            <YamlEditor
+              value={compose}
+              onChange={setCompose}
+              onSave={() => {
+                if (dirty && !saving) void save();
               }}
-            >
-              .env
-            </button>
-          </div>
-        ) : (
-          <h2>{t("Compose file")}</h2>
-        )}
-        {envOpened && (
-          <div hidden={fileTab !== "env"}>
-            <EnvFile projectId={id} />
-          </div>
-        )}
-        <div hidden={fileTab !== "compose"}>
-          {retag && (
-            <RetagPanel
-              image={retag}
-              update={retagUpdate}
-              applied={retagApplied}
-              note={retagNote}
-              busy={saving || busyAction !== undefined}
-              onApply={applyTag}
-              onDeploy={saveAndDeploy}
-              onDismiss={dismissRetag}
             />
-          )}
-          <div className={sidePanel ? "editor-with-assistant" : undefined}>
-            <Suspense fallback={<div className="empty">{t("Loading editor…")}</div>}>
-              <YamlEditor
-                value={compose}
-                onChange={setCompose}
-                onSave={() => {
-                  if (dirty && !saving) void save();
-                }}
-              />
-            </Suspense>
-            {assistantOpened && (
-              <div hidden={sidePanel !== "assistant"}>
-                <ComposeAssistant
-                  content={compose}
-                  onApply={setCompose}
-                  onClose={() => setSidePanel(null)}
-                />
-              </div>
-            )}
-            {sidePanel === "exposure" && (
-              <ExposurePanel
-                projectId={id}
+          </Suspense>
+          {assistantOpened && (
+            <div hidden={sidePanel !== "assistant"}>
+              <ComposeAssistant
                 content={compose}
                 onApply={setCompose}
                 onClose={() => setSidePanel(null)}
               />
-            )}
-          </div>
-          <div className="button-row">
-            <button type="button" onClick={save} disabled={!dirty || saving}>
-              <Save size={15} /> {saving ? t("Saving…") : t("Save")}
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              onClick={() => setCompose(originalCompose)}
-              disabled={!dirty || saving}
-            >
-              <Undo2 size={15} /> {t("Revert")}
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              aria-pressed={sidePanel === "assistant"}
-              onClick={() => {
-                setAssistantOpened(true);
-                setSidePanel(sidePanel === "assistant" ? null : "assistant");
-              }}
-            >
-              <Sparkles size={15} /> {t("Ask AI")}
-            </button>
-            <button
-              type="button"
-              className="secondary"
-              aria-pressed={sidePanel === "exposure"}
-              title={t("Host names and auto-update for each service")}
-              onClick={() => setSidePanel(sidePanel === "exposure" ? null : "exposure")}
-            >
-              <Tags size={15} /> {t("Services")}
-            </button>
-            {savedAt && !dirty && <span className="muted">{savedAt}</span>}
-          </div>
-          {saveError && <div className="error">{saveError}</div>}
+            </div>
+          )}
+          {sidePanel === "exposure" && (
+            <ExposurePanel
+              projectId={id}
+              content={compose}
+              onApply={setCompose}
+              onClose={() => setSidePanel(null)}
+            />
+          )}
         </div>
-      </section>
+        <div className="button-row">
+          <button type="button" onClick={save} disabled={!dirty || saving}>
+            <Save size={15} /> {saving ? t("Saving…") : t("Save")}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            onClick={() => setCompose(originalCompose)}
+            disabled={!dirty || saving}
+          >
+            <Undo2 size={15} /> {t("Revert")}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={sidePanel === "assistant"}
+            onClick={() => {
+              setAssistantOpened(true);
+              setSidePanel(sidePanel === "assistant" ? null : "assistant");
+            }}
+          >
+            <Sparkles size={15} /> {t("Ask AI")}
+          </button>
+          <button
+            type="button"
+            className="secondary"
+            aria-pressed={sidePanel === "exposure"}
+            title={t("Host names and auto-update for each service")}
+            onClick={() => setSidePanel(sidePanel === "exposure" ? null : "exposure")}
+          >
+            <Tags size={15} /> {t("Services")}
+          </button>
+          {savedAt && !dirty && <span className="muted">{savedAt}</span>}
+        </div>
+        {saveError && <div className="error">{saveError}</div>}
+      </div>
 
-      {showLogs && (
-        <LogPanel
-          title={`${project.name} (stack)`}
-          url={`/api/logs/project/${project.id}?tail=200`}
-          onClose={() => setShowLogs(false)}
-        />
-      )}
+      {tab === "logs" && <StackLogs project={project} />}
     </div>
+  );
+}
+
+/** The stack's containers' logs, filtered by the topbar filter. */
+function StackLogs({ project }: { project: Project }) {
+  const t = useT();
+  const filter = useFilterQuery();
+  usePageFilter({ placeholder: t("Filter lines…") });
+  return (
+    <LogPanel
+      inline
+      title={t("{name} (stack)", { name: project.name })}
+      url={`/api/logs/project/${project.id}?tail=200`}
+      filter={filter}
+    />
   );
 }
 

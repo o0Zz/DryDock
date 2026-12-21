@@ -1,6 +1,5 @@
 import {
   Anchor,
-  Container as ContainerIcon,
   Globe,
   HardDrive,
   Layers,
@@ -19,7 +18,6 @@ import JobsIndicator from "./components/JobsIndicator";
 import UserMenu from "./components/UserMenu";
 import { useT } from "./i18n";
 import ContainerDetail from "./pages/ContainerDetail";
-import Containers from "./pages/Containers";
 import Dashboard from "./pages/Dashboard";
 import Fail2banJail from "./pages/Fail2banJail";
 import Host from "./pages/Host";
@@ -28,7 +26,7 @@ import Login from "./pages/Login";
 import NewProject from "./pages/NewProject";
 import Networks from "./pages/Networks";
 import ProjectDetail from "./pages/ProjectDetail";
-import Projects from "./pages/Projects";
+import Stacks from "./pages/Stacks";
 import Proxy from "./pages/Proxy";
 import Account from "./pages/Account";
 import ChangeDefaultPassword from "./pages/ChangeDefaultPassword";
@@ -86,11 +84,14 @@ export default function App() {
             <LayoutDashboard size={18} /> {t("Dashboard")}
           </NavLink>
           <div className="nav-group">{t("Run")}</div>
-          <NavLink to="/projects">
+          {/* A container page belongs to its stack. */}
+          <NavLink
+            to="/projects"
+            className={({ isActive }) =>
+              isActive || location.pathname.startsWith("/containers") ? "active" : undefined
+            }
+          >
             <Boxes size={18} /> {t("Stacks")}
-          </NavLink>
-          <NavLink to="/containers">
-            <ContainerIcon size={18} /> {t("Containers")}
           </NavLink>
           <NavLink to="/images">
             <Layers size={18} /> {t("Images")}
@@ -118,10 +119,13 @@ export default function App() {
       <main className="content">
         <Routes>
           <Route path="/" element={<Dashboard />} />
-          <Route path="/projects" element={<Projects />} />
+          <Route path="/projects" element={<Stacks />} />
           <Route path="/projects/new" element={<NewProject />} />
           <Route path="/projects/:id" element={<ProjectDetail />} />
-          <Route path="/containers" element={<Containers />} />
+          <Route
+            path="/containers"
+            element={<Navigate to="/projects?view=containers" replace />}
+          />
           <Route path="/containers/:id" element={<ContainerDetail />} />
           <Route path="/volumes" element={<Volumes />} />
           {user.is_admin && <Route path="/volumes/:name" element={<VolumeFiles />} />}
