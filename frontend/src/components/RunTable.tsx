@@ -646,7 +646,7 @@ export function StackRow({
             <Link className="row-name" to={`/projects/${project.id}`}>
               {project.name}
             </Link>
-            <div className="row-sub muted">
+            <div className="row-sub muted" title={project.relative_path}>
               {services === 1 ? t("1 service") : t("{count} services", { count: services })}
               {" · "}
               <code>{project.relative_path}</code>

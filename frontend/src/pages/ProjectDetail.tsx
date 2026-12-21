@@ -519,7 +519,7 @@ export default function ProjectDetail() {
               {t("No containers for this stack. Deploy it with")} <strong>up</strong>.
             </div>
           ) : (
-            <div>
+            <div className="run-table-wrap">
               <table className="projects-table compact run-table">
                 <thead>
                   <tr>

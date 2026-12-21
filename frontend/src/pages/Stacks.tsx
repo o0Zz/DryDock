@@ -326,7 +326,7 @@ function StackGroups({
   }
 
   return (
-    <div>
+    <div className="run-table-wrap">
       <table className="projects-table compact run-table">
         <thead>
           <tr>
@@ -447,7 +447,7 @@ function ContainerList({
   if (containers.length === 0) return <div className="empty">{t("No containers running.")}</div>;
 
   return (
-    <div>
+    <div className="run-table-wrap">
       <table className="projects-table compact run-table">
         <thead>
           <tr>

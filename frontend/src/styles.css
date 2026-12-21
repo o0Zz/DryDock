@@ -958,6 +958,16 @@ button.small.icon-only { padding: 0.25rem 0.35rem; line-height: 0; }
 .run-table .stack-row td { background: var(--panel); font-weight: 500; }
 .run-table .stack-row.expanded td { background: rgba(9, 105, 218, 0.04); }
 .run-table .service-row td:first-child { padding-left: 2.6rem; }
+/* Wide tables scroll inside the page instead of stretching it (the ⋯ menus are fixed, so not clipped). */
+.run-table-wrap { overflow-x: auto; }
+/* Badges and the stack path stay on one line: a wrapped "34C · 493H" reads as two values. */
+.run-table .badge { white-space: nowrap; }
+.run-table .stack-row .row-sub {
+  max-width: 13rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .run-table .group-row td {
   background: var(--bg);
   font-size: 0.75rem;
