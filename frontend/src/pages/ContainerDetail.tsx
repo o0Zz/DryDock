@@ -113,7 +113,11 @@ export default function ContainerDetail() {
       .then((projectList) =>
         setProject(
           projectList.find((candidate) =>
-            candidate.containers.some((container) => container.id === id),
+            // The page may be opened by name or by a short ID.
+            candidate.containers.some(
+              (container) =>
+                container.id === id || container.id.startsWith(id) || container.name === id,
+            ),
           ) ?? null,
         ),
       )
