@@ -1,4 +1,4 @@
-import { ListChecks, Loader2 } from "lucide-react";
+import { ListChecks, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { isActive, JOBS_CHANGED_EVENT } from "../hooks/useJobs";
@@ -9,6 +9,22 @@ import JobList from "./JobList";
 const RECENT_JOB_COUNT = 10;
 const ACTIVE_POLL_MS = 1500;
 const IDLE_POLL_MS = 10_000;
+// Clearing only hides finished jobs in this browser: the server keeps them for
+// the history and for the Logs filter a failed job links to.
+const CLEARED_KEY = "drydock.jobs.clearedAt";
+const DISMISSED_KEY = "drydock.jobs.dismissed";
+
+function readDismissed(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+function finishedAt(job: Job): number {
+  return Date.parse(job.finished_at ?? job.created_at);
+}
 
 /** Topbar pill showing background jobs (scans, update checks, scheduled runs)
  * from any page; click for the recent list with progress. */
@@ -16,7 +32,12 @@ export default function JobsIndicator() {
   const t = useT();
   const [jobs, setJobs] = useState<Job[]>([]);
   const [open, setOpen] = useState(false);
-  const [dismissed, setDismissed] = useState<Set<string>>(new Set());
+  const [dismissed, setDismissed] = useState<Set<string>>(readDismissed);
+  // The newest finish time when the list was cleared. It comes from the server's
+  // own timestamps, so a clock gap with the browser does not matter.
+  const [clearedAt, setClearedAt] = useState<number>(
+    () => Number(localStorage.getItem(CLEARED_KEY)) || 0,
+  );
   const rootRef = useRef<HTMLDivElement | null>(null);
 
   const activeJobs = jobs.filter(isActive);
@@ -65,8 +86,27 @@ export default function JobsIndicator() {
     return () => document.removeEventListener("mousedown", closeOnOutsideClick);
   }, [open]);
 
-  const visibleJobs = jobs.filter((job) => isActive(job) || !dismissed.has(job.id));
+  const visibleJobs = jobs.filter(
+    (job) => isActive(job) || (!dismissed.has(job.id) && finishedAt(job) > clearedAt),
+  );
+  const finishedJobs = visibleJobs.filter((job) => !isActive(job));
   const firstActive = activeJobs[0];
+
+  function dismiss(id: string): void {
+    // Only the ids still listed matter, so the stored list stays short.
+    const next = new Set([...dismissed].filter((known) => jobs.some((job) => job.id === known)));
+    next.add(id);
+    setDismissed(next);
+    localStorage.setItem(DISMISSED_KEY, JSON.stringify([...next]));
+  }
+
+  function clearFinished(): void {
+    const newest = Math.max(clearedAt, ...finishedJobs.map(finishedAt));
+    setClearedAt(newest);
+    setDismissed(new Set());
+    localStorage.setItem(CLEARED_KEY, String(newest));
+    localStorage.removeItem(DISMISSED_KEY);
+  }
 
   return (
     <div className="jobs-indicator" ref={rootRef}>
@@ -96,13 +136,17 @@ export default function JobsIndicator() {
       </button>
       {open && (
         <div className="jobs-dropdown">
+          {finishedJobs.length > 0 && (
+            <div className="jobs-dropdown-head">
+              <button type="button" className="secondary small" onClick={clearFinished}>
+                <X size={13} /> {t("Clear finished jobs")}
+              </button>
+            </div>
+          )}
           {visibleJobs.length === 0 ? (
             <div className="muted">{t("No recent jobs.")}</div>
           ) : (
-            <JobList
-              jobs={visibleJobs}
-              onDismiss={(id) => setDismissed((previous) => new Set(previous).add(id))}
-            />
+            <JobList jobs={visibleJobs} onDismiss={dismiss} />
           )}
         </div>
       )}

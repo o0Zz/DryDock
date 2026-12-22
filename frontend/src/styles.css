@@ -1068,6 +1068,7 @@ button.action-menu-item.danger svg { color: #cf222e; background: transparent; }
   z-index: 200;
 }
 .jobs-dropdown .job-list { margin: 0; }
+.jobs-dropdown-head { display: flex; justify-content: flex-end; margin-bottom: 0.35rem; }
 
 .dot-running { color: #1a7f37; }
 .dot-stopped { color: var(--muted); }

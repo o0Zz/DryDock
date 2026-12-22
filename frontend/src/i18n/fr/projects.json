@@ -114,5 +114,6 @@
   "Pull or rebuild its image, then recreate this container only (brief downtime). Volumes and their data are kept.": "Télécharge ou reconstruit son image, puis recrée ce conteneur seulement (courte coupure). Les volumes et leurs données sont conservés.",
   "Updating…": "Mise à jour…",
   "Update stack {name}?": "Mettre à jour la stack {name} ?",
-  "Pull every image and rebuild the ones built from source (a git source builds its latest commit), then recreate only the services whose image changed. Volumes and their data are kept.": "Télécharge chaque image et reconstruit celles construites depuis les sources (une source git construit son dernier commit), puis recrée seulement les services dont l'image a changé. Les volumes et leurs données sont conservés."
+  "Pull every image and rebuild the ones built from source (a git source builds its latest commit), then recreate only the services whose image changed. Volumes and their data are kept.": "Télécharge chaque image et reconstruit celles construites depuis les sources (une source git construit son dernier commit), puis recrée seulement les services dont l'image a changé. Les volumes et leurs données sont conservés.",
+  "Clear finished jobs": "Effacer les tâches terminées"
 }
