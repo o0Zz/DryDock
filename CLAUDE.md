@@ -57,7 +57,6 @@ frontend/src/
   i18n.tsx, i18n/fr/   translations: English text is the key, one JSON file per UI area
 docs/                  user docs (features, reverse-proxy, git, troubleshooting) and
                        screenshots/ for the README
-sample-repo/           Compose stacks for local dev
 Dockerfile             3-stage build (frontend, backend venv, runtime with docker/compose/buildx/trivy/git)
 .github/workflows/     multi-arch build and push to ghcr.io
 ```
@@ -182,7 +181,9 @@ Run from the repo root. VS Code: the compound launch config **"Full stack (backe
 # backend (port 8080)
 cd backend
 uv sync --extra dev
-$env:DRYDOCK_REPO_PATH = "$PWD\..\sample-repo"; $env:DRYDOCK_DATA_PATH = "$PWD\.data"
+# .repo holds your own test stacks (gitignored)
+New-Item -ItemType Directory -Force .repo | Out-Null
+$env:DRYDOCK_REPO_PATH = "$PWD\.repo"; $env:DRYDOCK_DATA_PATH = "$PWD\.data"
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8080
 
 # frontend (port 5173, proxies /api including WebSockets)

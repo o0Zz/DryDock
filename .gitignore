@@ -20,5 +20,6 @@ Thumbs.db
 
 # Local data
 backend/.data/
+backend/.repo/
 *.db
 *.log

@@ -23,7 +23,6 @@
 
 # Local data & test fixtures (image should ship empty)
 backend/.data
-sample-repo
 
 # Docs & metadata that don't affect the build
 CLAUDE.md

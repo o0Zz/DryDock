@@ -17,7 +17,7 @@
       "cwd": "${workspaceFolder}/backend",
       "python": "${workspaceFolder}/backend/.venv/Scripts/python.exe",
       "env": {
-        "DRYDOCK_REPO_PATH": "${workspaceFolder}/sample-repo",
+        "DRYDOCK_REPO_PATH": "${workspaceFolder}/backend/.repo",
         "DRYDOCK_DATA_PATH": "${workspaceFolder}/backend/.data",
         "PYTHONUNBUFFERED": "1"
       },

@@ -174,7 +174,9 @@ You need [uv](https://docs.astral.sh/uv/), Node.js and Docker. In VS Code, the l
 # backend, on port 8080
 cd backend
 uv sync --extra dev
-$env:DRYDOCK_REPO_PATH = "$PWD\..\sample-repo"; $env:DRYDOCK_DATA_PATH = "$PWD\.data"
+# .repo holds your own test stacks (gitignored)
+New-Item -ItemType Directory -Force .repo | Out-Null
+$env:DRYDOCK_REPO_PATH = "$PWD\.repo"; $env:DRYDOCK_DATA_PATH = "$PWD\.data"
 .venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8080
 
 # frontend, on http://localhost:5173
