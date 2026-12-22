@@ -14,12 +14,12 @@ export const CONTAINER_ACTION_ICONS: Record<ContainerAction, LucideIcon> = {
 
 /** Button text per action; the action itself is the API value. */
 export const CONTAINER_ACTION_LABELS: Record<ContainerAction, string> = {
-  start: msg("start"),
-  stop: msg("stop"),
-  restart: msg("restart"),
-  pause: msg("pause"),
-  unpause: msg("unpause"),
-  kill: msg("kill"),
+  start: msg("Start"),
+  stop: msg("Stop"),
+  restart: msg("Restart"),
+  pause: msg("Pause"),
+  unpause: msg("Unpause"),
+  kill: msg("Kill"),
 };
 
 // Docker's container states as shown in badges; the raw state stays the CSS class.

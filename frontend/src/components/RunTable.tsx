@@ -3,6 +3,8 @@ import {
   ChevronDown,
   ChevronRight,
   ExternalLink,
+  RefreshCw,
+  RotateCw,
   ScrollText,
   ShieldCheck,
   SquareTerminal,
@@ -71,6 +73,37 @@ export interface RunContext {
   refresh: () => void;
 }
 
+/** The distinct images a stack's containers run (built services included). */
+function stackImages(project: Project): string[] {
+  return [...new Set(project.containers.map((container) => container.image))];
+}
+
+/** A small icon-only button for the actions used every day (logs, restart). */
+function QuickButton({
+  icon: Icon,
+  label,
+  disabled,
+  onClick,
+}: {
+  icon: typeof ScrollText;
+  label: string;
+  disabled?: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      className="secondary small icon-only"
+      title={label}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onClick}
+    >
+      <Icon size={14} />
+    </button>
+  );
+}
+
 // --- Stack summaries ----------------------------------------------------------
 
 /** Down, then stopped, partial and up, so stacks that need a look come first. */
@@ -86,8 +119,10 @@ export function StackStatus({ project }: { project: Project }) {
   const total = project.containers.length;
   if (total === 0) return <span className="badge">{t("down")}</span>;
   const running = project.containers.filter((container) => container.state === "running").length;
-  if (running === total) return <span className="badge running">{t("up ({running})", { running })}</span>;
-  if (running === 0) return <span className="badge exited">{t("stopped ({total})", { total })}</span>;
+  if (running === total)
+    return <span className="badge running">{t("up ({running})", { running })}</span>;
+  if (running === 0)
+    return <span className="badge exited">{t("stopped ({total})", { total })}</span>;
   return (
     <span className="badge paused">{t("partial ({running}/{total})", { running, total })}</span>
   );
@@ -130,7 +165,13 @@ export function stackStat(
   return values.length ? values.reduce((total, entry) => total + pick(entry), 0) : undefined;
 }
 
-function StackCvesBadge({ project, scans }: { project: Project; scans: Record<string, ScanSummary> }) {
+function StackCvesBadge({
+  project,
+  scans,
+}: {
+  project: Project;
+  scans: Record<string, ScanSummary>;
+}) {
   const t = useT();
   const sum = stackCves(project, scans);
   if (!sum) return <span className="muted">—</span>;
@@ -160,7 +201,9 @@ function StackUpdateBadge({
       <span
         className="badge paused"
         title={t("Update known for: {services}", {
-          services: outdated.map((container) => container.compose_service ?? container.name).join(", "),
+          services: outdated
+            .map((container) => container.compose_service ?? container.name)
+            .join(", "),
         })}
       >
         <ArrowUpCircle size={12} /> {t("update")}
@@ -377,7 +420,9 @@ export function ContainerRow({
     ? actions.busy.slice(container.id.length + 1)
     : null;
   const rowBusy = busyWith === "delete" ? null : (busyWith as ContainerAction | null);
-  const ports = container.ports.some((port) => port.public_port) ? formatPorts(container.ports) : "";
+  const ports = container.ports.some((port) => port.public_port)
+    ? formatPorts(container.ports)
+    : "";
 
   // Compose services update; a container outside Compose starts or restarts.
   const stateActions = containerActionsFor(container.state).map((listed) =>
@@ -404,14 +449,12 @@ export function ContainerRow({
     );
   };
 
+  // Restart sits beside the main button, so it is one click away on every row.
+  const quickRestart = stateActions.includes("restart") && primaryState !== "restart";
+
   const menu: MenuItem[] = [
-    {
-      label: t("Logs"),
-      icon: ScrollText,
-      onSelect: () => actions.openContainerLogs(container),
-    },
     ...stateActions
-      .filter((action) => action !== primaryState)
+      .filter((action) => action !== primaryState && !(quickRestart && action === "restart"))
       .map((action) => ({
         label: t(CONTAINER_ACTION_LABELS[action]),
         icon: CONTAINER_ACTION_ICONS[action],
@@ -432,6 +475,11 @@ export function ContainerRow({
       label: t("Scan for CVEs"),
       icon: ShieldCheck,
       onSelect: () => void context.start(() => api.scanImage(container.image)),
+    },
+    {
+      label: t("Check for updates"),
+      icon: RefreshCw,
+      onSelect: () => void context.start(() => api.checkUpdates([container.image])),
     },
     {
       label: t("Open details"),
@@ -530,9 +578,25 @@ export function ContainerRow({
           <span className="muted">{update ? t("up to date") : "—"}</span>
         )}
       </td>
-      <StatsCells stats={context.stats[container.id]} history={context.history[container.id] ?? []} />
+      <StatsCells
+        stats={context.stats[container.id]}
+        history={context.history[container.id] ?? []}
+      />
       <td>
         <div className="row-actions">
+          <QuickButton
+            icon={ScrollText}
+            label={t("Logs")}
+            onClick={() => actions.openContainerLogs(container)}
+          />
+          {quickRestart && (
+            <QuickButton
+              icon={RotateCw}
+              label={t("Restart")}
+              disabled={rowBusy === "restart"}
+              onClick={() => void actions.runAction(container.id, "restart")}
+            />
+          )}
           {container.compose_service ? (
             // Always there: a new git commit or a rebuilt tag is often known before the
             // next scheduled update check. Filled when an update is known.
@@ -598,9 +662,15 @@ export function StackRow({
   const PrimaryIcon = STACK_ACTION_ICONS[primary];
   const services = project.services.length;
   const hasContainers = project.containers.length > 0;
+  const images = stackImages(project);
+  // Restart only means something when a container runs; it sits beside the main button.
+  const quickRestart =
+    primary !== "reload" && project.containers.some((container) => container.state === "running");
 
   const menu: MenuItem[] = [
-    ...STACK_ACTIONS.filter((action) => action !== primary).map((action) => ({
+    ...STACK_ACTIONS.filter(
+      (action) => action !== primary && !(quickRestart && action === "reload"),
+    ).map((action) => ({
       label: t(STACK_ACTION_LABELS[action]),
       icon: STACK_ACTION_ICONS[action],
       title: t(STACK_ACTION_HINTS[action]),
@@ -608,13 +678,21 @@ export function StackRow({
       disabled: busy,
       onSelect: () => void actions.runStackAction(project, action),
     })),
-    ...(hasContainers
+    ...(images.length > 0
       ? [
           {
-            label: t("Stack logs"),
-            icon: ScrollText,
+            label: t("Scan for CVEs"),
+            icon: ShieldCheck,
             separator: true,
-            onSelect: () => actions.openStackLogs(project),
+            onSelect: () =>
+              void (async () => {
+                for (const image of images) await context.start(() => api.scanImage(image));
+              })(),
+          },
+          {
+            label: t("Check for updates"),
+            icon: RefreshCw,
+            onSelect: () => void context.start(() => api.checkUpdates(images)),
           },
         ]
       : []),
@@ -622,7 +700,7 @@ export function StackRow({
       label: t("Delete…"),
       icon: Trash2,
       danger: true,
-      separator: !hasContainers,
+      separator: true,
       onSelect: onDelete,
     },
   ];
@@ -667,6 +745,21 @@ export function StackRow({
       <td>{memory === undefined ? <span className="muted">—</span> : formatBytes(memory)}</td>
       <td>
         <div className="row-actions">
+          {hasContainers && (
+            <QuickButton
+              icon={ScrollText}
+              label={t("Stack logs")}
+              onClick={() => actions.openStackLogs(project)}
+            />
+          )}
+          {quickRestart && (
+            <QuickButton
+              icon={RotateCw}
+              label={t(STACK_ACTION_LABELS.reload)}
+              disabled={busy}
+              onClick={() => void actions.runStackAction(project, "reload")}
+            />
+          )}
           <button
             type="button"
             className={`small${outdated || primary === "up" ? "" : " secondary"}`}

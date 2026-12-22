@@ -7,8 +7,11 @@ import {
   LayoutList,
   PenLine,
   Play,
+  RefreshCw,
+  RotateCw,
   Save,
   ScrollText,
+  ShieldCheck,
   Sparkles,
   Tags,
   Trash2,
@@ -207,7 +210,7 @@ export default function ProjectDetail() {
     const result = retagImage(compose, retag, tag);
     if (result.count === 0) {
       setRetagNote(
-        t("Could not find \"image: {image}\" in this file. Change the tag by hand below.", {
+        t('Could not find "image: {image}" in this file. Change the tag by hand below.', {
           image: retag,
         }),
       );
@@ -325,12 +328,14 @@ export default function ProjectDetail() {
   const stackJobs = jobs.filter((job) => actionJobs.includes(job) || serviceJobs.includes(job));
   const lastJob = stackJobs[stackJobs.length - 1];
   const busyAction = STACK_ACTIONS.find((action) =>
-    actionJobs.some(
-      (job) => isActive(job) && job.label === stackActionLabel(action, project.name),
-    ),
+    actionJobs.some((job) => isActive(job) && job.label === stackActionLabel(action, project.name)),
   );
   const primary = primaryStackAction(project);
   const PrimaryIcon = STACK_ACTION_ICONS[primary];
+  // Restart is used often: a button of its own while something runs.
+  const quickRestart =
+    primary !== "reload" && project.containers.some((container) => container.state === "running");
+  const images = [...new Set(project.containers.map((container) => container.image))];
   const outdated = project.containers.some((container) => hasUpdate(updates[container.image]));
   const cves = stackCves(project, scans);
   const services = [...project.containers].sort((a, b) =>
@@ -374,6 +379,17 @@ export default function ProjectDetail() {
               {t("{action}…", { action: t(STACK_ACTION_LABELS[busyAction]) })}
             </span>
           )}
+          {quickRestart && (
+            <button
+              type="button"
+              className="secondary"
+              disabled={busyAction !== undefined}
+              title={t(STACK_ACTION_HINTS.reload)}
+              onClick={() => void runAction("reload")}
+            >
+              <RotateCw size={15} /> {t(STACK_ACTION_LABELS.reload)}
+            </button>
+          )}
           <button
             type="button"
             className={outdated || primary === "up" ? undefined : "secondary"}
@@ -386,7 +402,9 @@ export default function ProjectDetail() {
           <ActionMenu
             label={t("More actions for {name}", { name: project.name })}
             items={[
-              ...STACK_ACTIONS.filter((action) => action !== primary).map((action) => ({
+              ...STACK_ACTIONS.filter(
+                (action) => action !== primary && !(quickRestart && action === "reload"),
+              ).map((action) => ({
                 label: t(STACK_ACTION_LABELS[action]),
                 icon: STACK_ACTION_ICONS[action],
                 title: t(STACK_ACTION_HINTS[action]),
@@ -394,6 +412,20 @@ export default function ProjectDetail() {
                 disabled: busyAction !== undefined,
                 onSelect: () => void runAction(action),
               })),
+              images.length > 0 && {
+                label: t("Scan for CVEs"),
+                icon: ShieldCheck,
+                separator: true,
+                onSelect: () =>
+                  void (async () => {
+                    for (const image of images) await start(() => api.scanImage(image));
+                  })(),
+              },
+              images.length > 0 && {
+                label: t("Check for updates"),
+                icon: RefreshCw,
+                onSelect: () => void start(() => api.checkUpdates(images)),
+              },
               {
                 label: t("Rename…"),
                 icon: PenLine,
@@ -763,7 +795,8 @@ function RetagPanel({
   const [updateBefore, updateAfter] = t("Update {image}:").split("{image}");
   // Same-major first: it is the safer upgrade; a new major may need config changes.
   const choices: [string, string][] = [];
-  if (update?.newest_same_major_tag) choices.push([update.newest_same_major_tag, msg("same major")]);
+  if (update?.newest_same_major_tag)
+    choices.push([update.newest_same_major_tag, msg("same major")]);
   if (update?.newest_tag && update.newest_tag !== update.newest_same_major_tag) {
     choices.push([update.newest_tag, msg("newest")]);
   }
@@ -773,7 +806,10 @@ function RetagPanel({
       {applied ? (
         <div className="button-row">
           <span>
-            {t("Image changed to")} <code>{imageRepo(image)}:{applied}</code>{" "}
+            {t("Image changed to")}{" "}
+            <code>
+              {imageRepo(image)}:{applied}
+            </code>{" "}
             {t("(not saved yet). Review it below, then:")}
           </span>
           <button type="button" disabled={busy} onClick={onDeploy}>
@@ -791,9 +827,7 @@ function RetagPanel({
             {updateAfter}
           </span>
           {choices.length === 0 ? (
-            <span className="muted">
-              {t("no newer tag recorded. Run an update check first.")}
-            </span>
+            <span className="muted">{t("no newer tag recorded. Run an update check first.")}</span>
           ) : (
             choices.map(([tag, label]) => (
               <button key={tag} type="button" className="small" onClick={() => onApply(tag)}>
