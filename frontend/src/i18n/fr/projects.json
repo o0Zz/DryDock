@@ -115,5 +115,9 @@
   "Updating…": "Mise à jour…",
   "Update stack {name}?": "Mettre à jour la stack {name} ?",
   "Pull every image and rebuild the ones built from source (a git source builds its latest commit), then recreate only the services whose image changed. Volumes and their data are kept.": "Télécharge chaque image et reconstruit celles construites depuis les sources (une source git construit son dernier commit), puis recrée seulement les services dont l'image a changé. Les volumes et leurs données sont conservés.",
-  "Clear finished jobs": "Effacer les tâches terminées"
+  "Clear finished jobs": "Effacer les tâches terminées",
+  "Version {tag} is out: change the tag in the Compose file": "La version {tag} est sortie : changer le tag dans le fichier Compose",
+  "Update {name} to {tag}?": "Mettre à jour {name} vers {tag} ?",
+  "{image} is pinned in the Compose file. DryDock opens the file with the tag changed to {tag}: review the change, then Save & deploy.": "{image} est figée dans le fichier Compose. DryDock ouvre le fichier avec le tag changé en {tag} : vérifiez le changement, puis Enregistrer et déployer.",
+  "Change to {tag}": "Passer à {tag}"
 }

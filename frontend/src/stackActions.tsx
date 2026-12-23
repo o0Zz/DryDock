@@ -127,6 +127,33 @@ export function askUpdateService(confirm: Confirm, name: string): Promise<boolea
   });
 }
 
+/** Where a newer version tag is applied: the stack's Compose file, with the tag change ready. */
+export function retagUrl(project: Project, image: string, tag?: string): string {
+  const preset = tag ? `&tag=${encodeURIComponent(tag)}` : "";
+  return `/projects/${project.id}?retag=${encodeURIComponent(image)}${preset}`;
+}
+
+/**
+ * Ask before moving a pinned image to a newer version tag. Pulling the same
+ * pinned tag again would change nothing: the Compose file is what has to change.
+ */
+export function askRetag(
+  confirm: Confirm,
+  name: string,
+  image: string,
+  tag: string,
+): Promise<boolean> {
+  return confirm({
+    title: translate("Update {name} to {tag}?", { name, tag }),
+    icon: ArrowUpCircle,
+    message: translate(
+      "{image} is pinned in the Compose file. DryDock opens the file with the tag changed to {tag}: review the change, then Save & deploy.",
+      { image, tag },
+    ),
+    confirmLabel: translate("Change to {tag}", { tag }),
+  });
+}
+
 /** Ask before updating a whole stack (`update`: pull, build, then `up -d`). */
 export function askUpdateStack(confirm: Confirm, project: Project): Promise<boolean> {
   return confirm({

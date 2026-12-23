@@ -221,8 +221,19 @@ export default function ProjectDetail() {
     setRetagApplied(tag);
   };
 
+  // `&tag=` comes from the Update dialog, where the tag was already chosen:
+  // apply it once the file is loaded, so the page opens on "Save & deploy".
+  const presetTag = searchParams.get("tag");
+  useEffect(() => {
+    if (!retag || !presetTag || !originalCompose || retagApplied) return;
+    applyTag(presetTag);
+    searchParams.delete("tag");
+    setSearchParams(searchParams, { replace: true });
+  }, [retag, presetTag, originalCompose]);
+
   const dismissRetag = (): void => {
     searchParams.delete("retag");
+    searchParams.delete("tag");
     setSearchParams(searchParams, { replace: true });
     setRetagApplied(null);
     setRetagNote(null);

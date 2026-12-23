@@ -47,7 +47,7 @@ import { useContainerStats } from "../hooks/useContainerStats";
 import { isActive, useJobs } from "../hooks/useJobs";
 import { msg, useT } from "../i18n";
 import { useFilterQuery, usePageFilter } from "../pageFilter";
-import { askUpdateService } from "../stackActions";
+import { askRetag, askUpdateService, retagUrl } from "../stackActions";
 import type {
   ContainerAction,
   ContainerDetail as ContainerDetailData,
@@ -169,7 +169,15 @@ export default function ContainerDetail() {
   const { jobs, start, dismiss } = useJobs(followRecreated, setError);
   const updatingThis = jobs.some((job) => job.label === `Update ${name}` && isActive(job));
   const updateThis = async (): Promise<void> => {
-    if (name && (await askUpdateService(confirm, name))) {
+    if (!name) return;
+    // A newer version tag means changing the file, not pulling the same tag again.
+    if (headerUpdate?.newest_tag && project && detail) {
+      if (await askRetag(confirm, name, detail.image, headerUpdate.newest_tag)) {
+        navigate(retagUrl(project, detail.image, headerUpdate.newest_tag));
+      }
+      return;
+    }
+    if (await askUpdateService(confirm, name)) {
       await start(() => api.updateContainer(id));
     }
   };

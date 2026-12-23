@@ -24,9 +24,11 @@ import { formatBytes, formatDate, formatPorts } from "../format";
 import { isActive } from "../hooks/useJobs";
 import { useT } from "../i18n";
 import {
+  askRetag,
   askUpdateService,
   confirmStackAction,
   primaryStackAction,
+  retagUrl,
   STACK_ACTION_HINTS,
   STACK_ACTION_ICONS,
   STACK_ACTION_LABELS,
@@ -412,6 +414,7 @@ export function ContainerRow({
   onDelete?: () => void;
 }) {
   const t = useT();
+  const confirm = useConfirm();
   const navigate = useNavigate();
   const project = context.projectOf[container.id];
   const update = context.updates[container.image];
@@ -437,6 +440,11 @@ export function ContainerRow({
         : null;
 
   const autoTitle = (): string => {
+    if (update?.newest_tag && project) {
+      return t("Version {tag} is out: change the tag in the Compose file", {
+        tag: update.newest_tag,
+      });
+    }
     if (!container.auto_update) return t("Pull or rebuild the image, then recreate this container");
     if (context.autoUpdate && !context.autoUpdate.enabled) {
       return t(
@@ -607,7 +615,17 @@ export function ContainerRow({
               }`}
               title={autoTitle()}
               disabled={actions.updating(container)}
-              onClick={() => void actions.updateService(container)}
+              onClick={() =>
+                void (async () => {
+                  // A newer version tag means changing the file, not pulling the same tag again.
+                  if (update?.newest_tag && project) {
+                    if (await askRetag(confirm, container.name, container.image, update.newest_tag))
+                      navigate(retagUrl(project, container.image, update.newest_tag));
+                  } else {
+                    await actions.updateService(container);
+                  }
+                })()
+              }
             >
               <ArrowUpCircle size={14} />{" "}
               {actions.updating(container) ? t("Updating…") : t("Update")}
