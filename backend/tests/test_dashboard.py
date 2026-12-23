@@ -7,14 +7,13 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from app.api import dashboard as dashboard_api
 from app.core.database import get_db
 from app.core.security import get_current_user
 from app.main import app
 from app.schemas.container import Container
 from app.schemas.dashboard import HostInfo
 from app.schemas.host import HostUpdates
-from app.services import docker_service
+from app.services import dashboard_service, docker_service
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -64,9 +63,9 @@ def stubbed(monkeypatch: pytest.MonkeyPatch) -> None:
         _container("worker", "restarting"),
         _container("old", "exited"),
     ]
-    monkeypatch.setattr(dashboard_api.repo_service, "discover_projects", lambda: [])
+    monkeypatch.setattr(dashboard_service.repo_service, "discover_projects", lambda: [])
     monkeypatch.setattr(
-        dashboard_api.host_updates_service,
+        dashboard_service.host_updates_service,
         "latest",
         lambda db: HostUpdates(
             checked_at=NOW, supported=True, upgradable=12, security=3, reboot_required=True
@@ -76,10 +75,10 @@ def stubbed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(docker_service, "list_volumes", lambda: [])
     monkeypatch.setattr(docker_service, "host_info", lambda: HostInfo(cpus=4))
     monkeypatch.setattr(
-        dashboard_api.image_sources, "all_known_images", lambda: ["nginx:1.27", "postgres:16"]
+        dashboard_service.image_sources, "all_known_images", lambda: ["nginx:1.27", "postgres:16"]
     )
     monkeypatch.setattr(
-        dashboard_api.history_service,
+        dashboard_service.history_service,
         "scans",
         lambda db: [
             _scan("nginx:1.27", critical=2, high=5),
@@ -89,7 +88,7 @@ def stubbed(monkeypatch: pytest.MonkeyPatch) -> None:
         ],
     )
     monkeypatch.setattr(
-        dashboard_api.history_service,
+        dashboard_service.history_service,
         "update_checks",
         lambda db: [
             _check("nginx:1.27", rebuilt=False, newest_tag="1.29"),
