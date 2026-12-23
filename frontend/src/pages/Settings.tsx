@@ -11,6 +11,7 @@ import {
   Sparkles,
   Trash2,
   Users as UsersIcon,
+  type LucideIcon,
 } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
@@ -22,21 +23,23 @@ import { useConfirm } from "../components/ConfirmDialog";
 import GitCredentials from "../components/GitCredentials";
 import RowTitle, { RowIcon } from "../components/RowTitle";
 import RegistryCredentials from "../components/RegistryCredentials";
+import Tabs from "../components/Tabs";
 import UserAdmin from "../components/UserAdmin";
 import { formatDate } from "../format";
 import { JOBS_CHANGED_EVENT } from "../hooks/useJobs";
+import { useUrlTab } from "../hooks/useUrlTab";
 import { fillElements, msg, useT } from "../i18n";
 import type { AppSettings, SettingsPatch } from "../types";
 
 type Tab = "schedules" | "credentials" | "ai" | "users" | "logs" | "system";
 
-const TABS: { id: Tab; label: string; icon: ReactNode; adminOnly?: boolean }[] = [
-  { id: "schedules", label: msg("Schedules & alerts"), icon: <CalendarClock size={15} /> },
-  { id: "credentials", label: msg("Credentials"), icon: <KeyRound size={15} />, adminOnly: true },
-  { id: "ai", label: msg("AI assistant"), icon: <Sparkles size={15} />, adminOnly: true },
-  { id: "users", label: msg("Users"), icon: <UsersIcon size={15} />, adminOnly: true },
-  { id: "logs", label: msg("Logs"), icon: <ScrollText size={15} />, adminOnly: true },
-  { id: "system", label: msg("System"), icon: <Server size={15} /> },
+const TABS: { id: Tab; label: string; icon: LucideIcon; adminOnly?: boolean }[] = [
+  { id: "schedules", label: msg("Schedules & alerts"), icon: CalendarClock },
+  { id: "credentials", label: msg("Credentials"), icon: KeyRound, adminOnly: true },
+  { id: "ai", label: msg("AI assistant"), icon: Sparkles, adminOnly: true },
+  { id: "users", label: msg("Users"), icon: UsersIcon, adminOnly: true },
+  { id: "logs", label: msg("Logs"), icon: ScrollText, adminOnly: true },
+  { id: "system", label: msg("System"), icon: Server },
 ];
 
 // Index 0 is Monday, like APScheduler's day_of_week.
@@ -170,9 +173,13 @@ export default function Settings() {
   const confirm = useConfirm();
   const { user } = useAuth();
   // In the URL, so a reload or a shared link opens the same tab.
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const tabs = TABS.filter((candidate) => !candidate.adminOnly || user?.is_admin);
-  const tab = tabs.find((candidate) => candidate.id === searchParams.get("tab"))?.id ?? "schedules";
+  const [tab, setTab] = useUrlTab<Tab>(
+    tabs.map((candidate) => candidate.id),
+    "schedules",
+    { alwaysInUrl: true },
+  );
   const [settings, setSettings] = useState<AppSettings | null>(null);
   const [draft, setDraft] = useState<SettingsPatch>({});
   const [error, setError] = useState<string | null>(null);
@@ -261,24 +268,17 @@ export default function Settings() {
 
       {error && <div className="error">{error}</div>}
       {notice && <div className="output ok padded">{notice}</div>}
-      <div className="tabs" role="tablist">
-        {tabs.map((candidate) => (
-          <button
-            key={candidate.id}
-            type="button"
-            role="tab"
-            aria-selected={tab === candidate.id}
-            className={`tab ${tab === candidate.id ? "active" : ""}`}
-            onClick={() => setSearchParams({ tab: candidate.id }, { replace: true })}
-          >
-            {candidate.icon} {t(candidate.label)}
-            {/* The draft survives a tab change: flag it so it is not forgotten. */}
-            {candidate.id === "schedules" && dirty && (
-              <span className="tab-dot" title={t("Unsaved changes")} />
-            )}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={tabs.map((candidate) => ({
+          id: candidate.id,
+          label: t(candidate.label),
+          icon: candidate.icon,
+          // The draft survives a tab change: flag it so it is not forgotten.
+          dot: candidate.id === "schedules" && dirty,
+        }))}
+        active={tab}
+        onChange={setTab}
+      />
 
       <div className="settings-panel" hidden={tab !== "schedules"}>
         {!user?.is_admin && (

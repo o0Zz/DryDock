@@ -13,7 +13,7 @@ import {
   ShieldBan,
 } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import ActionMenu from "../components/ActionMenu";
@@ -23,7 +23,9 @@ import { VisibilityBadge } from "../components/ExposurePanel";
 import ProxySecurity from "../components/ProxySecurity";
 import RowTitle from "../components/RowTitle";
 import SortHeader from "../components/SortHeader";
+import Tabs from "../components/Tabs";
 import { useSort } from "../hooks/useSort";
+import { useUrlTab } from "../hooks/useUrlTab";
 import { useT } from "../i18n";
 import { PROXY_TEMPLATES } from "../stackTemplates";
 import type { Project, ProxyContainer, ProxyOverview, ProxyRoute } from "../types";
@@ -42,10 +44,10 @@ export default function Proxy() {
   const t = useT();
   const { user } = useAuth();
   // In the URL, so a reload or a link from another page opens the same tab.
-  const [searchParams, setSearchParams] = useSearchParams();
-  const requested = searchParams.get("tab");
-  const tab: Tab =
-    requested === "settings" || (requested === "security" && user?.is_admin) ? requested : "routes";
+  const [tab, setTab] = useUrlTab<Tab>(
+    user?.is_admin ? ["routes", "security", "settings"] : ["routes", "settings"],
+    "routes",
+  );
   const [proxy, setProxy] = useState<ProxyOverview | null>(null);
   const [projects, setProjects] = useState<Project[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -78,9 +80,6 @@ export default function Proxy() {
     await load();
     setReloading(false);
   }
-
-  const setTab = (next: Tab): void =>
-    setSearchParams(next === "routes" ? {} : { tab: next }, { replace: true });
 
   if (error && !proxy)
     return <div className="error">{t("Failed to load: {error}", { error })}</div>;
@@ -130,37 +129,15 @@ export default function Proxy() {
       </div>
       {error && <div className="error">{error}</div>}
 
-      <div className="tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "routes"}
-          className={`tab ${tab === "routes" ? "active" : ""}`}
-          onClick={() => setTab("routes")}
-        >
-          <Route size={15} /> {t("Routes")}
-        </button>
-        {user?.is_admin && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "security"}
-            className={`tab ${tab === "security" ? "active" : ""}`}
-            onClick={() => setTab("security")}
-          >
-            <ShieldBan size={15} /> {t("Security")}
-          </button>
-        )}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "settings"}
-          className={`tab ${tab === "settings" ? "active" : ""}`}
-          onClick={() => setTab("settings")}
-        >
-          <Settings2 size={15} /> {t("Settings")}
-        </button>
-      </div>
+      <Tabs
+        items={[
+          { id: "routes", label: t("Routes"), icon: Route },
+          { id: "security", label: t("Security"), icon: ShieldBan, hidden: !user?.is_admin },
+          { id: "settings", label: t("Settings"), icon: Settings2 },
+        ]}
+        active={tab}
+        onChange={setTab}
+      />
 
       {tab === "security" && <ProxySecurity key={securityKey} />}
       {tab === "settings" && (

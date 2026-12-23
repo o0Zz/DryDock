@@ -11,7 +11,7 @@ import {
   SquareTerminal,
 } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import ActionMenu from "../components/ActionMenu";
@@ -23,6 +23,7 @@ import LogPanel from "../components/LogPanel";
 import Meter from "../components/Meter";
 import { isStaleScan } from "../components/ScanBadge";
 import ScanFindings from "../components/ScanFindings";
+import Tabs from "../components/Tabs";
 import UpdateAction from "../components/UpdateAction";
 import AutoUpdateBadge from "../components/AutoUpdateBadge";
 import UpdateBadge, { hasUpdate } from "../components/UpdateBadge";
@@ -37,6 +38,7 @@ import {
 import { formatBytes, formatDate, shortCommit } from "../format";
 import { useContainerStats } from "../hooks/useContainerStats";
 import { isActive, useJobs } from "../hooks/useJobs";
+import { useUrlTab } from "../hooks/useUrlTab";
 import { fillElements, msg, useT } from "../i18n";
 import { useFilterQuery, usePageFilter } from "../pageFilter";
 import { askRetag, askUpdateService, retagUrl } from "../stackActions";
@@ -59,10 +61,10 @@ type Tab = (typeof TABS)[number]["key"];
 
 export default function ContainerDetail() {
   const { id = "" } = useParams();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const tab: Tab = TABS.some((tabEntry) => tabEntry.key === searchParams.get("tab"))
-    ? (searchParams.get("tab") as Tab)
-    : "overview";
+  const [tab, setTab] = useUrlTab<Tab>(
+    TABS.map((entry) => entry.key),
+    "overview",
+  );
   const { user } = useAuth();
   const t = useT();
   const liveStats = useContainerStats()[id];
@@ -320,20 +322,11 @@ export default function ContainerDetail() {
       {error && <div className="error">{error}</div>}
       <JobList jobs={jobs} onDismiss={dismiss} />
 
-      <div className="tabs">
-        {TABS.map(({ key, label, icon: Icon }) => (
-          <button
-            key={key}
-            type="button"
-            className={tab === key ? "tab active" : "tab"}
-            onClick={() =>
-              setSearchParams(key === "overview" ? {} : { tab: key }, { replace: true })
-            }
-          >
-            <Icon size={15} /> {t(label)}
-          </button>
-        ))}
-      </div>
+      <Tabs
+        items={TABS.map(({ key, label, icon }) => ({ id: key, label: t(label), icon }))}
+        active={tab}
+        onChange={setTab}
+      />
 
       {tab === "overview" && <OverviewTab detail={detail} isAdmin={!!user?.is_admin} />}
       {tab === "logs" && <LogsTab id={detail.id} name={detail.name} />}

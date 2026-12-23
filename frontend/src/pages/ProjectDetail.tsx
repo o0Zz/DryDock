@@ -34,9 +34,11 @@ import {
   useRunChecks,
   type RunContext,
 } from "../components/RunTable";
+import Tabs from "../components/Tabs";
 import { hasUpdate } from "../components/UpdateBadge";
 import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
 import { isActive, useJobs } from "../hooks/useJobs";
+import { useUrlTab } from "../hooks/useUrlTab";
 import { fillElements, msg, useT } from "../i18n";
 import { imageRepo, retagImage } from "../imageRef";
 import { useFilterQuery, usePageFilter } from "../pageFilter";
@@ -94,13 +96,12 @@ export default function ProjectDetail() {
   const [retagApplied, setRetagApplied] = useState<string | null>(null);
   const [retagNote, setRetagNote] = useState<string | null>(null);
   // In the URL, so a reload or a link opens the same tab. A retag opens the file.
-  const requested = searchParams.get("tab");
-  const tab: Tab =
-    requested === "compose" || requested === "logs" || (requested === "env" && user?.is_admin)
-      ? requested
-      : retag
-        ? "compose"
-        : "overview";
+  const [urlTab, setUrlTab] = useUrlTab<Tab>(
+    user?.is_admin ? ["overview", "compose", "env", "logs"] : ["overview", "compose", "logs"],
+    "overview",
+    { keepParams: true },
+  );
+  const tab: Tab = urlTab === "overview" && retag ? "compose" : urlTab;
 
   const reloadProject = useCallback(async (): Promise<void> => {
     setProject(await api.getProject(id));
@@ -124,9 +125,7 @@ export default function ProjectDetail() {
 
   const setTab = (next: Tab): void => {
     if (next === "env") setEnvOpened(true);
-    if (next === "overview") searchParams.delete("tab");
-    else searchParams.set("tab", next);
-    setSearchParams(searchParams, { replace: true });
+    setUrlTab(next);
   };
 
   const save = useCallback(async (): Promise<boolean> => {
@@ -223,8 +222,9 @@ export default function ProjectDetail() {
     if (await save()) {
       // Up without its own question: the panel was the question.
       await start(() => api.runAction(id, "up"));
+      // Back to the overview in the same URL change that drops the retag.
+      searchParams.delete("tab");
       dismissRetag();
-      setTab("overview");
     }
   };
 
@@ -423,48 +423,22 @@ export default function ProjectDetail() {
       {stackNotice && <div className="output ok padded">{stackNotice}</div>}
       {actionError && <div className="error">{actionError}</div>}
 
-      <div className="tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "overview"}
-          className={`tab ${tab === "overview" ? "active" : ""}`}
-          onClick={() => setTab("overview")}
-        >
-          <LayoutList size={15} /> {t("Overview")}
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "compose"}
-          className={`tab ${tab === "compose" ? "active" : ""}`}
-          onClick={() => setTab("compose")}
-        >
-          <FileCode2 size={15} /> {t("Compose file")}
-          {dirty && <span className="tab-dot" title={t("Unsaved changes")} />}
-        </button>
-        {user?.is_admin && (
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "env"}
-            className={`tab ${tab === "env" ? "active" : ""}`}
-            title={t("Variables Compose substitutes into the file")}
-            onClick={() => setTab("env")}
-          >
-            <KeyRound size={15} /> .env
-          </button>
-        )}
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "logs"}
-          className={`tab ${tab === "logs" ? "active" : ""}`}
-          onClick={() => setTab("logs")}
-        >
-          <ScrollText size={15} /> {t("Logs")}
-        </button>
-      </div>
+      <Tabs
+        items={[
+          { id: "overview", label: t("Overview"), icon: LayoutList },
+          { id: "compose", label: t("Compose file"), icon: FileCode2, dot: dirty },
+          {
+            id: "env",
+            label: ".env",
+            icon: KeyRound,
+            title: t("Variables Compose substitutes into the file"),
+            hidden: !user?.is_admin,
+          },
+          { id: "logs", label: t("Logs"), icon: ScrollText },
+        ]}
+        active={tab}
+        onChange={setTab}
+      />
 
       {tab === "overview" && (
         <>
