@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import lru_cache
-from typing import Any
+from typing import IO, Any
 
 import docker
 from docker.errors import APIError, ContainerError, DockerException, NotFound
@@ -766,6 +766,25 @@ class _ChunkReader(io.RawIOBase):
         return size
 
 
+def _first_file(
+    raw: Iterator[bytes], path: str
+) -> tuple[tarfile.TarFile, tarfile.TarInfo, IO[bytes]]:
+    """Open a `get_archive` stream at its first member, which must be a regular file.
+
+    The caller closes the tar: a download streams from it after this returns.
+    """
+    tar = tarfile.open(fileobj=io.BufferedReader(_ChunkReader(raw)), mode="r|")  # noqa: SIM115
+    try:
+        member = tar.next()
+        source = tar.extractfile(member) if member else None
+        if member is None or source is None:
+            raise NotAFile(f"{path} is not a regular file")
+    except BaseException:
+        tar.close()
+        raise
+    return tar, member, source
+
+
 def _helper_options(volume: str, image: str) -> dict[str, Any]:
     return {
         "image": image,
@@ -856,11 +875,7 @@ def open_volume_file(name: str, path: str, *, image: str) -> VolumeFile:
         if file_stat.get("mode", 0) & _GO_MODE_TYPE:
             raise NotAFile(f"{path} is not a regular file")
         # Closed by chunks() below, once the response has streamed the file.
-        tar = tarfile.open(fileobj=io.BufferedReader(_ChunkReader(raw)), mode="r|")  # noqa: SIM115
-        member = tar.next()
-        source = tar.extractfile(member) if member else None
-        if source is None:
-            raise NotAFile(f"{path} is not a regular file")
+        tar, _, source = _first_file(raw, path)
     except NotFound as exc:
         _remove_quietly(container)
         raise DockerNotFound(f"no file {path} in volume {name}") from exc
@@ -1069,11 +1084,8 @@ def read_host_file(path: str, *, image: str) -> bytes:
         raise DockerUnavailable(str(exc)) from exc
     try:
         raw, _ = container.get_archive(posixpath.join(HOST_ROOT, name), chunk_size=_CHUNK_SIZE)
-        with tarfile.open(fileobj=io.BufferedReader(_ChunkReader(raw)), mode="r|") as tar:
-            member = tar.next()
-            source = tar.extractfile(member) if member else None
-            if member is None or source is None:
-                raise NotAFile(f"{path} is not a regular file")
+        tar, member, source = _first_file(raw, path)
+        with tar:
             if member.size > _MAX_HOST_FILE:
                 raise NotAFile(f"{path} is larger than {_MAX_HOST_FILE // 1024**2} MB")
             return source.read()
