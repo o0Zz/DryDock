@@ -3,14 +3,17 @@ import {
   ArrowUpCircle,
   Download,
   Play,
+  RefreshCw,
   RotateCw,
+  ShieldCheck,
   Square,
   type LucideIcon,
 } from "lucide-react";
 import { api } from "./api";
+import type { MenuItem } from "./components/ActionMenu";
 import type { Confirm } from "./components/ConfirmDialog";
 import { isActive, JOBS_CHANGED_EVENT } from "./hooks/useJobs";
-import { msg, translate } from "./i18n";
+import { msg, translate, type Translate } from "./i18n";
 import type { Job, Project, ProjectAction } from "./types";
 
 const POLL_MS = 1500;
@@ -74,6 +77,72 @@ export async function confirmStackAction(
 /** The stack's main button: up when nothing runs, else update. */
 export function primaryStackAction(project: Project): ProjectAction {
   return project.containers.some((container) => container.state === "running") ? "update" : "up";
+}
+
+/** Restart only means something when a container runs; it then gets a button of its own. */
+export function stackQuickRestart(project: Project, primary: ProjectAction): boolean {
+  return (
+    primary !== "reload" && project.containers.some((container) => container.state === "running")
+  );
+}
+
+/** The distinct images a stack's containers run (built services included). */
+export function stackImages(project: Project): string[] {
+  return [...new Set(project.containers.map((container) => container.image))];
+}
+
+/**
+ * The ⋯ menu items every stack shares: the actions without a button of their own, then
+ * Scan for CVEs (one job per image) and Check for updates. Callers append their own.
+ */
+export function stackMenuItems({
+  project,
+  primary,
+  quickRestart,
+  disabled,
+  run,
+  start,
+  t,
+}: {
+  project: Project;
+  primary: ProjectAction;
+  quickRestart: boolean;
+  disabled: boolean;
+  run: (action: ProjectAction) => void;
+  start: (launch: () => Promise<Job>) => Promise<void>;
+  t: Translate;
+}): MenuItem[] {
+  const images = stackImages(project);
+  return [
+    ...STACK_ACTIONS.filter(
+      (action) => action !== primary && !(quickRestart && action === "reload"),
+    ).map((action) => ({
+      label: t(STACK_ACTION_LABELS[action]),
+      icon: STACK_ACTION_ICONS[action],
+      title: t(STACK_ACTION_HINTS[action]),
+      danger: action === "down",
+      disabled,
+      onSelect: () => run(action),
+    })),
+    ...(images.length > 0
+      ? [
+          {
+            label: t("Scan for CVEs"),
+            icon: ShieldCheck,
+            separator: true,
+            onSelect: () =>
+              void (async () => {
+                for (const image of images) await start(() => api.scanImage(image));
+              })(),
+          },
+          {
+            label: t("Check for updates"),
+            icon: RefreshCw,
+            onSelect: () => void start(() => api.checkUpdates(images)),
+          },
+        ]
+      : []),
+  ];
 }
 
 /** Ask before deleting a stack. Resolves to null when cancelled. */

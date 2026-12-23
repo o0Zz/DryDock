@@ -34,6 +34,9 @@ import {
   STACK_ACTION_LABELS,
   STACK_ACTIONS,
   stackActionLabel,
+  stackImages,
+  stackMenuItems,
+  stackQuickRestart,
 } from "../stackActions";
 import type {
   Container,
@@ -73,11 +76,6 @@ export interface RunContext {
   track: (job: Job) => void;
   setError: (message: string) => void;
   refresh: () => void;
-}
-
-/** The distinct images a stack's containers run (built services included). */
-function stackImages(project: Project): string[] {
-  return [...new Set(project.containers.map((container) => container.image))];
 }
 
 /** A small icon-only button for the actions used every day (logs, restart). */
@@ -135,7 +133,7 @@ export function stackCves(
   project: Project,
   scans: Record<string, ScanSummary>,
 ): { critical: number; high: number; total: number } | null {
-  const images = new Set(project.containers.map((container) => container.image));
+  const images = stackImages(project);
   let found = false;
   const sum = { critical: 0, high: 0, total: 0 };
   for (const image of images) {
@@ -680,40 +678,18 @@ export function StackRow({
   const PrimaryIcon = STACK_ACTION_ICONS[primary];
   const services = project.services.length;
   const hasContainers = project.containers.length > 0;
-  const images = stackImages(project);
-  // Restart only means something when a container runs; it sits beside the main button.
-  const quickRestart =
-    primary !== "reload" && project.containers.some((container) => container.state === "running");
+  const quickRestart = stackQuickRestart(project, primary);
 
   const menu: MenuItem[] = [
-    ...STACK_ACTIONS.filter(
-      (action) => action !== primary && !(quickRestart && action === "reload"),
-    ).map((action) => ({
-      label: t(STACK_ACTION_LABELS[action]),
-      icon: STACK_ACTION_ICONS[action],
-      title: t(STACK_ACTION_HINTS[action]),
-      danger: action === "down",
+    ...stackMenuItems({
+      project,
+      primary,
+      quickRestart,
       disabled: busy,
-      onSelect: () => void actions.runStackAction(project, action),
-    })),
-    ...(images.length > 0
-      ? [
-          {
-            label: t("Scan for CVEs"),
-            icon: ShieldCheck,
-            separator: true,
-            onSelect: () =>
-              void (async () => {
-                for (const image of images) await context.start(() => api.scanImage(image));
-              })(),
-          },
-          {
-            label: t("Check for updates"),
-            icon: RefreshCw,
-            onSelect: () => void context.start(() => api.checkUpdates(images)),
-          },
-        ]
-      : []),
+      run: (action) => void actions.runStackAction(project, action),
+      start: context.start,
+      t,
+    }),
     {
       label: t("Delete…"),
       icon: Trash2,

@@ -7,11 +7,9 @@ import {
   LayoutList,
   PenLine,
   Play,
-  RefreshCw,
   RotateCw,
   Save,
   ScrollText,
-  ShieldCheck,
   Sparkles,
   Tags,
   Trash2,
@@ -51,6 +49,8 @@ import {
   STACK_ACTION_LABELS,
   STACK_ACTIONS,
   stackActionLabel,
+  stackMenuItems,
+  stackQuickRestart,
   waitForJob,
 } from "../stackActions";
 import type { Project, ProjectAction, ScanSummary, UpdateSummary } from "../types";
@@ -344,9 +344,7 @@ export default function ProjectDetail() {
   const primary = primaryStackAction(project);
   const PrimaryIcon = STACK_ACTION_ICONS[primary];
   // Restart is used often: a button of its own while something runs.
-  const quickRestart =
-    primary !== "reload" && project.containers.some((container) => container.state === "running");
-  const images = [...new Set(project.containers.map((container) => container.image))];
+  const quickRestart = stackQuickRestart(project, primary);
   const outdated = project.containers.some((container) => hasUpdate(updates[container.image]));
   const cves = stackCves(project, scans);
   const services = [...project.containers].sort((a, b) =>
@@ -413,30 +411,15 @@ export default function ProjectDetail() {
           <ActionMenu
             label={t("More actions for {name}", { name: project.name })}
             items={[
-              ...STACK_ACTIONS.filter(
-                (action) => action !== primary && !(quickRestart && action === "reload"),
-              ).map((action) => ({
-                label: t(STACK_ACTION_LABELS[action]),
-                icon: STACK_ACTION_ICONS[action],
-                title: t(STACK_ACTION_HINTS[action]),
-                danger: action === "down",
+              ...stackMenuItems({
+                project,
+                primary,
+                quickRestart,
                 disabled: busyAction !== undefined,
-                onSelect: () => void runAction(action),
-              })),
-              images.length > 0 && {
-                label: t("Scan for CVEs"),
-                icon: ShieldCheck,
-                separator: true,
-                onSelect: () =>
-                  void (async () => {
-                    for (const image of images) await start(() => api.scanImage(image));
-                  })(),
-              },
-              images.length > 0 && {
-                label: t("Check for updates"),
-                icon: RefreshCw,
-                onSelect: () => void start(() => api.checkUpdates(images)),
-              },
+                run: (action) => void runAction(action),
+                start,
+                t,
+              }),
               {
                 label: t("Rename…"),
                 icon: PenLine,
