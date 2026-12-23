@@ -125,7 +125,7 @@ def host(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
 
     monkeypatch.setattr(docker_service, "run_on_host", run_on_host)
     monkeypatch.setattr(docker_service, "read_host_file", read_host_file)
-    monkeypatch.setattr("app.services.volume_files_service.helper_image", lambda: "drydock")
+    monkeypatch.setattr("app.services.host_path_service.helper_image", lambda: "drydock")
     return calls
 
 

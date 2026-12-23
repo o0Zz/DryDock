@@ -430,7 +430,7 @@ def host(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
         return host_output["value"]
 
     monkeypatch.setattr(docker_service, "run_on_host", run_on_host)
-    monkeypatch.setattr("app.services.volume_files_service.helper_image", lambda: "drydock")
+    monkeypatch.setattr("app.services.host_path_service.helper_image", lambda: "drydock")
     return calls
 
 

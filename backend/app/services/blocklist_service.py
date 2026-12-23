@@ -40,7 +40,7 @@ from app.schemas.blocklist import (
     IpBlocklistSource,
     IpBlocklistStatus,
 )
-from app.services import docker_service, settings_service, volume_files_service
+from app.services import docker_service, host_path_service, settings_service
 
 logger = logging.getLogger(__name__)
 
@@ -225,7 +225,7 @@ def allowed(config: IpBlocklistConfig) -> list[Network]:
     if config.allowlist_file:
         try:
             text = docker_service.read_host_file(
-                config.allowlist_file, image=volume_files_service.helper_image()
+                config.allowlist_file, image=host_path_service.helper_image()
             ).decode("utf-8", errors="replace")
         except (docker_service.DockerNotFound, docker_service.NotAFile):
             text = ""
@@ -312,7 +312,7 @@ def _on_host(script: str, environment: dict[str, str] | None = None) -> str:
     try:
         return docker_service.run_on_host(
             script,
-            image=volume_files_service.helper_image(),
+            image=host_path_service.helper_image(),
             host_network=True,
             environment=environment,
         )

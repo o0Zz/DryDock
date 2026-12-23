@@ -31,6 +31,7 @@ _CONTAINER_ID = re.compile(r"/containers/([0-9a-f]{64})/")
 MOUNTINFO = Path("/proc/self/mountinfo")
 
 _alias: Path | None = None
+_fallback_ready = False
 
 
 def own_container_id() -> str | None:
@@ -41,6 +42,25 @@ def own_container_id() -> str | None:
     match = _CONTAINER_ID.search(text)
     # The default hostname is the short container id; a custom one won't resolve.
     return match.group(1) if match else socket.gethostname()
+
+
+def helper_image() -> str:
+    """The image for helper containers: DryDock's own when it runs in a container,
+    else the configured fallback, pulled on first use.
+
+    Looked up on every call, not cached: rebuilding DryDock's tag can make the
+    image it runs on unresolvable by ID (containerd image store), and
+    `container_image` then answers with the tag.
+    """
+    global _fallback_ready
+    container_id = own_container_id()
+    image = docker_service.container_image(container_id) if container_id else None
+    if image is not None:
+        return image
+    if not _fallback_ready:
+        docker_service.ensure_image(settings.helper_image)
+        _fallback_ready = True
+    return settings.helper_image
 
 
 def detect_host_path() -> Path | None:

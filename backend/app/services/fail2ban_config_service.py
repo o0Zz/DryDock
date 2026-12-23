@@ -23,7 +23,7 @@ from datetime import UTC, datetime
 from app.core import files
 from app.core.config import settings
 from app.schemas.fail2ban import Fail2banHit, Fail2banTestRequest, Fail2banTestResult
-from app.services import docker_service, volume_files_service
+from app.services import docker_service, host_path_service
 from app.services.fail2ban_jails import Snapshot
 
 CONFIG_DIR = "/etc/fail2ban"
@@ -42,7 +42,7 @@ class Fail2banConfigError(Exception):
 def _run(script: str, **kwargs: object) -> str:
     try:
         return docker_service.run_on_host(
-            script, image=volume_files_service.helper_image(), **kwargs
+            script, image=host_path_service.helper_image(), **kwargs
         )
     except docker_service.HostCommandFailed as exc:
         raise Fail2banConfigError(str(exc)) from exc

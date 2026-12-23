@@ -31,8 +31,8 @@ def test_helper_image_follows_a_rebuilt_tag(monkeypatch: pytest.MonkeyPatch) -> 
     images = iter(["sha256:old", "drydock:latest"])
     monkeypatch.setattr(docker_service, "container_image", lambda container_id: next(images))
 
-    assert volume_files_service.helper_image() == "sha256:old"
-    assert volume_files_service.helper_image() == "drydock:latest"
+    assert host_path_service.helper_image() == "sha256:old"
+    assert host_path_service.helper_image() == "drydock:latest"
 
 def test_parse_entries() -> None:
     output = (
@@ -59,7 +59,7 @@ def test_list_dir_sorts_folders_first_and_truncates(monkeypatch: pytest.MonkeyPa
         VolumeEntry(name="Z", type="dir", size=1),
         VolumeEntry(name="a", type="file", size=1),
     ]
-    monkeypatch.setattr(volume_files_service, "helper_image", lambda: "helper")
+    monkeypatch.setattr(host_path_service, "helper_image", lambda: "helper")
     monkeypatch.setattr(docker_service, "list_volume_dir", lambda *args, **kwargs: entries)
     monkeypatch.setattr(volume_files_service, "MAX_ENTRIES", 2)
 

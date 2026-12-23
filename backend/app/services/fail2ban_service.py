@@ -17,7 +17,7 @@ from typing import Any
 
 from app.core.config import settings
 from app.schemas.host import Fail2banBan, Fail2banJail, Fail2banReport, Fail2banUser
-from app.services import docker_service, volume_files_service
+from app.services import docker_service, host_path_service
 
 RECENT_BANS = 100
 TOP_USERS = 15
@@ -35,7 +35,7 @@ class Fail2banError(Exception):
 
 def report(now: datetime | None = None) -> Fail2banReport:
     data = docker_service.read_host_file(
-        settings.fail2ban_db, image=volume_files_service.helper_image()
+        settings.fail2ban_db, image=host_path_service.helper_image()
     )
     return parse_database(data, now or datetime.now(UTC))
 
