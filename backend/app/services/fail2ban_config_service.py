@@ -20,6 +20,7 @@ import tarfile
 from collections import Counter
 from datetime import UTC, datetime
 
+from app.core import files
 from app.core.config import settings
 from app.schemas.fail2ban import Fail2banHit, Fail2banTestRequest, Fail2banTestResult
 from app.services import docker_service, volume_files_service
@@ -97,7 +98,7 @@ def _tar(files: dict[str, str]) -> str:
 
 def backup(snapshot_: Snapshot, changes: dict[str, str | None]) -> None:
     """Keep the files an apply is about to change, under <data>/backups/fail2ban/<stamp>/."""
-    folder = settings.backups_path / "fail2ban" / datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    folder = settings.backups_path / "fail2ban" / files.backup_stamp()
     for path in changes:
         if path in snapshot_.files:
             target = folder / path

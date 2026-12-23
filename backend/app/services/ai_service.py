@@ -23,6 +23,7 @@ from typing import Any
 
 import httpx
 
+from app.core import files
 from app.core.config import settings
 from app.services import compose_service
 
@@ -81,13 +82,8 @@ def _load() -> dict[str, Any]:
 
 
 def _save(config: dict[str, Any]) -> None:
-    path = _path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + ".tmp")
-    temp.write_text(json.dumps(config, indent=2), encoding="utf-8")
     # Owner-only: the file holds API keys.
-    temp.chmod(0o600)
-    temp.replace(path)
+    files.write_atomic(_path(), json.dumps(config, indent=2), private=True)
 
 
 def _secret(provider: str, values: dict[str, Any]) -> str:

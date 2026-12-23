@@ -21,6 +21,7 @@ import logging
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
 
+from app.core import files
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -58,15 +59,6 @@ def normalize(value: str) -> str:
     return f"{host}:{port}" if port else host
 
 
-def _write_private(path: Path, text: str) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_name(path.name + ".tmp")
-    temp.write_text(text, encoding="utf-8")
-    # Owner-only: the file holds tokens.
-    temp.chmod(0o600)
-    temp.replace(path)
-
-
 def _load() -> dict[str, tuple[str, str]]:
     """Host -> (username, token)."""
     try:
@@ -89,7 +81,8 @@ def _save(logins: dict[str, tuple[str, str]]) -> None:
         f"https://{quote(username, safe='')}:{quote(token, safe='')}@{host}\n"
         for host, (username, token) in sorted(logins.items())
     ]
-    _write_private(_store_path(), "".join(lines))
+    # Owner-only: the file holds tokens.
+    files.write_atomic(_store_path(), "".join(lines), private=True)
 
 
 def _header(username: str, token: str) -> str:
@@ -118,7 +111,7 @@ def set_credentials(url_or_host: str, username: str, token: str) -> str:
     logins = _load()
     logins[host] = (username, token)
     _save(logins)
-    _write_private(header_path(host), _header(username, token))
+    files.write_atomic(header_path(host), _header(username, token), private=True)
     logger.info("Stored git login for %s (%s)", host, username)
     return host
 

@@ -31,6 +31,7 @@ from typing import Any
 import httpx
 from sqlalchemy.orm import Session
 
+from app.core import files
 from app.core.config import settings
 from app.schemas.blocklist import (
     IpBlocklistCheck,
@@ -164,11 +165,7 @@ def _load_cache() -> dict[str, Any]:
 
 
 def _save_cache(cache: dict[str, Any]) -> None:
-    path = _cache_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(cache), encoding="utf-8")
-    temp.replace(path)
+    files.write_atomic(_cache_path(), json.dumps(cache))
 
 
 def status() -> IpBlocklistStatus | None:

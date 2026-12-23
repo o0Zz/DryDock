@@ -9,7 +9,6 @@ After changing a model, generate a revision from ``backend/`` and review it:
 import logging
 import sqlite3
 from contextlib import closing
-from datetime import UTC, datetime
 from pathlib import Path
 
 from alembic import command
@@ -20,6 +19,7 @@ from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Connection, Engine
 from sqlalchemy.pool import ConnectionPoolEntry, NullPool
 
+from app.core import files
 from app.core.config import settings
 
 logger = logging.getLogger(__name__)
@@ -100,7 +100,7 @@ def _backup_database(revision: str) -> None:
     """Snapshot the database with SQLite's online backup API (WAL-safe)."""
     backup_dir = settings.backups_path / "db"
     backup_dir.mkdir(parents=True, exist_ok=True)
-    stamp = datetime.now(UTC).strftime("%Y%m%dT%H%M%SZ")
+    stamp = files.backup_stamp()
     target = backup_dir / f"drydock-{stamp}-{revision}.db"
 
     with (

@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from functools import partial
 from pathlib import Path
 
+from app.core import files
 from app.core.config import settings
 from app.schemas.project import Project
 from app.services import compose_service, repo_service
@@ -96,14 +97,14 @@ def delete(project: Project) -> str:
     stack = layout(project)
     backup_dir = compose_service.backup_dir(project.id)
     if stack.folder is not None:
-        archive = backup_dir / f"{compose_service.backup_stamp()}-stack.tar.gz"
+        archive = backup_dir / f"{files.backup_stamp()}-stack.tar.gz"
         # Low compression: the folder can hold data, and this may run on a Pi.
         with tarfile.open(archive, "w:gz", compresslevel=1) as tar:
             tar.add(stack.folder, arcname=stack.folder.name)
         shutil.rmtree(stack.folder)
         logger.info("Deleted stack folder %s (backup %s)", stack.folder, archive)
         return str(archive)
-    stamp = compose_service.backup_stamp()
+    stamp = files.backup_stamp()
     for path in stack.files:
         shutil.copy2(path, backup_dir / f"{stamp}-{path.name}")
         path.unlink()

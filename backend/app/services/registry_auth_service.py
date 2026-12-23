@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 from typing import Any
 
+from app.core import files
 from app.core.config import settings
 from app.services.registry_service import DOCKER_HUB
 
@@ -61,13 +62,8 @@ def _load() -> dict[str, Any]:
 
 
 def _save(data: dict[str, Any]) -> None:
-    path = _config_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temp = path.with_suffix(".tmp")
-    temp.write_text(json.dumps(data, indent=2), encoding="utf-8")
     # Owner-only, like `docker login` leaves it: the file holds passwords.
-    temp.chmod(0o600)
-    temp.replace(path)
+    files.write_atomic(_config_path(), json.dumps(data, indent=2), private=True)
 
 
 def _decode(entry: dict[str, Any]) -> tuple[str, str] | None:

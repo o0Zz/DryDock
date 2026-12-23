@@ -7,12 +7,12 @@ import shlex
 import shutil
 import subprocess
 from dataclasses import dataclass
-from datetime import UTC, datetime
 from pathlib import Path
 
 import yaml
 from docker.types import Mount
 
+from app.core import files
 from app.core.config import settings
 from app.services import (
     docker_service,
@@ -60,12 +60,8 @@ def backup_dir(project_id: str) -> Path:
     return path
 
 
-def backup_stamp() -> str:
-    return datetime.now(tz=UTC).strftime("%Y%m%dT%H%M%SZ")
-
-
 def _backup(project_id: str, path: Path, extension: str) -> Path:
-    backup_path = backup_dir(project_id) / f"{backup_stamp()}{extension}"
+    backup_path = backup_dir(project_id) / f"{files.backup_stamp()}{extension}"
     shutil.copy2(path, backup_path)
     logger.info("Backed up %s to %s", path, backup_path)
     return backup_path
