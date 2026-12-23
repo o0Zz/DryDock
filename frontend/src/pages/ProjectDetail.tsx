@@ -22,7 +22,7 @@ import { useAuth } from "../auth";
 import ActionMenu from "../components/ActionMenu";
 import AppIcon, { projectIcon } from "../components/AppIcon";
 import ComposeAssistant from "../components/ComposeAssistant";
-import { useConfirm } from "../components/ConfirmDialog";
+import { askName, useConfirm } from "../components/ConfirmDialog";
 import ExposurePanel from "../components/ExposurePanel";
 import { JOB_STATUS_TEXT } from "../components/JobList";
 import LogPanel from "../components/LogPanel";
@@ -37,14 +37,13 @@ import {
 import Tabs from "../components/Tabs";
 import { hasUpdate } from "../components/UpdateBadge";
 import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
-import { isActive, useJobs } from "../hooks/useJobs";
+import { isActive, useJobs, waitForJob } from "../hooks/useJobs";
 import { useUrlTab } from "../hooks/useUrlTab";
 import { fillElements, msg, useT } from "../i18n";
 import { imageRepo, retagImage } from "../imageRef";
 import { useFilterQuery, usePageFilter } from "../pageFilter";
 import {
   askDelete,
-  askName,
   confirmStackAction,
   primaryStackAction,
   STACK_ACTION_HINTS,
@@ -54,7 +53,6 @@ import {
   stackActionLabel,
   stackMenuItems,
   stackQuickRestart,
-  waitForJob,
 } from "../stackActions";
 import type { Project, ProjectAction, UpdateSummary } from "../types";
 

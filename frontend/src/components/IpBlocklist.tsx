@@ -2,8 +2,8 @@ import { CheckCircle2, CircleAlert, Save, Search, Undo2 } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api";
 import { formatDate } from "../format";
+import { waitForJob } from "../hooks/useJobs";
 import { useT } from "../i18n";
-import { waitForJob } from "../stackActions";
 import type { IpBlocklistCheck, IpBlocklistConfig, IpBlocklistRead } from "../types";
 
 /**

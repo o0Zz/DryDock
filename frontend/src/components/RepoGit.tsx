@@ -1,8 +1,8 @@
 import { ArrowDownToLine, ArrowUpFromLine, GitCommitHorizontal } from "lucide-react";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
+import { waitForJob } from "../hooks/useJobs";
 import { msg, useT } from "../i18n";
-import { waitForJob } from "../stackActions";
 import type { Job, RepoChange, RepoGitStatus } from "../types";
 
 const CHANGE_LABELS: Record<string, string> = {

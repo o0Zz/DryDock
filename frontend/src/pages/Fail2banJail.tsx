@@ -14,8 +14,8 @@ import {
   TestResult,
   watches,
 } from "../components/fail2banParts";
+import { waitForJob } from "../hooks/useJobs";
 import { useT } from "../i18n";
-import { waitForJob } from "../stackActions";
 import type {
   Fail2banBlock,
   Fail2banEdit,

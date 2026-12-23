@@ -12,11 +12,8 @@ import {
 import { api } from "./api";
 import type { MenuItem } from "./components/ActionMenu";
 import type { Confirm } from "./components/ConfirmDialog";
-import { isActive, JOBS_CHANGED_EVENT } from "./hooks/useJobs";
 import { msg, translate, type Translate } from "./i18n";
 import type { Job, Project, ProjectAction } from "./types";
-
-const POLL_MS = 1500;
 
 /** Stack actions in menu order: the usual ones, then those that interrupt the stack. */
 export const STACK_ACTIONS: ProjectAction[] = ["up", "update", "pull", "reload", "stop", "down"];
@@ -233,54 +230,4 @@ function askUpdateStack(confirm: Confirm, project: Project): Promise<boolean> {
     ),
     confirmLabel: translate("Update"),
   });
-}
-
-/** Ask for a new stack name. Resolves to null when cancelled. */
-export async function askName(
-  confirm: Confirm,
-  options: {
-    title: string;
-    message: string;
-    confirmLabel: string;
-    initial: string;
-    /** The field's label; by default the rule for stack names. */
-    label?: string;
-  },
-): Promise<string | null> {
-  const choice = { name: options.initial };
-  const accepted = await confirm({
-    title: options.title,
-    message: (
-      <>
-        <p>{options.message}</p>
-        <label className="field">
-          {options.label ?? translate("New name (lowercase letters, digits, - and _)")}
-          <input
-            defaultValue={options.initial}
-            autoFocus
-            onChange={(event) => {
-              choice.name = event.target.value;
-            }}
-          />
-        </label>
-      </>
-    ),
-    confirmLabel: options.confirmLabel,
-  });
-  const name = choice.name.trim();
-  return accepted && name ? name : null;
-}
-
-/** Poll a job until it ends. Throws with the job's error when it fails. */
-export async function waitForJob(job: Job): Promise<Job> {
-  window.dispatchEvent(new Event(JOBS_CHANGED_EVENT));
-  let current = job;
-  while (isActive(current)) {
-    await new Promise((resolve) => window.setTimeout(resolve, POLL_MS));
-    current = await api.getJob(current.id);
-  }
-  if (current.status !== "success") {
-    throw new Error(current.error ?? translate("{label} failed", { label: job.label }));
-  }
-  return current;
 }

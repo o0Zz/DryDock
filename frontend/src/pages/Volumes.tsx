@@ -4,7 +4,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import ActionMenu from "../components/ActionMenu";
-import { useConfirm } from "../components/ConfirmDialog";
+import { askName, useConfirm } from "../components/ConfirmDialog";
 import ContainerLink from "../components/ContainerLink";
 import JobList from "../components/JobList";
 import RowTitle, { RowIcon } from "../components/RowTitle";
@@ -15,7 +15,6 @@ import { useLoad } from "../hooks/useLoad";
 import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
-import { askName } from "../stackActions";
 import type { Volume } from "../types";
 
 export default function Volumes() {

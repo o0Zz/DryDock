@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api";
+import { translate } from "../i18n";
 import type { Job, JobTracker } from "../types";
 
 const POLL_MS = 1500;
@@ -97,4 +98,18 @@ export function useJobs(
   }, [activeJobs.map((job) => job.id).join(",")]);
 
   return { jobs, track, start, dismiss, busy: activeJobs.length > 0 };
+}
+
+/** Poll a job until it ends. Throws with the job's error when it fails. */
+export async function waitForJob(job: Job): Promise<Job> {
+  window.dispatchEvent(new Event(JOBS_CHANGED_EVENT));
+  let current = job;
+  while (isActive(current)) {
+    await new Promise((resolve) => window.setTimeout(resolve, POLL_MS));
+    current = await api.getJob(current.id);
+  }
+  if (current.status !== "success") {
+    throw new Error(current.error ?? translate("{label} failed", { label: job.label }));
+  }
+  return current;
 }

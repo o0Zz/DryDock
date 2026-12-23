@@ -8,7 +8,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { useT } from "../i18n";
+import { translate, useT } from "../i18n";
 
 export interface ConfirmOptions {
   title: string;
@@ -121,4 +121,40 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
       </dialog>
     </ConfirmContext.Provider>
   );
+}
+
+/** Ask for a name (a new stack, a volume). Resolves to null when cancelled. */
+export async function askName(
+  confirm: Confirm,
+  options: {
+    title: string;
+    message: string;
+    confirmLabel: string;
+    initial: string;
+    /** The field's label; by default the rule for stack names. */
+    label?: string;
+  },
+): Promise<string | null> {
+  const choice = { name: options.initial };
+  const accepted = await confirm({
+    title: options.title,
+    message: (
+      <>
+        <p>{options.message}</p>
+        <label className="field">
+          {options.label ?? translate("New name (lowercase letters, digits, - and _)")}
+          <input
+            defaultValue={options.initial}
+            autoFocus
+            onChange={(event) => {
+              choice.name = event.target.value;
+            }}
+          />
+        </label>
+      </>
+    ),
+    confirmLabel: options.confirmLabel,
+  });
+  const name = choice.name.trim();
+  return accepted && name ? name : null;
 }

@@ -22,11 +22,11 @@ import SortHeader from "../components/SortHeader";
 import { hasUpdate } from "../components/UpdateBadge";
 import { containerStateRank } from "../containerActions";
 import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
-import { isActive, useJobs } from "../hooks/useJobs";
+import { isActive, useJobs, waitForJob } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import { matchesQuery, useFilterQuery } from "../pageFilter";
-import { askDelete, waitForJob } from "../stackActions";
+import { askDelete } from "../stackActions";
 import type { Container, Project } from "../types";
 
 const EXPANDED_KEY = "drydock.stacks.expanded";
