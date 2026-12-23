@@ -50,7 +50,7 @@ function loadExpanded(): Set<string> {
 }
 
 /** Run › Stacks: every stack with its services, or every container in one flat list
- * (`?view=containers`). Both share the row parts of `RunTable`. */
+ * (`?view=containers`). Both share `ContainerRow`, `StackRow` and `RunTable`. */
 export default function Stacks() {
   const t = useT();
   const navigate = useNavigate();
