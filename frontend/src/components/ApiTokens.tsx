@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { api } from "../api";
 import { copyText } from "../clipboard";
 import { formatDate } from "../format";
-import { useT } from "../i18n";
+import { fillElements, useT } from "../i18n";
 import type { ApiToken, ApiTokenCreated } from "../types";
 import ActionMenu from "./ActionMenu";
 import { useConfirm } from "./ConfirmDialog";
@@ -61,18 +61,13 @@ export default function ApiTokens() {
     }
   }
 
-  // Split around the placeholder so the header stays in place in every language.
-  const [introBefore, introAfter] = t(
-    "For scripts and CI: send {header}. A token has your rights.",
-  ).split("{header}");
-
   return (
     <section className="section">
       <h2>{t("API tokens")}</h2>
       <p className="muted">
-        {introBefore}
-        <code>Authorization: Bearer &lt;token&gt;</code>
-        {introAfter}
+        {fillElements(t("For scripts and CI: send {header}. A token has your rights."), {
+          header: <code>Authorization: Bearer &lt;token&gt;</code>,
+        })}
       </p>
       {error && <div className="error">{error}</div>}
       {created && (

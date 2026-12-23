@@ -1,4 +1,12 @@
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  Fragment,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import fr from "./i18n/fr";
 
 /**
@@ -47,6 +55,18 @@ export function translate(text: string, vars?: Vars): string {
   return translated.replace(/\{(\w+)\}/g, (match, name: string) =>
     name in vars ? String(vars[name]) : match,
   );
+}
+
+/**
+ * Puts elements (<strong>, <code>) into the {placeholders} a translated sentence still
+ * has, so they stay in place in every language.
+ */
+export function fillElements(text: string, elements: Record<string, ReactNode>): ReactNode {
+  return text
+    .split(/\{(\w+)\}/)
+    .map((part, index) =>
+      index % 2 === 1 ? <Fragment key={index}>{elements[part] ?? part}</Fragment> : part,
+    );
 }
 
 /** Marks text for translation where it is defined; `t()` translates it where it is shown. */

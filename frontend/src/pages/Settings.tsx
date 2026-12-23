@@ -12,7 +12,7 @@ import {
   Trash2,
   Users as UsersIcon,
 } from "lucide-react";
-import { Fragment, useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
@@ -25,7 +25,7 @@ import RegistryCredentials from "../components/RegistryCredentials";
 import UserAdmin from "../components/UserAdmin";
 import { formatDate } from "../format";
 import { JOBS_CHANGED_EVENT } from "../hooks/useJobs";
-import { msg, useT } from "../i18n";
+import { fillElements, msg, useT } from "../i18n";
 import type { AppSettings, SettingsPatch } from "../types";
 
 type Tab = "schedules" | "credentials" | "ai" | "users" | "logs" | "system";
@@ -52,15 +52,7 @@ const WEEKDAYS = [
 
 /** A translated phrase with fields in its {placeholders}, so word order follows the language. */
 function Phrase({ text, parts }: { text: string; parts: Record<string, ReactNode> }) {
-  return (
-    <span className="schedule-when">
-      {text
-        .split(/\{(\w+)\}/)
-        .map((piece, index) =>
-          index % 2 === 1 ? <Fragment key={index}>{parts[piece]}</Fragment> : piece,
-        )}
-    </span>
-  );
+  return <span className="schedule-when">{fillElements(text, parts)}</span>;
 }
 
 function HourSelect({
@@ -257,17 +249,6 @@ export default function Settings() {
     }
   }
 
-  // Split around the placeholder so the inline element stays in place in every language.
-  const [notifyBefore, notifyAfter] = t(
-    "After a {scheduled} run, DryDock POSTs a JSON summary to this URL. Manual runs never notify.",
-  ).split("{scheduled}");
-  const [autoBefore, autoAfter] = t(
-    "Pulls and recreates each running service labelled {label} when its tag was rebuilt or its git ref moved. A newer version tag is never applied, and services without the label are never touched.",
-  ).split("{label}");
-  const [envBefore, envAfter] = t(
-    "Set with {variables} environment variables; restart to change.",
-  ).split("{variables}");
-
   return (
     <div>
       <div className="row-between">
@@ -365,7 +346,10 @@ export default function Settings() {
                         parts={{ label: <code>drydock.update: auto</code> }}
                       />
                     }
-                    title={autoBefore + "drydock.update: auto" + autoAfter}
+                    title={t(
+                      "Pulls and recreates each running service labelled {label} when its tag was rebuilt or its git ref moved. A newer version tag is never applied, and services without the label are never touched.",
+                      { label: "drydock.update: auto" },
+                    )}
                     enabled={formValues.auto_update_enabled}
                     onToggle={(on) => edit({ auto_update_enabled: on })}
                     next={settings.next_auto_update_run}
@@ -436,9 +420,12 @@ export default function Settings() {
           <section className="section">
             <h2>{t("Notifications")}</h2>
             <p className="muted">
-              {notifyBefore}
-              <em>{t("scheduled")}</em>
-              {notifyAfter}
+              {fillElements(
+                t(
+                  "After a {scheduled} run, DryDock POSTs a JSON summary to this URL. Manual runs never notify.",
+                ),
+                { scheduled: <em>{t("scheduled")}</em> },
+              )}
             </p>
             <div className="schedule-when wrap">
               <input
@@ -533,9 +520,9 @@ export default function Settings() {
         <section className="section">
           <h2>{t("Environment")}</h2>
           <p className="muted">
-            {envBefore}
-            <code>DRYDOCK_*</code>
-            {envAfter}
+            {fillElements(t("Set with {variables} environment variables; restart to change."), {
+              variables: <code>DRYDOCK_*</code>,
+            })}
           </p>
           <ul className="fact-list">
             <li>

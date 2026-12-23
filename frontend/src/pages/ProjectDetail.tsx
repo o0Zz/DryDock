@@ -37,7 +37,7 @@ import {
 import { hasUpdate } from "../components/UpdateBadge";
 import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
 import { isActive, useJobs } from "../hooks/useJobs";
-import { msg, useT } from "../i18n";
+import { fillElements, msg, useT } from "../i18n";
 import { imageRepo, retagImage } from "../imageRef";
 import { useFilterQuery, usePageFilter } from "../pageFilter";
 import {
@@ -760,8 +760,6 @@ function RetagPanel({
   onDismiss: () => void;
 }) {
   const t = useT();
-  // One sentence, split around the image so it stays in place in every language.
-  const [updateBefore, updateAfter] = t("Update {image}:").split("{image}");
   // Same-major first: it is the safer upgrade; a new major may need config changes.
   const choices: [string, string][] = [];
   if (update?.newest_same_major_tag)
@@ -791,9 +789,8 @@ function RetagPanel({
       ) : (
         <div className="button-row">
           <span>
-            <ArrowUpCircle size={14} /> {updateBefore}
-            <code>{image}</code>
-            {updateAfter}
+            <ArrowUpCircle size={14} />{" "}
+            {fillElements(t("Update {image}:"), { image: <code>{image}</code> })}
           </span>
           {choices.length === 0 ? (
             <span className="muted">{t("no newer tag recorded. Run an update check first.")}</span>

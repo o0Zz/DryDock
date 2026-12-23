@@ -2,7 +2,7 @@ import { ArrowUpCircle, Download, GitCommitHorizontal, HardDrive, RotateCw } fro
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { shortCommit } from "../format";
-import { useT } from "../i18n";
+import { fillElements, useT } from "../i18n";
 import { useConfirm } from "./ConfirmDialog";
 import type { Container, Job, Project, UpdateSummary } from "../types";
 
@@ -78,10 +78,6 @@ export default function UpdateAction({
   const gitSource = update.git_source;
 
   async function run(): Promise<void> {
-    // The image name or the repo is set in <code> wherever the translation puts it.
-    const [before, after = ""] = gitSource
-      ? t("A new commit is on {source}.").split("{source}")
-      : t("A newer {image} was published.").split("{image}");
     const confirmed = await confirm({
       title: t("Update {name}?", { name: container.name }),
       icon: ArrowUpCircle,
@@ -89,9 +85,14 @@ export default function UpdateAction({
       message: (
         <>
           <p>
-            {before}
-            <code>{gitSource ?? container.image}</code>
-            {after}
+            {/* The image name or the repo is set in <code> wherever the translation puts it. */}
+            {gitSource
+              ? fillElements(t("A new commit is on {source}."), {
+                  source: <code>{gitSource}</code>,
+                })
+              : fillElements(t("A newer {image} was published."), {
+                  image: <code>{container.image}</code>,
+                })}
           </p>
           <ol className="confirm-steps">
             <li>

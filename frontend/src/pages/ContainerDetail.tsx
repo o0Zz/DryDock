@@ -10,15 +10,7 @@ import {
   ShieldCheck,
   SquareTerminal,
 } from "lucide-react";
-import {
-  Fragment,
-  Suspense,
-  useCallback,
-  useEffect,
-  useState,
-  type FormEvent,
-  type ReactNode,
-} from "react";
+import { Suspense, useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
@@ -45,7 +37,7 @@ import {
 import { formatBytes, formatDate, shortCommit } from "../format";
 import { useContainerStats } from "../hooks/useContainerStats";
 import { isActive, useJobs } from "../hooks/useJobs";
-import { msg, useT } from "../i18n";
+import { fillElements, msg, useT } from "../i18n";
 import { useFilterQuery, usePageFilter } from "../pageFilter";
 import { askRetag, askUpdateService, retagUrl } from "../stackActions";
 import type {
@@ -64,15 +56,6 @@ const TABS = [
   { key: "updates", label: msg("Updates"), icon: ArrowUpCircle },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
-
-/** Puts elements (<strong>, <code>) into the {placeholders} a translated sentence still has. */
-function fillElements(text: string, elements: Record<string, ReactNode>): ReactNode {
-  return text
-    .split(/\{(\w+)\}/)
-    .map((part, index) =>
-      index % 2 === 1 ? <Fragment key={index}>{elements[part] ?? part}</Fragment> : part,
-    );
-}
 
 export default function ContainerDetail() {
   const { id = "" } = useParams();
