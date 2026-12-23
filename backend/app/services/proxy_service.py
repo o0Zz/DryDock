@@ -56,10 +56,6 @@ def _legacy(key: str) -> bool:
 # --- Reading --------------------------------------------------------------------------
 
 
-def _labels(spec: dict[str, Any]) -> dict[str, str]:
-    return repo_service.service_labels(spec)
-
-
 def _declared_ports(spec: dict[str, Any]) -> list[int]:
     """Container ports named by `ports` (the target side) and `expose`."""
     candidates = []
@@ -89,7 +85,7 @@ def _blocked(spec: dict[str, Any]) -> str | None:
 
 def describe(name: str, spec: Any) -> ServiceExposure:
     spec = spec if isinstance(spec, dict) else {}
-    labels = _labels(spec)
+    labels = repo_service.service_labels(spec)
     hosts = [host.strip() for host in labels.get(f"{LABEL_PREFIX}host", "").split(",")]
     port = labels.get(f"{LABEL_PREFIX}port", "").strip()
     return ServiceExposure(

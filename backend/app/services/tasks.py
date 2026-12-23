@@ -194,7 +194,7 @@ def queue_stale_scans(db: Session, images: Sequence[str]) -> list[str]:
     queued = [image for image in images if _scan_is_stale(db, image)]
     for image in queued:
         job_service.submit(
-            JobKind.SCAN_IMAGE, f"Scan {image}", scan_runner(lambda image=image: [image])
+            JobKind.SCAN_IMAGE, scan_label(image), scan_runner(lambda image=image: [image])
         )
     return queued
 
@@ -292,6 +292,11 @@ def _each_image(
         rows.append(store(ctx.db, image))
         ctx.advance()
     return rows
+
+
+def scan_label(image: str) -> str:
+    """The label of a one-image scan job. The UI matches it to show a pending scan."""
+    return f"Scan {image}"
 
 
 def scan_runner(resolve: ImageResolver, *, notify: bool = False) -> JobRunner:

@@ -75,7 +75,7 @@ def _parse_services(compose_path: Path) -> list[ProjectService]:
                 name=str(name),
                 image=spec.get("image"),
                 git_source=str(source) if source else None,
-                icon=service_labels(spec).get("drydock.icon", "").strip() or None,
+                icon=service_labels(spec).get(docker_service.ICON_LABEL, "").strip() or None,
             )
         )
     return result

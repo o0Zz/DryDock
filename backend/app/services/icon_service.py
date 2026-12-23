@@ -30,7 +30,6 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-LABEL = "drydock.icon"
 CDN = "https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons"
 SELFHST_CDN = "https://cdn.jsdelivr.net/gh/selfhst/icons"
 TIMEOUT = 5.0

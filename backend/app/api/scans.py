@@ -36,7 +36,7 @@ def scan_image(body: ScanRequest) -> Job:
     if not image:
         raise HTTPException(status_code=400, detail="image is required")
     return job_service.submit(
-        JobKind.SCAN_IMAGE, f"Scan {image}", tasks.scan_runner(lambda: [image])
+        JobKind.SCAN_IMAGE, tasks.scan_label(image), tasks.scan_runner(lambda: [image])
     )
 
 
