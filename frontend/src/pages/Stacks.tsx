@@ -13,6 +13,7 @@ import {
   stackRank,
   stackStat,
   useRowActions,
+  useRunChecks,
   type RowActions,
   type RunContext,
 } from "../components/RunTable";
@@ -26,7 +27,7 @@ import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import { matchesQuery, useFilterQuery } from "../pageFilter";
 import { askDelete, waitForJob } from "../stackActions";
-import type { Container, Project, ScanSummary, UpdateSummary } from "../types";
+import type { Container, Project } from "../types";
 
 const EXPANDED_KEY = "drydock.stacks.expanded";
 
@@ -60,9 +61,8 @@ export default function Stacks() {
 
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [containers, setContainers] = useState<Container[] | null>(null);
-  const [scans, setScans] = useState<Record<string, ScanSummary>>({});
-  const [updates, setUpdates] = useState<Record<string, UpdateSummary>>({});
-  const [autoUpdate, setAutoUpdate] = useState<RunContext["autoUpdate"]>(null);
+  // Context for the CVE and update columns: best effort, the lists work without it.
+  const { scans, updates, autoUpdate, reload: loadChecks } = useRunChecks();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const stats = useContainerStats();
@@ -79,29 +79,9 @@ export default function Stacks() {
       .catch((loadError: Error) => setError(loadError.message));
   }, []);
 
-  // Context for the CVE and update columns: best effort, the lists work without it.
-  const loadChecks = useCallback((): void => {
-    api
-      .listScans()
-      .then((scanList) => setScans(Object.fromEntries(scanList.map((scan) => [scan.image, scan]))))
-      .catch(() => undefined);
-    api
-      .listUpdates()
-      .then((updateList) =>
-        setUpdates(Object.fromEntries(updateList.map((update) => [update.image, update]))),
-      )
-      .catch(() => undefined);
-  }, []);
-
   useEffect(() => {
     refresh();
     loadChecks();
-    api
-      .getSettings()
-      .then((settings) =>
-        setAutoUpdate({ enabled: settings.auto_update_enabled, hour: settings.auto_update_hour }),
-      )
-      .catch(() => undefined);
   }, [refresh, loadChecks]);
 
   // An update recreates containers (new IDs) and re-checks images: reload everything.

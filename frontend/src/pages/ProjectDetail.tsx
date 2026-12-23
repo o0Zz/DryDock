@@ -31,6 +31,7 @@ import {
   StackCvesBadge,
   StackStatus,
   useRowActions,
+  useRunChecks,
   type RunContext,
 } from "../components/RunTable";
 import { hasUpdate } from "../components/UpdateBadge";
@@ -53,7 +54,7 @@ import {
   stackQuickRestart,
   waitForJob,
 } from "../stackActions";
-import type { Project, ProjectAction, ScanSummary, UpdateSummary } from "../types";
+import type { Project, ProjectAction, UpdateSummary } from "../types";
 
 // CodeMirror is by far the heaviest dependency in the bundle, so it loads on demand.
 const YamlEditor = lazy(() => import("../components/YamlEditor"));
@@ -75,9 +76,7 @@ export default function ProjectDetail() {
   // Label of the delete, rename or duplicate job while it runs.
   const [stackBusy, setStackBusy] = useState<string | null>(null);
   const [stackNotice, setStackNotice] = useState<ReactNode>(null);
-  const [scans, setScans] = useState<Record<string, ScanSummary>>({});
-  const [updates, setUpdates] = useState<Record<string, UpdateSummary>>({});
-  const [autoUpdate, setAutoUpdate] = useState<RunContext["autoUpdate"]>(null);
+  const { scans, updates, autoUpdate, reload: loadChecks } = useRunChecks();
   const stats = useContainerStats();
   const history = useStatsHistory(stats);
   const navigate = useNavigate();
@@ -107,19 +106,6 @@ export default function ProjectDetail() {
     setProject(await api.getProject(id));
   }, [id]);
 
-  const loadChecks = useCallback((): void => {
-    api
-      .listScans()
-      .then((scanList) => setScans(Object.fromEntries(scanList.map((scan) => [scan.image, scan]))))
-      .catch(() => undefined);
-    api
-      .listUpdates()
-      .then((updateList) =>
-        setUpdates(Object.fromEntries(updateList.map((update) => [update.image, update]))),
-      )
-      .catch(() => undefined);
-  }, []);
-
   useEffect(() => {
     let cancelled = false;
     Promise.all([api.getProject(id), api.getCompose(id)])
@@ -131,12 +117,6 @@ export default function ProjectDetail() {
       })
       .catch((error: Error) => !cancelled && setLoadError(error.message));
     loadChecks();
-    api
-      .getSettings()
-      .then((settings) =>
-        setAutoUpdate({ enabled: settings.auto_update_enabled, hour: settings.auto_update_hour }),
-      )
-      .catch(() => undefined);
     return () => {
       cancelled = true;
     };

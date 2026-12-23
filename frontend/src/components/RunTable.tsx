@@ -10,7 +10,7 @@ import {
   SquareTerminal,
   Trash2,
 } from "lucide-react";
-import { Suspense, useCallback, useState, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import {
@@ -102,6 +102,40 @@ function QuickButton({
       <Icon size={14} />
     </button>
   );
+}
+
+/**
+ * The CVE and update context of the run tables, keyed by image, and the auto-update
+ * settings. Best effort: the lists work without it. Call `reload` to (re)load the checks.
+ */
+export function useRunChecks() {
+  const [scans, setScans] = useState<Record<string, ScanSummary>>({});
+  const [updates, setUpdates] = useState<Record<string, UpdateSummary>>({});
+  const [autoUpdate, setAutoUpdate] = useState<RunContext["autoUpdate"]>(null);
+
+  const reload = useCallback((): void => {
+    api
+      .listScans()
+      .then((scanList) => setScans(Object.fromEntries(scanList.map((scan) => [scan.image, scan]))))
+      .catch(() => undefined);
+    api
+      .listUpdates()
+      .then((updateList) =>
+        setUpdates(Object.fromEntries(updateList.map((update) => [update.image, update]))),
+      )
+      .catch(() => undefined);
+  }, []);
+
+  useEffect(() => {
+    api
+      .getSettings()
+      .then((settings) =>
+        setAutoUpdate({ enabled: settings.auto_update_enabled, hour: settings.auto_update_hour }),
+      )
+      .catch(() => undefined);
+  }, []);
+
+  return { scans, updates, autoUpdate, reload };
 }
 
 // --- Stack summaries ----------------------------------------------------------
