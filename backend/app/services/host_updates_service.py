@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.models.host_update import HostUpdateCheck
 from app.schemas.host import HostPackage, HostUpdates
-from app.services import docker_service, host_path_service
+from app.services import docker_service, helper_containers, host_path_service
 
 # Rows kept; older checks are deleted.
 HISTORY = 30
@@ -93,7 +93,7 @@ def parse(output: str) -> HostUpdateResult:
 def check(db: Session) -> HostUpdateCheck:
     """Read the host's pending updates and store the outcome, successful or not."""
     try:
-        output = docker_service.run_on_host(SCRIPT, image=host_path_service.helper_image())
+        output = helper_containers.run_on_host(SCRIPT, image=host_path_service.helper_image())
         result = parse(output)
     except (docker_service.DockerUnavailable, docker_service.HostCommandFailed) as exc:
         row = HostUpdateCheck(error=str(exc)[:1000])

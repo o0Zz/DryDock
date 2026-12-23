@@ -29,6 +29,7 @@ from app.services import (
     fail2ban_config_service,
     fail2ban_jails,
     git_service,
+    helper_containers,
     host_path_service,
     host_updates_service,
     image_sources,
@@ -630,7 +631,7 @@ def resume_compose_jobs() -> set[str]:
     Returns the IDs of the resumed jobs. Call once at startup.
     """
     try:
-        helpers = docker_service.compose_helpers()
+        helpers = helper_containers.compose_helpers()
     except docker_service.DockerUnavailable:
         return set()
     resumed: set[str] = set()
@@ -638,7 +639,7 @@ def resume_compose_jobs() -> set[str]:
         if job_service.resume(job_id, _resume_runner(helper_id)):
             resumed.add(job_id)
         else:
-            docker_service.remove_helper(helper_id)
+            helper_containers.remove_helper(helper_id)
     if resumed:
         logger.info("Resumed %d job(s) whose docker compose run outlived the restart", len(resumed))
     return resumed

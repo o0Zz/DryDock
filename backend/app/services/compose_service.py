@@ -18,6 +18,7 @@ from app.services import (
     docker_service,
     git_auth_service,
     git_service,
+    helper_containers,
     host_path_service,
     job_service,
     registry_auth_service,
@@ -366,7 +367,7 @@ def _run_in_helper(
     environment = {"DOCKER_CONFIG": env["DOCKER_CONFIG"]} if "DOCKER_CONFIG" in env else {}
     logger.info("Running in a helper container: %s", script)
     try:
-        helper = docker_service.start_compose_helper(
+        helper = helper_containers.start_compose_helper(
             script,
             job_id=ctx.job.id,
             parent_id=parent,
@@ -395,17 +396,17 @@ def follow(helper_id: str, ctx: JobContext, *, timeout: int = PULL_TIMEOUT) -> t
         ctx.set_output(text)
 
     try:
-        exit_code = docker_service.follow_helper(
+        exit_code = helper_containers.follow_helper(
             helper_id, show, timeout=timeout, stop=job_service.stopping
         )
     except TimeoutError as exc:
-        docker_service.remove_helper(helper_id)
+        helper_containers.remove_helper(helper_id)
         raise ComposeError(f"`docker compose` timed out after {timeout}s") from exc
     except (docker_service.DockerNotFound, docker_service.DockerUnavailable) as exc:
         raise ComposeError(f"Lost track of the docker compose helper: {exc}") from exc
     if exit_code is None:
         raise job_service.Interrupted(f"DryDock stopped while helper {helper_id} ran")
-    docker_service.remove_helper(helper_id)
+    helper_containers.remove_helper(helper_id)
     return exit_code, output
 
 

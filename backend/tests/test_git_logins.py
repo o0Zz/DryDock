@@ -272,7 +272,7 @@ def test_repo_routes(client: TestClient, checkout: Path) -> None:
 def test_helper_script_reads_the_login_from_data(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    from app.services import docker_service, host_path_service
+    from app.services import docker_service, helper_containers, host_path_service
 
     compose = _stack(tmp_path, {"app": {"build": f"{REPO}#main"}})
     git_auth_service.set_credentials(REPO, "me", "tok")
@@ -280,12 +280,12 @@ def test_helper_script_reads_the_login_from_data(
     monkeypatch.setattr(host_path_service, "own_container_id", lambda: "self")
     monkeypatch.setattr(docker_service, "container_image", lambda container_id: "sha256:dd")
     monkeypatch.setattr(
-        docker_service,
+        helper_containers,
         "start_compose_helper",
         lambda script, **kwargs: started.append((script, kwargs)) or "helper1",
     )
-    monkeypatch.setattr(docker_service, "follow_helper", lambda *args, **kwargs: 0)
-    monkeypatch.setattr(docker_service, "remove_helper", lambda helper_id: None)
+    monkeypatch.setattr(helper_containers, "follow_helper", lambda *args, **kwargs: 0)
+    monkeypatch.setattr(helper_containers, "remove_helper", lambda helper_id: None)
     ctx = type("Ctx", (), {"job": type("Job", (), {"id": "job1"})(), "set_output": print})()
 
     compose_service.run_action(compose, "pull", ctx=ctx)  # type: ignore[arg-type]

@@ -13,7 +13,7 @@ from __future__ import annotations
 import posixpath
 
 from app.schemas.volume import VolumeListing
-from app.services import docker_service, host_path_service
+from app.services import helper_containers, host_path_service
 
 # Plenty for a browser; a bigger folder is cut and flagged as truncated.
 MAX_ENTRIES = 2000
@@ -26,14 +26,16 @@ def normalize(path: str) -> str:
 
 def list_dir(volume: str, path: str) -> VolumeListing:
     path = normalize(path)
-    entries = docker_service.list_volume_dir(volume, path, image=host_path_service.helper_image())
+    entries = helper_containers.list_volume_dir(
+        volume, path, image=host_path_service.helper_image()
+    )
     entries.sort(key=lambda entry: (entry.type != "dir", entry.name.lower()))
     return VolumeListing(
         path=path, entries=entries[:MAX_ENTRIES], truncated=len(entries) > MAX_ENTRIES
     )
 
 
-def open_file(volume: str, path: str) -> docker_service.VolumeFile:
-    return docker_service.open_volume_file(
+def open_file(volume: str, path: str) -> helper_containers.VolumeFile:
+    return helper_containers.open_volume_file(
         volume, normalize(path), image=host_path_service.helper_image()
     )

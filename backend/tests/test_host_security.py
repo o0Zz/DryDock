@@ -14,7 +14,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from app.core.database import Base
 from app.core.security import get_current_user
 from app.main import app
-from app.services import docker_service, fail2ban_service, host_updates_service
+from app.services import docker_service, fail2ban_service, helper_containers, host_updates_service
 
 APT_OUTPUT = """@@kernel 6.12.47+rpt-rpi-2712
 @@lists 1792224583
@@ -66,7 +66,7 @@ def test_parse_reboot_and_unsupported() -> None:
 def test_check_stores_counts_and_keeps_history_short(
     db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    monkeypatch.setattr(docker_service, "run_on_host", lambda script, image: APT_OUTPUT)
+    monkeypatch.setattr(helper_containers, "run_on_host", lambda script, image: APT_OUTPUT)
     monkeypatch.setattr(host_updates_service, "HISTORY", 2)
 
     for _ in range(3):
@@ -84,7 +84,7 @@ def test_check_records_a_failure(db: Session, monkeypatch: pytest.MonkeyPatch) -
     def fail(script: str, image: str) -> str:
         raise docker_service.HostCommandFailed("chroot: exit 1")
 
-    monkeypatch.setattr(docker_service, "run_on_host", fail)
+    monkeypatch.setattr(helper_containers, "run_on_host", fail)
 
     row = host_updates_service.check(db)
 
@@ -179,7 +179,7 @@ def test_fail2ban_missing_database_is_404(
         raise docker_service.DockerNotFound("/var/lib/fail2ban does not exist on the host")
 
     app.dependency_overrides[get_current_user] = lambda: SimpleNamespace(id=1, is_admin=True)
-    monkeypatch.setattr(docker_service, "read_host_file", missing)
+    monkeypatch.setattr(helper_containers, "read_host_file", missing)
 
     response = client.get("/api/host/fail2ban")
 

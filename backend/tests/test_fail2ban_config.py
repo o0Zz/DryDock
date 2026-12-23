@@ -20,7 +20,7 @@ from app.schemas.fail2ban import (
     Fail2banNewJail,
     Fail2banTestRequest,
 )
-from app.services import docker_service, fail2ban_config_service, job_service
+from app.services import fail2ban_config_service, helper_containers, job_service
 from app.services import fail2ban_ini as ini
 from app.services import fail2ban_jails as jails_service
 from app.services.fail2ban_jails import Fail2banPlanError, Snapshot
@@ -429,7 +429,7 @@ def host(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
         calls.append({"script": script, **kwargs})
         return host_output["value"]
 
-    monkeypatch.setattr(docker_service, "run_on_host", run_on_host)
+    monkeypatch.setattr(helper_containers, "run_on_host", run_on_host)
     monkeypatch.setattr("app.services.host_path_service.helper_image", lambda: "drydock")
     return calls
 

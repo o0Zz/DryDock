@@ -15,7 +15,12 @@ from app.core.database import get_db
 from app.core.security import get_current_user
 from app.main import app
 from app.schemas.blocklist import FIREHOL_LEVEL1, IpBlocklistConfig
-from app.services import blocklist_service, docker_service, job_service, settings_service
+from app.services import (
+    blocklist_service,
+    helper_containers,
+    job_service,
+    settings_service,
+)
 
 # The head of FireHOL level1, as served.
 LIST = """\
@@ -123,8 +128,8 @@ def host(monkeypatch: pytest.MonkeyPatch) -> list[dict[str, Any]]:
         assert path == "/data/proxy/allowlist.txt"
         return b"192.168.10.0/24\n86.193.174.93\n1.19.0.5\n"
 
-    monkeypatch.setattr(docker_service, "run_on_host", run_on_host)
-    monkeypatch.setattr(docker_service, "read_host_file", read_host_file)
+    monkeypatch.setattr(helper_containers, "run_on_host", run_on_host)
+    monkeypatch.setattr(helper_containers, "read_host_file", read_host_file)
     monkeypatch.setattr("app.services.host_path_service.helper_image", lambda: "drydock")
     return calls
 

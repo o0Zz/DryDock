@@ -13,7 +13,7 @@ from fastapi.testclient import TestClient
 from app.core.security import get_current_user
 from app.main import app
 from app.schemas.volume import VolumeEntry
-from app.services import docker_service, host_path_service, volume_files_service
+from app.services import docker_service, helper_containers, host_path_service, volume_files_service
 
 
 @pytest.mark.parametrize(
@@ -43,7 +43,7 @@ def test_parse_entries() -> None:
         b"name\n"  # tail of a name that holds a newline
     )
 
-    entries = docker_service._parse_entries(output)
+    entries = helper_containers._parse_entries(output)
 
     assert [(entry.name, entry.type, entry.size) for entry in entries] == [
         ("sub", "dir", 4096),
@@ -60,7 +60,7 @@ def test_list_dir_sorts_folders_first_and_truncates(monkeypatch: pytest.MonkeyPa
         VolumeEntry(name="a", type="file", size=1),
     ]
     monkeypatch.setattr(host_path_service, "helper_image", lambda: "helper")
-    monkeypatch.setattr(docker_service, "list_volume_dir", lambda *args, **kwargs: entries)
+    monkeypatch.setattr(helper_containers, "list_volume_dir", lambda *args, **kwargs: entries)
     monkeypatch.setattr(volume_files_service, "MAX_ENTRIES", 2)
 
     listing = volume_files_service.list_dir("data", "x/../")
@@ -113,7 +113,7 @@ def test_open_file_streams_then_removes_the_helper(monkeypatch: pytest.MonkeyPat
     )
     _fake_client(monkeypatch, helper)
 
-    file = docker_service.open_volume_file("data", "/dir/blob.bin", image="helper")
+    file = helper_containers.open_volume_file("data", "/dir/blob.bin", image="helper")
 
     assert (file.name, file.size) == ("blob.bin", len(content))
     assert not helper.removed
@@ -136,12 +136,12 @@ def test_open_file_errors_remove_the_helper(
     _fake_client(monkeypatch, helper)
 
     with pytest.raises(error):
-        docker_service.open_volume_file("data", "/x", image="helper")
+        helper_containers.open_volume_file("data", "/x", image="helper")
     assert helper.removed
 
 
 def test_download_sends_an_attachment(client: TestClient, monkeypatch: pytest.MonkeyPatch) -> None:
-    file = docker_service.VolumeFile(name="my file.txt", size=5, chunks=iter([b"he", b"llo"]))
+    file = helper_containers.VolumeFile(name="my file.txt", size=5, chunks=iter([b"he", b"llo"]))
     monkeypatch.setattr(volume_files_service, "open_file", lambda volume, path: file)
 
     response = client.get("/api/volumes/data/files/download", params={"path": "/my file.txt"})

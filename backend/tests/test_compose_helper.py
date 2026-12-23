@@ -15,7 +15,14 @@ from sqlalchemy.pool import StaticPool
 
 from app.core.database import Base
 from app.models.job import Job, JobKind, JobStatus
-from app.services import compose_service, docker_service, host_path_service, job_service, tasks
+from app.services import (
+    compose_service,
+    docker_service,
+    helper_containers,
+    host_path_service,
+    job_service,
+    tasks,
+)
 
 COMPOSE = Path("/repo/web/docker-compose.yml")
 
@@ -56,9 +63,9 @@ def helper(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         on_output(state.output)
         return state.exit_code
 
-    monkeypatch.setattr(docker_service, "start_compose_helper", start)
-    monkeypatch.setattr(docker_service, "follow_helper", follow)
-    monkeypatch.setattr(docker_service, "remove_helper", state.removed.append)
+    monkeypatch.setattr(helper_containers, "start_compose_helper", start)
+    monkeypatch.setattr(helper_containers, "follow_helper", follow)
+    monkeypatch.setattr(helper_containers, "remove_helper", state.removed.append)
     return state
 
 
@@ -158,8 +165,8 @@ def test_restart_resumes_jobs_whose_helper_survived(
     jobs: list[str], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     removed: list[str] = []
-    monkeypatch.setattr(docker_service, "compose_helpers", lambda: {"a": "h-a", "c": "h-c"})
-    monkeypatch.setattr(docker_service, "remove_helper", removed.append)
+    monkeypatch.setattr(helper_containers, "compose_helpers", lambda: {"a": "h-a", "c": "h-c"})
+    monkeypatch.setattr(helper_containers, "remove_helper", removed.append)
 
     resumed = tasks.resume_compose_jobs()
     failed = job_service.fail_interrupted(keep=resumed)
@@ -258,7 +265,7 @@ def test_helper_is_created_never_pulled(monkeypatch: pytest.MonkeyPatch) -> None
     fake = FakeDocker({"drydock/drydock:latest"})
     monkeypatch.setattr(docker_service, "_client", lambda: fake)
 
-    helper = docker_service.start_compose_helper(
+    helper = helper_containers.start_compose_helper(
         "docker compose up -d",
         job_id="j",
         parent_id="self",
@@ -275,6 +282,6 @@ def test_helper_is_created_never_pulled(monkeypatch: pytest.MonkeyPatch) -> None
 def test_no_local_image_is_a_clear_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(docker_service, "_client", lambda: FakeDocker(set()))
     with pytest.raises(docker_service.DockerNotFound, match="no local image"):
-        docker_service.start_compose_helper(
+        helper_containers.start_compose_helper(
             "true", job_id="j", parent_id="self", mounts=[], working_dir="/", environment={}
         )

@@ -40,7 +40,7 @@ from app.schemas.blocklist import (
     IpBlocklistSource,
     IpBlocklistStatus,
 )
-from app.services import docker_service, host_path_service, settings_service
+from app.services import docker_service, helper_containers, host_path_service, settings_service
 
 logger = logging.getLogger(__name__)
 
@@ -224,7 +224,7 @@ def allowed(config: IpBlocklistConfig) -> list[Network]:
     networks = list(NEVER) + [ipaddress.ip_network(ip, strict=False) for ip in config.ignore_ips]
     if config.allowlist_file:
         try:
-            text = docker_service.read_host_file(
+            text = helper_containers.read_host_file(
                 config.allowlist_file, image=host_path_service.helper_image()
             ).decode("utf-8", errors="replace")
         except (docker_service.DockerNotFound, docker_service.NotAFile):
@@ -310,7 +310,7 @@ nft list chain inet {TABLE} input
 def _on_host(script: str, environment: dict[str, str] | None = None) -> str:
     # nftables lives in the host's network namespace.
     try:
-        return docker_service.run_on_host(
+        return helper_containers.run_on_host(
             script,
             image=host_path_service.helper_image(),
             host_network=True,
