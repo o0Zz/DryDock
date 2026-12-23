@@ -1,5 +1,4 @@
 from dataclasses import asdict
-from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 
@@ -15,7 +14,7 @@ from app.schemas.git import (
     RepoGitStatus,
 )
 from app.schemas.job import JobRead
-from app.services import git_auth_service, git_service, job_service, repo_git_service, tasks
+from app.services import git_auth_service, job_service, repo_git_service, tasks
 
 # Logins reach private repos, and a push publishes the repo folder (`.env` files
 # included unless ignored), so only admins use any of this.
@@ -41,27 +40,20 @@ def add_credentials(body: GitCredentialCreate) -> GitCredentialRead:
 @router.put("/credentials", response_model=GitCredentialRead)
 def update_credentials(body: GitCredentialUpdate, host: str = Query()) -> GitCredentialRead:
     """Change a stored login: its host, username or token (empty keeps it)."""
-    current = git_auth_service.credentials(host)
-    if current is None:
+    try:
+        new_host = git_auth_service.update_login(host, body.url, body.username, body.token)
+    except git_auth_service.LoginCheckFailed as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    if new_host is None:
         raise HTTPException(status_code=404, detail=f"No git login for {host}")
-    token = body.token or current[1]
-    _check_login(body.url, body.username, token)
-    if git_auth_service.normalize(body.url) != git_auth_service.normalize(host):
-        git_auth_service.remove_credentials(host)
-    new_host = git_auth_service.set_credentials(body.url, body.username, token)
     return GitCredentialRead(host=new_host, username=body.username)
 
 
 def _check_login(url: str, username: str, token: str) -> None:
-    """Check a login against a repo, when `url` names one. A bare host cannot be checked."""
-    url = url.strip()
-    url = url if "://" in url else f"https://{url}"
-    if not urlsplit(url).path.strip("/"):
-        return
     try:
-        git_service.list_refs(url, auth=(username, token))
-    except git_service.GitError as exc:
-        raise HTTPException(status_code=400, detail=f"Login check failed: {exc}") from exc
+        git_auth_service.check_login(url, username, token)
+    except git_auth_service.LoginCheckFailed as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
 @router.delete("/credentials", status_code=status.HTTP_204_NO_CONTENT)

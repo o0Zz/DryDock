@@ -36,15 +36,11 @@ def update_registry(
     body: RegistryCredentialUpdate, registry: str = Query()
 ) -> RegistryCredentialRead:
     """Change a stored login: its registry, username or password (empty keeps it)."""
-    current = registry_auth_service.credentials(registry)
-    if current is None:
+    new_registry = registry_auth_service.update_login(
+        registry, body.registry, body.username, body.password
+    )
+    if new_registry is None:
         raise HTTPException(status_code=404, detail=f"No credentials for {registry}")
-    new_registry = registry_auth_service.normalize(body.registry)
-    password = body.password or current[1]
-    docker_service.registry_login(new_registry, body.username, password)
-    if new_registry != registry_auth_service.normalize(registry):
-        registry_auth_service.remove_credentials(registry)
-    registry_auth_service.set_credentials(new_registry, body.username, password)
     return RegistryCredentialRead(registry=new_registry, username=body.username)
 
 

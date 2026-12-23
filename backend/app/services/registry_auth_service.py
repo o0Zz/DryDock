@@ -22,6 +22,7 @@ from typing import Any
 
 from app.core import files
 from app.core.config import settings
+from app.services import docker_service
 from app.services.registry_service import DOCKER_HUB
 
 logger = logging.getLogger(__name__)
@@ -107,6 +108,24 @@ def remove_credentials(registry: str) -> bool:
         _save(data)
         logger.info("Removed registry credentials for %s", normalize(registry))
     return removed
+
+
+def update_login(registry: str, new_registry: str, username: str, password: str) -> str | None:
+    """Check a changed login with the registry, then store it; an empty password keeps the
+    stored one.
+
+    A new registry moves the login. Returns the new key, or None when `registry` has no login.
+    """
+    current = credentials(registry)
+    if current is None:
+        return None
+    new_key = normalize(new_registry)
+    password = password or current[1]
+    docker_service.registry_login(new_key, username, password)
+    if new_key != normalize(registry):
+        remove_credentials(registry)
+    set_credentials(new_key, username, password)
+    return new_key
 
 
 def subprocess_env() -> dict[str, str] | None:

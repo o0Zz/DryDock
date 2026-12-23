@@ -27,6 +27,10 @@ from app.core.config import settings
 logger = logging.getLogger(__name__)
 
 
+class LoginCheckFailed(Exception):
+    """Raised when a repo refuses a login, or cannot be reached to check it."""
+
+
 def _dir() -> Path:
     return settings.data_path / "git"
 
@@ -125,6 +129,36 @@ def remove_credentials(url_or_host: str) -> bool:
     header_path(host).unlink(missing_ok=True)
     logger.info("Removed git login for %s", host)
     return True
+
+
+def check_login(url: str, username: str, token: str) -> None:
+    """Check a login against a repo, when `url` names one. A bare host cannot be checked."""
+    # git_service reads the stored logins from this module, so it is imported here.
+    from app.services import git_service
+
+    url = url.strip()
+    url = url if "://" in url else f"https://{url}"
+    if not urlsplit(url).path.strip("/"):
+        return
+    try:
+        git_service.list_refs(url, auth=(username, token))
+    except git_service.GitError as exc:
+        raise LoginCheckFailed(f"Login check failed: {exc}") from exc
+
+
+def update_login(host: str, url: str, username: str, token: str) -> str | None:
+    """Check and store a changed login; an empty token keeps the stored one.
+
+    A new host moves the login. Returns the new host, or None when `host` has no login.
+    """
+    current = credentials(host)
+    if current is None:
+        return None
+    token = token or current[1]
+    check_login(url, username, token)
+    if normalize(url) != normalize(host):
+        remove_credentials(host)
+    return set_credentials(url, username, token)
 
 
 def git_env(url: str) -> dict[str, str]:
