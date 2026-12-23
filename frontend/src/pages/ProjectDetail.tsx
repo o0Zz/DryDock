@@ -122,10 +122,11 @@ export default function ProjectDetail() {
     };
   }, [id, loadChecks]);
 
-  const setTab = (next: Tab): void => {
-    if (next === "env") setEnvOpened(true);
-    setUrlTab(next);
-  };
+  // Mounted on first open, also when the page opens on ?tab=env, then kept.
+  useEffect(() => {
+    if (tab === "env") setEnvOpened(true);
+  }, [tab]);
+  const setTab = setUrlTab;
 
   const save = useCallback(async (): Promise<boolean> => {
     setSaving(true);
