@@ -76,7 +76,7 @@ def stubbed(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(docker_service, "list_volumes", lambda: [])
     monkeypatch.setattr(docker_service, "host_info", lambda: HostInfo(cpus=4))
     monkeypatch.setattr(
-        dashboard_api.tasks, "all_known_images", lambda: ["nginx:1.27", "postgres:16"]
+        dashboard_api.image_sources, "all_known_images", lambda: ["nginx:1.27", "postgres:16"]
     )
     monkeypatch.setattr(
         dashboard_api.history_service,

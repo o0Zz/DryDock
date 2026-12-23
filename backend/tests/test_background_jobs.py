@@ -20,7 +20,7 @@ from app.main import app
 from app.models.job import Job, JobKind, JobStatus
 from app.schemas.common import PruneResult
 from app.schemas.project import Project
-from app.services import compose_service, docker_service, job_service, tasks
+from app.services import compose_service, docker_service, image_sources, job_service, tasks
 from app.services.job_service import JobRunner
 
 COMPOSE = Path("/repo/web/docker-compose.yml")
@@ -95,10 +95,10 @@ def test_project_action_rescans_what_it_recreated(
     monkeypatch: pytest.MonkeyPatch, action: str, scanned: bool
 ) -> None:
     _action_result(monkeypatch, 0, "", "")
-    monkeypatch.setattr(tasks, "git_images", lambda path: {})
-    monkeypatch.setattr(tasks, "_stack_images", lambda path: [])
+    monkeypatch.setattr(image_sources, "git_images", lambda path: {})
+    monkeypatch.setattr(image_sources, "stack_images", lambda path: [])
     monkeypatch.setattr(tasks, "store_update_check", lambda db, image, git=None, built=False: None)
-    monkeypatch.setattr(tasks, "_project_images", lambda path: ["docker-app"])
+    monkeypatch.setattr(image_sources, "project_images", lambda path: ["docker-app"])
     queued: list[str] = []
     monkeypatch.setattr(tasks, "queue_stale_scans", lambda db, images: queued.extend(images))
 
@@ -111,8 +111,8 @@ def test_project_action_rescans_what_it_recreated(
 def test_stack_update_rechecks_its_images(monkeypatch: pytest.MonkeyPatch) -> None:
     calls = _action_result(monkeypatch, 0, "", "")
     source = object()
-    monkeypatch.setattr(tasks, "git_images", lambda path: {"app:local": source})
-    monkeypatch.setattr(tasks, "_stack_images", lambda path: ["app:local", "nginx:latest"])
+    monkeypatch.setattr(image_sources, "git_images", lambda path: {"app:local": source})
+    monkeypatch.setattr(image_sources, "stack_images", lambda path: ["app:local", "nginx:latest"])
     checks: list[tuple[str, object, bool]] = []
     monkeypatch.setattr(
         tasks,

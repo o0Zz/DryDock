@@ -17,8 +17,8 @@ from app.services import (
     history_service,
     host_service,
     host_updates_service,
+    image_sources,
     repo_service,
-    tasks,
 )
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
@@ -55,7 +55,7 @@ def dashboard(db: Session = Depends(get_db)) -> DashboardStats:
     except docker_service.DockerUnavailable as exc:
         stats.docker_error = str(exc)
 
-    tracked = set(tasks.all_known_images())
+    tracked = set(image_sources.all_known_images())
     stats.images_tracked = len(tracked)
 
     # Scan and update history keep images that were since removed or replaced by

@@ -13,7 +13,7 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import Base
 from app.schemas.container import Container
 from app.schemas.project import Project, ProjectService
-from app.services import git_service, tasks
+from app.services import git_service, image_sources, tasks
 from app.services.git_service import GitSource
 
 OLD = "a" * 40
@@ -178,14 +178,14 @@ def test_git_images_names_built_services_by_their_containers(
         ports=[],
         compose_service="app",
     )
-    monkeypatch.setattr(tasks.repo_service, "discover_projects", lambda: [project])
+    monkeypatch.setattr(image_sources.repo_service, "discover_projects", lambda: [project])
     monkeypatch.setattr(
-        tasks.repo_service,
+        image_sources.repo_service,
         "attach_containers",
         lambda projects: [p.model_copy(update={"containers": [container]}) for p in projects],
     )
 
-    assert tasks.git_images() == {
+    assert image_sources.git_images() == {
         "docker-app": GitSource(REPO, "main"),
         "me/api:dev": GitSource(REPO, None),
     }

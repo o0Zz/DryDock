@@ -15,7 +15,7 @@ from app.main import app
 from app.models.job import JobKind
 from app.schemas.container import Container
 from app.schemas.project import Project
-from app.services import compose_service, docker_service, repo_service, tasks
+from app.services import compose_service, docker_service, image_sources, repo_service, tasks
 from app.services.job_service import JobRunner
 
 COMPOSE = Path("/repo/web/docker-compose.yml")
@@ -262,7 +262,7 @@ def steps(monkeypatch: pytest.MonkeyPatch) -> list[tuple[Any, ...]]:
             ("up", compose_path, service, project_name)
         ),
     )
-    monkeypatch.setattr(tasks, "git_images", lambda compose_path=None: {})
+    monkeypatch.setattr(image_sources, "git_images", lambda compose_path=None: {})
     monkeypatch.setattr(
         tasks,
         "store_update_check",

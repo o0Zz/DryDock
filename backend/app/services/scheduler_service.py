@@ -13,7 +13,14 @@ from apscheduler.triggers.interval import IntervalTrigger
 
 from app.core.database import SessionLocal
 from app.models.job import JobKind
-from app.services import blocklist_service, docker_service, job_service, settings_service, tasks
+from app.services import (
+    blocklist_service,
+    docker_service,
+    image_sources,
+    job_service,
+    settings_service,
+    tasks,
+)
 from app.services.job_service import JobRunner
 
 logger = logging.getLogger(__name__)
@@ -44,7 +51,7 @@ _run_scheduled_scan = _submitter(
 _run_image_update_check = _submitter(
     JobKind.UPDATE_CHECK,
     "Scheduled update check",
-    lambda: tasks.update_check_runner(tasks.all_known_images, notify=True),
+    lambda: tasks.update_check_runner(image_sources.all_known_images, notify=True),
 )
 _run_host_update_check = _submitter(
     JobKind.HOST_UPDATE_CHECK,

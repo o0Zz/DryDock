@@ -31,6 +31,7 @@ from app.services import (
     git_service,
     host_path_service,
     host_updates_service,
+    image_sources,
     job_service,
     notify_service,
     repo_git_service,
@@ -120,63 +121,6 @@ def store_update_check(
     return row
 
 
-# --- Image sources -----------------------------------------------------------
-
-
-def git_images(compose_path: Path | None = None) -> dict[str, git_service.GitSource]:
-    """Images built from a git repo, with that repo, optionally for one Compose file.
-
-    A service without `image:` gets a name Compose picks, so it is read from the
-    service's containers.
-    """
-    projects = repo_service.discover_projects()
-    if compose_path is not None:
-        projects = [project for project in projects if Path(project.compose_path) == compose_path]
-    projects = repo_service.attach_containers(projects)
-    sources: dict[str, git_service.GitSource] = {}
-    for project in projects:
-        for service in project.services:
-            source = git_service.parse_build(service.git_source)
-            if source is None:
-                continue
-            if service.image:
-                sources[service.image] = source
-                continue
-            for container in project.containers:
-                if container.compose_service == service.name:
-                    sources[container.image] = source
-    return sources
-
-
-def _stack_images(compose_path: Path) -> list[str]:
-    """The images one Compose file names in `image:`."""
-    images = {
-        service.image
-        for project in repo_service.discover_projects()
-        if Path(project.compose_path) == compose_path
-        for service in project.services
-        if service.image
-    }
-    return sorted(images)
-
-
-def _project_images(compose_path: Path) -> list[str]:
-    """The images the containers of one Compose file run, built ones included."""
-    projects = [
-        project
-        for project in repo_service.discover_projects()
-        if Path(project.compose_path) == compose_path
-    ]
-    return sorted(
-        {
-            container.image
-            for project in repo_service.attach_containers(projects)
-            for container in project.containers
-            if container.image and container.state == "running"
-        }
-    )
-
-
 def _scan_is_stale(db: Session, image: str) -> bool:
     """True when the image is here and its newest scan is missing or of another image ID."""
     image_id = _current_image_id(image)
@@ -197,16 +141,6 @@ def queue_stale_scans(db: Session, images: Sequence[str]) -> list[str]:
             JobKind.SCAN_IMAGE, scan_label(image), scan_runner(lambda image=image: [image])
         )
     return queued
-
-
-def all_known_images() -> list[str]:
-    """Every image worth tracking: in use by a container, or named in a Compose file."""
-    images = set(repo_service.referenced_images())
-    try:
-        images.update(docker_service.running_images())
-    except docker_service.DockerUnavailable as exc:
-        logger.warning("Could not list running images: %s", exc)
-    return sorted(images)
 
 
 # --- Job bodies --------------------------------------------------------------
@@ -319,7 +253,7 @@ def update_check_runner(resolve: ImageResolver, *, notify: bool = False) -> JobR
     """Build a job body that checks images for updates: digest, newer tags, git commits."""
 
     def run(ctx: JobContext) -> None:
-        sources = git_images()
+        sources = image_sources.git_images()
         checks = _each_image(
             ctx,
             resolve,
@@ -458,7 +392,7 @@ def container_update_runner(
         )
         # Refresh the stored check so the "update available" badge clears.
         ctx.advance(f"Re-checking {image}")
-        source = git_images(compose_path).get(image)
+        source = image_sources.git_images(compose_path).get(image)
         store_update_check(ctx.db, image, git=source, built=source is not None)
         queue_stale_scans(ctx.db, [image])
         ctx.advance(f"{service} updated to the latest {image}")
@@ -581,7 +515,7 @@ def auto_update_runner(*, notify: bool = False) -> JobRunner:
         if not targets:
             ctx.set_output("\n".join(lines))
             return
-        sources = git_images()
+        sources = image_sources.git_images()
         updated: list[str] = []
         failed: list[dict[str, str]] = []
 
@@ -655,17 +589,17 @@ def project_action_runner(
         compose_service.check(action, result["exit_code"], result["stdout"], result["stderr"])
         if action in ("pull", "update"):
             # The git services were rebuilt: their current commit is now built.
-            sources = git_images(compose_path)
+            sources = image_sources.git_images(compose_path)
             for built_image, source in sources.items():
                 store_update_check(ctx.db, built_image, git=source, built=True)
         if action == "update":
             # Refresh the stored checks so the "update available" badges clear.
-            for image in _stack_images(compose_path):
+            for image in image_sources.stack_images(compose_path):
                 if image not in sources:
                     store_update_check(ctx.db, image)
         if action in ("up", "update", "reload"):
             # A new or rebuilt image keeps its tag: scan what the containers run now.
-            queue_stale_scans(ctx.db, _project_images(compose_path))
+            queue_stale_scans(ctx.db, image_sources.project_images(compose_path))
         ctx.advance(f"docker compose {action} done")
 
     return run

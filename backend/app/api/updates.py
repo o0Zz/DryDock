@@ -9,7 +9,7 @@ from app.models.job import Job, JobKind
 from app.models.update import UpdateCheck
 from app.schemas.job import JobRead
 from app.schemas.update import UpdateCheckRequest, UpdateSummary
-from app.services import history_service, job_service, tasks
+from app.services import history_service, image_sources, job_service, tasks
 
 router = APIRouter(prefix="/api/updates", tags=["updates"])
 
@@ -36,7 +36,7 @@ def check_updates(body: UpdateCheckRequest | None = None) -> Job:
         runner = tasks.update_check_runner(lambda: images)
     else:
         label = "Update check: all known images"
-        runner = tasks.update_check_runner(tasks.all_known_images)
+        runner = tasks.update_check_runner(image_sources.all_known_images)
     return job_service.submit(JobKind.UPDATE_CHECK, label, runner)
 
 

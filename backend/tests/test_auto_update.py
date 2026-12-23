@@ -12,7 +12,7 @@ from app.api import updates as updates_api
 from app.models.job import JobKind
 from app.schemas.container import Container
 from app.schemas.project import Project
-from app.services import compose_service, docker_service, repo_service, tasks
+from app.services import compose_service, docker_service, image_sources, repo_service, tasks
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
 LABEL = "drydock.update=auto"
@@ -115,7 +115,7 @@ def host(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     monkeypatch.setattr(repo_service, "discover_projects", lambda: state.projects)
     monkeypatch.setattr(repo_service, "attach_containers", lambda projects: projects)
     monkeypatch.setattr(tasks.host_path_service, "own_container_id", lambda: state.own)
-    monkeypatch.setattr(tasks, "git_images", lambda compose_path=None: {})
+    monkeypatch.setattr(image_sources, "git_images", lambda compose_path=None: {})
     monkeypatch.setattr(tasks, "store_update_check", store_update_check)
     monkeypatch.setattr(
         tasks, "queue_stale_scans", lambda db, images: state.scanned.extend(images)
