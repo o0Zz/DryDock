@@ -8,6 +8,7 @@ import JobList from "../components/JobList";
 import RowTitle, { RowIcon } from "../components/RowTitle";
 import SortHeader from "../components/SortHeader";
 import { formatDate } from "../format";
+import { useAction } from "../hooks/useAction";
 import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
@@ -42,7 +43,6 @@ export default function Networks() {
   });
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
 
   const refresh = useCallback((): void => {
     api
@@ -58,25 +58,12 @@ export default function Networks() {
     refresh();
   }, [refresh]);
 
+  const { busy, run } = useAction(refresh, setError, setNotice);
+
   // useJobs also re-attaches to unrelated jobs (scans); only show this page's kind.
   const { jobs, start, dismiss } = useJobs(refresh, setError);
   const pruneJobs = jobs.filter((job) => job.kind === "network_prune");
   const pruning = pruneJobs.some(isActive);
-
-  async function run(action: () => Promise<unknown>, successNotice?: string): Promise<void> {
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      await action();
-      if (successNotice) setNotice(successNotice);
-      refresh();
-    } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : t("Action failed"));
-    } finally {
-      setBusy(false);
-    }
-  }
 
   async function onDelete(network: DockerNetwork): Promise<void> {
     const confirmed = await confirm({

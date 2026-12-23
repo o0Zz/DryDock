@@ -14,6 +14,7 @@ import { useAuth } from "../auth";
 import ActionMenu from "./ActionMenu";
 import { useConfirm } from "./ConfirmDialog";
 import SortHeader from "./SortHeader";
+import { useAction } from "../hooks/useAction";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { User } from "../types";
@@ -60,14 +61,7 @@ export default function UserAdmin() {
     load();
   }, []);
 
-  async function run(action: () => Promise<unknown>): Promise<void> {
-    try {
-      await action();
-      await load();
-    } catch (actionError) {
-      setError(actionError instanceof Error ? actionError.message : t("Action failed"));
-    }
-  }
+  const { run } = useAction(load, setError);
 
   async function onCreate(event: FormEvent): Promise<void> {
     event.preventDefault();
