@@ -1,5 +1,6 @@
 import { Plus, Save, Trash2, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent } from "react";
+import { useLoad } from "../hooks/useLoad";
 import { useT } from "../i18n";
 import { useConfirm } from "./ConfirmDialog";
 
@@ -41,24 +42,13 @@ export default function LoginTable(props: Props) {
   const t = useT();
   const confirm = useConfirm();
   const { list } = props;
-  const [logins, setLogins] = useState<StoredLogin[]>([]);
   // Edits of stored rows, by id; a row without one shows what is stored.
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [added, setAdded] = useState<Draft>(EMPTY);
   // The row being saved: a login id, or "new".
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const load = useCallback((): void => {
-    list()
-      .then(setLogins)
-      .catch((loadError: Error) => setError(loadError.message));
-  }, [list]);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { data: logins = [], error, setError, reload: load } = useLoad(list, [list]);
 
   function draftOf(login: StoredLogin): Draft {
     return drafts[login.id] ?? { host: login.host, username: login.username, secret: "" };

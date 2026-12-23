@@ -1,5 +1,5 @@
 import { FolderOpen, HardDrive, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
@@ -11,6 +11,7 @@ import RowTitle, { RowIcon } from "../components/RowTitle";
 import SortHeader from "../components/SortHeader";
 import { formatDate } from "../format";
 import { useAction } from "../hooks/useAction";
+import { useLoad } from "../hooks/useLoad";
 import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
@@ -22,7 +23,7 @@ export default function Volumes() {
   const t = useT();
   const { user } = useAuth();
   const navigate = useNavigate();
-  const [volumes, setVolumes] = useState<Volume[] | null>(null);
+  const { data: volumes = null, error, setError, reload: refresh } = useLoad(api.listVolumes, []);
   const sorting = useSort(volumes, {
     storageKey: "drydock.sort.volumes",
     columns: {
@@ -47,22 +48,7 @@ export default function Volumes() {
         : undefined,
     },
   });
-  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const refresh = useCallback((): void => {
-    api
-      .listVolumes()
-      .then((volumeList) => {
-        setVolumes(volumeList);
-        setError(null);
-      })
-      .catch((loadError: Error) => setError(loadError.message));
-  }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
 
   const { busy, run } = useAction(refresh, setError, setNotice);
 

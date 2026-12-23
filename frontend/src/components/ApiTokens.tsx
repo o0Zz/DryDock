@@ -1,8 +1,9 @@
 import { Copy, KeyRound, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { copyText } from "../clipboard";
 import { formatDate } from "../format";
+import { useLoad } from "../hooks/useLoad";
 import { fillElements, useT } from "../i18n";
 import type { ApiToken, ApiTokenCreated } from "../types";
 import ActionMenu from "./ActionMenu";
@@ -12,22 +13,10 @@ import { useConfirm } from "./ConfirmDialog";
 export default function ApiTokens() {
   const t = useT();
   const confirm = useConfirm();
-  const [tokens, setTokens] = useState<ApiToken[]>([]);
+  const { data: tokens = [], error, setError, reload: load } = useLoad(api.listTokens, []);
   const [name, setName] = useState("");
   const [created, setCreated] = useState<ApiTokenCreated | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-
-  const load = useCallback((): void => {
-    api
-      .listTokens()
-      .then(setTokens)
-      .catch((loadError: Error) => setError(loadError.message));
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   async function create(event: FormEvent): Promise<void> {
     event.preventDefault();

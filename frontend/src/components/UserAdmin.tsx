@@ -8,13 +8,14 @@ import {
   User as UserIcon,
   UserPlus,
 } from "lucide-react";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import ActionMenu from "./ActionMenu";
 import { useConfirm } from "./ConfirmDialog";
 import SortHeader from "./SortHeader";
 import { useAction } from "../hooks/useAction";
+import { useLoad } from "../hooks/useLoad";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { User } from "../types";
@@ -24,7 +25,7 @@ export default function UserAdmin() {
   const t = useT();
   const confirm = useConfirm();
   const { user: currentUser } = useAuth();
-  const [users, setUsers] = useState<User[]>([]);
+  const { data: users = [], error, setError, loading, reload: load } = useLoad(api.listUsers, []);
   const sorting = useSort(users, {
     storageKey: "drydock.sort.users",
     columns: {
@@ -37,29 +38,12 @@ export default function UserAdmin() {
     descendingFirst: ["created"],
     filter: { placeholder: t("Filter users…"), text: (user) => [user.username] },
   });
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
 
   // new-user form
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [isAdmin, setIsAdmin] = useState(false);
   const [creating, setCreating] = useState(false);
-
-  async function load(): Promise<void> {
-    try {
-      setUsers(await api.listUsers());
-      setError(null);
-    } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : t("Failed to load users"));
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  useEffect(() => {
-    load();
-  }, []);
 
   const { run } = useAction(load, setError);
 

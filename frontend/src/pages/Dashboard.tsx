@@ -9,12 +9,13 @@ import {
   ShieldQuestion,
   Server,
 } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import Fact from "../components/Fact";
 import { formatBytes, formatDate, formatDuration } from "../format";
 import { useHostUsage } from "../hooks/useHostUsage";
+import { useLoad } from "../hooks/useLoad";
 import { useT, type Translate } from "../i18n";
 import type { DashboardStats, HostInfo, HostUsage } from "../types";
 
@@ -229,16 +230,8 @@ function Attention({ stats }: { stats: DashboardStats }) {
 
 export default function Dashboard() {
   const t = useT();
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data: stats, error } = useLoad(api.dashboard, []);
   const usage = useHostUsage();
-
-  useEffect(() => {
-    api
-      .dashboard()
-      .then(setStats)
-      .catch((loadError: Error) => setError(loadError.message));
-  }, []);
 
   if (error) return <div className="error">{t("Failed to load dashboard: {error}", { error })}</div>;
   if (!stats) return <div>{t("Loading…")}</div>;

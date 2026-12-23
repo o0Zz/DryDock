@@ -13,7 +13,7 @@ import {
   Users as UsersIcon,
   type LucideIcon,
 } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
@@ -27,9 +27,10 @@ import Tabs from "../components/Tabs";
 import UserAdmin from "../components/UserAdmin";
 import { formatDate } from "../format";
 import { JOBS_CHANGED_EVENT } from "../hooks/useJobs";
+import { useLoad } from "../hooks/useLoad";
 import { useUrlTab } from "../hooks/useUrlTab";
 import { fillElements, msg, useT } from "../i18n";
-import type { AppSettings, SettingsPatch } from "../types";
+import type { SettingsPatch } from "../types";
 
 type Tab = "schedules" | "credentials" | "ai" | "users" | "logs" | "system";
 
@@ -180,25 +181,21 @@ export default function Settings() {
     "schedules",
     { alwaysInUrl: true },
   );
-  const [settings, setSettings] = useState<AppSettings | null>(null);
   const [draft, setDraft] = useState<SettingsPatch>({});
-  const [error, setError] = useState<string | null>(null);
+  // A reload drops the draft: the form shows what is stored.
+  const {
+    data: settings,
+    setData: setSettings,
+    error,
+    setError,
+    reload: load,
+  } = useLoad(async () => {
+    const loaded = await api.getSettings();
+    setDraft({});
+    return loaded;
+  }, []);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
-
-  const load = useCallback(async (): Promise<void> => {
-    try {
-      setSettings(await api.getSettings());
-      setDraft({});
-      setError(null);
-    } catch (loadError) {
-      setError((loadError as Error).message);
-    }
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
 
   // Password and tokens moved to the user's own page.
   if (searchParams.get("tab") === "account") return <Navigate to="/account" replace />;

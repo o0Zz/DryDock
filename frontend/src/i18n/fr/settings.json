@@ -25,7 +25,6 @@
   "New password": "Nouveau mot de passe",
   "Confirm new password": "Confirmer le nouveau mot de passe",
   "Change password": "Changer le mot de passe",
-  "Failed to load users": "Impossible de charger les utilisateurs",
   "New password for \"{name}\" (min 6 chars):": "Nouveau mot de passe pour « {name} » (6 caractères min.) :",
   "Password must be at least 6 characters": "Le mot de passe doit contenir au moins 6 caractères",
   "Delete user {name}?": "Supprimer l'utilisateur {name} ?",

@@ -1,5 +1,5 @@
 import { Network, RefreshCw, Trash2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../api";
 import ActionMenu from "../components/ActionMenu";
 import { useConfirm } from "../components/ConfirmDialog";
@@ -9,6 +9,7 @@ import RowTitle, { RowIcon } from "../components/RowTitle";
 import SortHeader from "../components/SortHeader";
 import { formatDate } from "../format";
 import { useAction } from "../hooks/useAction";
+import { useLoad } from "../hooks/useLoad";
 import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
@@ -17,7 +18,7 @@ import type { DockerNetwork } from "../types";
 export default function Networks() {
   const confirm = useConfirm();
   const t = useT();
-  const [networks, setNetworks] = useState<DockerNetwork[] | null>(null);
+  const { data: networks = null, error, setError, reload: refresh } = useLoad(api.listNetworks, []);
   const sorting = useSort(networks, {
     storageKey: "drydock.sort.networks",
     columns: {
@@ -41,22 +42,7 @@ export default function Networks() {
       ],
     },
   });
-  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const refresh = useCallback((): void => {
-    api
-      .listNetworks()
-      .then((networkList) => {
-        setNetworks(networkList);
-        setError(null);
-      })
-      .catch((loadError: Error) => setError(loadError.message));
-  }, []);
-
-  useEffect(() => {
-    refresh();
-  }, [refresh]);
 
   const { busy, run } = useAction(refresh, setError, setNotice);
 

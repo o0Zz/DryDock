@@ -1,5 +1,4 @@
 import { Copy, RefreshCw, ShieldBan } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
@@ -9,6 +8,7 @@ import JobList from "../components/JobList";
 import SortHeader from "../components/SortHeader";
 import { formatDate, secondsSince } from "../format";
 import { isActive, useJobs } from "../hooks/useJobs";
+import { useLoad } from "../hooks/useLoad";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { HostPackage, HostUpdates } from "../types";
@@ -162,19 +162,7 @@ function PackageTable({ packages }: { packages: HostPackage[] }) {
 export default function Host() {
   const t = useT();
   const { user } = useAuth();
-  const [updates, setUpdates] = useState<HostUpdates | null | undefined>(undefined);
-  const [error, setError] = useState<string | null>(null);
-
-  const loadUpdates = useCallback((): void => {
-    api
-      .hostUpdates()
-      .then(setUpdates)
-      .catch((loadError: Error) => setError(loadError.message));
-  }, []);
-
-  useEffect(() => {
-    loadUpdates();
-  }, [loadUpdates]);
+  const { data: updates, error, setError, reload: loadUpdates } = useLoad(api.hostUpdates, []);
 
   const { jobs, start, dismiss } = useJobs(loadUpdates, setError);
   const checkJobs = jobs.filter((job) => job.kind === "host_update_check");
