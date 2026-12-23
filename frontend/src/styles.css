@@ -704,24 +704,6 @@ textarea:focus {
   margin-bottom: 0.75rem;
 }
 
-.field-row {
-  display: flex;
-  align-items: flex-end;
-  gap: 1rem;
-  flex-wrap: wrap;
-  margin-top: 0.5rem;
-}
-
-.field-row label {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-  font-size: 0.875rem;
-  color: var(--muted);
-}
-
-.field-row input[type="number"] { width: 8rem; }
-
 .section p.muted { margin-top: 0; }
 
 /* Settings › Schedules: one job per row, its timing as a short inline phrase. */
@@ -735,9 +717,6 @@ textarea:focus {
 
 /* Action clusters inside table rows sit flush with the row. */
 .button-row.inline { margin-top: 0; }
-/* Stack actions: main, interrupting, rare (pushed to the right). */
-.stack-actions { gap: 0.5rem 1.5rem; }
-.stack-actions > :last-child { margin-left: auto; }
 
 /* Container console: wider than the log panel, terminal fills the body */
 .log-panel.console-panel {
@@ -917,8 +896,7 @@ details summary { cursor: pointer; }
 
 .projects-table .button-row { flex-wrap: nowrap; gap: 0.25rem; }
 .projects-table .meter { margin-top: 0.1rem; }
-.projects-table td:has(> .row-actions),
-.projects-table th.actions-column { text-align: right; }
+.projects-table td:has(> .row-actions) { text-align: right; }
 /* A lucide icon in a list's name cell, in the place of an app icon. */
 .row-icon {
   display: inline-flex;
@@ -937,8 +915,6 @@ details summary { cursor: pointer; }
 .row-sub:empty { display: none; }
 .row-sub a { color: var(--muted); text-decoration: none; }
 .row-sub a:hover { color: var(--accent); text-decoration: underline; }
-a.plain-link { color: inherit; text-decoration: none; }
-a.plain-link:hover { color: var(--accent); }
 /* The name anchors each row: bold text, a link look only on hover. */
 .row-name { font-weight: 600; }
 a.row-name,
@@ -1369,7 +1345,6 @@ button.user-menu-item.sign-out svg { color: #cf222e; }
   .user-menu-name,
   .user-menu-chevron,
   .version,
-  .hide-narrow,
   .jobs-pill-label { display: none; }
 
   /* The sidebar becomes a drawer over the page. */
@@ -1576,30 +1551,8 @@ pre.diff .diff-gap { color: var(--muted); }
   gap: 0 1rem;
 }
 .fail2ban-fields .field { max-width: none; }
-.fail2ban-jail {
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  margin-bottom: 0.5rem;
-  background: var(--panel);
-}
-.fail2ban-jail > summary {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.4rem 0.75rem;
-  padding: 0.6rem 0.75rem;
-  cursor: pointer;
-  font-size: 0.875rem;
-}
-.fail2ban-jail > summary code { overflow-wrap: anywhere; }
-.fail2ban-jail[open] > summary { border-bottom: 1px solid var(--border); }
-.fail2ban-jail > :not(summary) { margin-left: 0.75rem; margin-right: 0.75rem; }
-.fail2ban-jail > :last-child { margin-bottom: 0.75rem; }
-.fail2ban-removed { opacity: 0.55; }
 .fail2ban-block { display: flex; flex-direction: column; gap: 0.25rem; margin-top: 0.75rem; }
 .fail2ban-block > summary { cursor: pointer; }
-.fail2ban-block-path { font-size: 0.8rem; }
-.fail2ban-block-path code { overflow-wrap: anywhere; }
 .fail2ban-block > .secondary { align-self: flex-start; }
 textarea.fail2ban-text {
   width: 100%;
@@ -1612,9 +1565,7 @@ textarea.fail2ban-text {
 }
 textarea.fail2ban-text[readonly] { color: var(--muted); }
 textarea:disabled { opacity: 0.6; }
-.fail2ban-name { width: 9rem; }
 .fail2ban-log { width: 16rem; max-width: 100%; font-family: "Cascadia Code", Consolas, Menlo, monospace; }
-.fail2ban-new { margin-top: 0.75rem; }
 .fail2ban-test { display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.85rem; }
 pre.error { white-space: pre-wrap; }
 

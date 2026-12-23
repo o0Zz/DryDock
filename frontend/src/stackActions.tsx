@@ -155,7 +155,7 @@ export function askRetag(
 }
 
 /** Ask before updating a whole stack (`update`: pull, build, then `up -d`). */
-export function askUpdateStack(confirm: Confirm, project: Project): Promise<boolean> {
+function askUpdateStack(confirm: Confirm, project: Project): Promise<boolean> {
   return confirm({
     title: translate("Update stack {name}?", { name: project.name }),
     icon: ArrowUpCircle,

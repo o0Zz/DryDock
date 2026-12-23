@@ -225,7 +225,7 @@ function spanMinutes(history: StatsSample[]): number {
   return Math.max(1, Math.round(span / 60000));
 }
 
-export function StatsCells({ stats, history }: { stats?: ContainerStats; history: StatsSample[] }) {
+function StatsCells({ stats, history }: { stats?: ContainerStats; history: StatsSample[] }) {
   const t = useT();
   if (!stats) {
     return (

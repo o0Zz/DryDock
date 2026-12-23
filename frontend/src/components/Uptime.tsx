@@ -2,11 +2,6 @@ import { formatDate, formatDuration, secondsSince } from "../format";
 import { useT } from "../i18n";
 import type { Container } from "../types";
 
-/** Seconds a running or paused container has been up, or null when it is not up. */
-export function uptimeSeconds(container: Container): number | null {
-  return isUp(container) ? secondsSince(container.started_at) : null;
-}
-
 // A paused container keeps its processes, so it still counts as up.
 function isUp(container: Container): boolean {
   return container.state === "running" || container.state === "paused";
