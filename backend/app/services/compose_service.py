@@ -28,7 +28,24 @@ from app.services.repo_service import COMPOSE_FILENAMES
 
 logger = logging.getLogger(__name__)
 
-ALLOWED_ACTIONS = {"up", "down", "pull", "update", "reload", "stop"}
+# The Compose steps of each stack action, run one after the other until one fails.
+_ACTION_STEPS: dict[str, list[list[str]]] = {
+    "up": [["up", "-d"]],
+    "down": [["down"]],
+    # A plain pull fails on services with `build:` (it looks for the built image
+    # in a registry). Pull the rest, then rebuild those on fresh base images.
+    # `build` is a no-op for stacks without `build:` services.
+    "pull": [["pull", "--ignore-buildable"], ["build", "--pull"]],
+    # The same pull and build, then `up`: Compose only recreates the services whose
+    # image changed, so the others keep running.
+    "update": [["pull", "--ignore-buildable"], ["build", "--pull"], ["up", "-d"]],
+    # `reload` applies an edited Compose file. `docker compose restart` would not:
+    # it restarts the existing containers with the config they were created with.
+    # `up` after the stop recreates the services whose config changed.
+    "reload": [["stop"], ["up", "-d"]],
+    "stop": [["stop"]],
+}
+ALLOWED_ACTIONS = set(_ACTION_STEPS)
 
 
 class ComposeError(Exception):
@@ -401,25 +418,7 @@ def run_action(
 ) -> dict:
     if action not in ALLOWED_ACTIONS:
         raise ComposeError(f"Unsupported action: {action}")
-
-    # `reload` applies an edited Compose file. `docker compose restart` would not:
-    # it restarts the existing containers with the config they were created with.
-    # `up` after the stop recreates the services whose config changed.
-    if action == "reload":
-        steps = [["stop"], ["up", "-d"]]
-    elif action == "pull":
-        # A plain pull fails on services with `build:` (it looks for the built image
-        # in a registry). Pull the rest, then rebuild those on fresh base images.
-        # `build` is a no-op for stacks without `build:` services.
-        steps = [["pull", "--ignore-buildable"], ["build", "--pull"]]
-    elif action == "update":
-        # The same pull and build, then `up`: Compose only recreates the services whose
-        # image changed, so the others keep running.
-        steps = [["pull", "--ignore-buildable"], ["build", "--pull"], ["up", "-d"]]
-    elif action == "up":
-        steps = [["up", "-d"]]
-    else:
-        steps = [[action]]
+    steps = _ACTION_STEPS[action]
 
     parent = _helper_parent(ctx)
     if ctx is not None and parent is not None:
