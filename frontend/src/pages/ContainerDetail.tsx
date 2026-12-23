@@ -7,10 +7,9 @@ import {
   RefreshCw,
   ScrollText,
   ShieldAlert,
-  ShieldCheck,
   SquareTerminal,
 } from "lucide-react";
-import { Suspense, useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { Suspense, useCallback, useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
@@ -21,12 +20,8 @@ import ImageName from "../components/ImageName";
 import JobList from "../components/JobList";
 import LogPanel from "../components/LogPanel";
 import Meter from "../components/Meter";
-import { isStaleScan } from "../components/ScanBadge";
-import ScanFindings from "../components/ScanFindings";
 import Tabs from "../components/Tabs";
-import UpdateAction from "../components/UpdateAction";
-import AutoUpdateBadge from "../components/AutoUpdateBadge";
-import UpdateBadge, { hasUpdate } from "../components/UpdateBadge";
+import { hasUpdate } from "../components/UpdateBadge";
 import {
   actionWhileBusy,
   CONTAINER_ACTION_ICONS,
@@ -35,21 +30,22 @@ import {
   containerActionsFor,
   containerStateLabel,
 } from "../containerActions";
-import { formatBytes, formatDate, shortCommit } from "../format";
+import { formatBytes } from "../format";
 import { useContainerStats } from "../hooks/useContainerStats";
 import { isActive, useJobs } from "../hooks/useJobs";
 import { useUrlTab } from "../hooks/useUrlTab";
-import { fillElements, msg, useT } from "../i18n";
+import { msg, useT } from "../i18n";
 import { useFilterQuery, usePageFilter } from "../pageFilter";
 import { askRetag, askUpdateService, retagUrl } from "../stackActions";
 import type {
   ContainerAction,
   ContainerDetail as ContainerDetailData,
   Project,
-  ScanDetail,
-  ScanSummary,
   UpdateSummary,
 } from "../types";
+import CvesTab from "./container/CvesTab";
+import OverviewTab from "./container/OverviewTab";
+import UpdatesTab from "./container/UpdatesTab";
 
 const TABS = [
   { key: "overview", label: msg("Overview"), icon: Info },
@@ -383,412 +379,11 @@ export default function ContainerDetail() {
   );
 }
 
-function Facts({ rows }: { rows: [string, ReactNode][] }) {
-  return (
-    <dl className="kv-grid">
-      {rows.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value ?? "—"}</dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-function OverviewTab({ detail, isAdmin }: { detail: ContainerDetailData; isAdmin: boolean }) {
-  const t = useT();
-  const ports = detail.ports.filter((port) => port.public_port);
-  const labels = Object.entries(detail.labels).sort(([leftKey], [rightKey]) =>
-    leftKey.localeCompare(rightKey),
-  );
-
-  return (
-    <>
-      <Facts
-        rows={[
-          [t("Status"), detail.status],
-          [t("Created"), formatDate(detail.created_at)],
-          [t("Started"), formatDate(detail.started_at)],
-          [t("Finished"), formatDate(detail.finished_at)],
-          [t("Exit code"), detail.exit_code],
-          [t("Restart policy"), detail.restart_policy || "no"],
-          [t("Restart count"), detail.restart_count],
-          [t("Command"), detail.command ? <code>{detail.command.join(" ")}</code> : "—"],
-          [t("Entrypoint"), detail.entrypoint ? <code>{detail.entrypoint.join(" ")}</code> : "—"],
-          [t("Working dir"), detail.working_dir],
-          [t("User"), detail.user],
-          [t("Hostname"), detail.hostname],
-          [t("Image ID"), detail.image_id ? <code>{detail.image_id.slice(0, 19)}</code> : "—"],
-          [t("Container ID"), <code>{detail.id.slice(0, 12)}</code>],
-          [
-            t("Ports"),
-            ports.length
-              ? ports
-                  .map(
-                    (port) =>
-                      `${port.host_ip ? `${port.host_ip}:` : ""}${port.public_port}→${port.private_port}/${port.protocol}`,
-                  )
-                  .join(", ")
-              : "—",
-          ],
-        ]}
-      />
-
-      <section className="section">
-        <h2>{t("Networks")}</h2>
-        {detail.networks.length === 0 ? (
-          <div className="empty">{t("No networks.")}</div>
-        ) : (
-          <table className="projects-table">
-            <thead>
-              <tr>
-                <th>{t("Network")}</th>
-                <th>{t("IP address")}</th>
-                <th>{t("Gateway")}</th>
-                <th>MAC</th>
-              </tr>
-            </thead>
-            <tbody>
-              {detail.networks.map((network) => (
-                <tr key={network.name}>
-                  <td className="row-name">{network.name}</td>
-                  <td>{network.ip_address ?? "—"}</td>
-                  <td className="muted">{network.gateway ?? "—"}</td>
-                  <td className="muted">{network.mac_address ?? "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      <section className="section">
-        <h2>{t("Mounts")}</h2>
-        {detail.mounts.length === 0 ? (
-          <div className="empty">{t("No mounts.")}</div>
-        ) : (
-          <table className="projects-table">
-            <thead>
-              <tr>
-                <th>{t("Type")}</th>
-                <th>{t("Source")}</th>
-                <th>{t("Destination")}</th>
-                <th>{t("Access")}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {detail.mounts.map((mount) => (
-                <tr key={mount.destination}>
-                  <td>
-                    <span className="badge">{mount.type}</span>
-                  </td>
-                  <td>
-                    <code>{mount.source ?? "—"}</code>
-                  </td>
-                  <td>
-                    <code>{mount.destination}</code>
-                  </td>
-                  <td className="muted">{mount.rw ? t("read-write") : t("read-only")}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      <section className="section">
-        <h2>
-          {t("Environment")}{" "}
-          {!detail.env_revealed && (
-            <span className="muted">{t("values hidden (admin only)")}</span>
-          )}
-        </h2>
-        {detail.env.length === 0 ? (
-          <div className="empty">{t("No environment variables.")}</div>
-        ) : (
-          <table className="projects-table">
-            <tbody>
-              {detail.env.map((variable) => (
-                <tr key={variable.key}>
-                  <td>
-                    <code>{variable.key}</code>
-                  </td>
-                  <td className="break-all">
-                    <code>{variable.value}</code>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
-
-      <section className="section">
-        <details>
-          <summary>
-            <strong>{t("Labels")}</strong> <span className="muted">({labels.length})</span>
-          </summary>
-          <table className="projects-table">
-            <tbody>
-              {labels.map(([key, value]) => (
-                <tr key={key}>
-                  <td>
-                    <code>{key}</code>
-                  </td>
-                  <td className="break-all">{value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </details>
-      </section>
-
-      {isAdmin && detail.raw && (
-        <section className="section">
-          <details>
-            <summary>
-              <strong>{t("Raw inspect JSON")}</strong>
-            </summary>
-            <pre className="raw-json">{JSON.stringify(detail.raw, null, 2)}</pre>
-          </details>
-        </section>
-      )}
-    </>
-  );
-}
-
 function LogsTab({ id, name }: { id: string; name: string }) {
   const t = useT();
   const filter = useFilterQuery();
   usePageFilter({ placeholder: t("Filter lines…") });
   return (
     <LogPanel inline title={name} url={`/api/logs/container/${id}?tail=200`} filter={filter} />
-  );
-}
-
-function CvesTab({ image, imageId }: { image: string; imageId: string | null }) {
-  const [history, setHistory] = useState<ScanSummary[] | null>(null);
-  const [scan, setScan] = useState<ScanDetail | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const t = useT();
-
-  const openScan = useCallback((summary: ScanSummary): void => {
-    api
-      .getScan(summary.id)
-      .then(setScan)
-      .catch((scanError: Error) => setError(scanError.message));
-  }, []);
-
-  const load = useCallback((): void => {
-    api
-      .scanHistory(image)
-      .then((pastScans) => {
-        setHistory(pastScans);
-        if (pastScans.length) openScan(pastScans[0]);
-      })
-      .catch((historyError: Error) => setError(historyError.message));
-  }, [image, openScan]);
-
-  const { jobs, start, dismiss, busy } = useJobs(load, setError);
-
-  useEffect(load, [load]);
-
-  return (
-    <>
-      <div className="row-between">
-        <div className="muted">
-          {scan && !scan.error ? (
-            <>
-              {fillElements(
-                t("Scanned {date} — {critical} critical, {high} high, {medium} medium, {low} low", {
-                  date: formatDate(scan.scanned_at),
-                  medium: scan.medium,
-                  low: scan.low,
-                }),
-                { critical: <strong>{scan.critical}</strong>, high: <strong>{scan.high}</strong> },
-              )}
-              {scan.fixable > 0 && ` · ${t("{count} fixable", { count: scan.fixable })}`}
-            </>
-          ) : history?.length === 0 ? (
-            t("Image not scanned yet.")
-          ) : null}
-        </div>
-        <button type="button" className="secondary" disabled={busy} onClick={() => start(() => api.scanImage(image))}>
-          <ShieldCheck size={15} /> {history?.length ? t("Rescan") : t("Scan now")}
-        </button>
-      </div>
-      <JobList jobs={jobs} onDismiss={dismiss} />
-      {error && <div className="error">{error}</div>}
-      {scan && history?.[0]?.id === scan.id && isStaleScan(scan, imageId) && (
-        <div className="notice">
-          {t("This scan is of an older image. The container now runs another one: rescan it.")}
-        </div>
-      )}
-
-      {history === null ? (
-        <div className="empty">{t("Loading…")}</div>
-      ) : (
-        scan && <ScanFindings key={scan.id} detail={scan} />
-      )}
-
-      {history && history.length > 1 && (
-        <section className="section">
-          <h2>{t("Scan history")}</h2>
-          <table className="projects-table">
-            <tbody>
-              {history.map((pastScan) => (
-                <tr key={pastScan.id} className={scan?.id === pastScan.id ? "selected" : undefined}>
-                  <td>
-                    <button type="button" className="linklike" onClick={() => openScan(pastScan)}>
-                      {formatDate(pastScan.scanned_at)}
-                    </button>
-                  </td>
-                  <td>
-                    {pastScan.error ? (
-                      <span className="muted">{t("failed")}</span>
-                    ) : (
-                      `${pastScan.critical}C · ${pastScan.high}H · ${pastScan.medium}M · ${pastScan.low}L`
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
-      )}
-    </>
-  );
-}
-
-function UpdatesTab({
-  container,
-  project,
-}: {
-  container: ContainerDetailData;
-  project: Project | null;
-}) {
-  const image = container.image;
-  const [update, setUpdate] = useState<UpdateSummary | null | undefined>(undefined);
-  const [error, setError] = useState<string | null>(null);
-  const navigate = useNavigate();
-  const t = useT();
-
-  const load = useCallback((): void => {
-    api
-      .listUpdates()
-      .then((updateList) =>
-        setUpdate(updateList.find((summary) => summary.image === image) ?? null),
-      )
-      .catch((loadError: Error) => setError(loadError.message));
-  }, [image]);
-
-  // A finished update recreated the container under a new id: follow it there.
-  const onJobSettled = useCallback((): void => {
-    load();
-    api
-      .listContainers()
-      .then((containerList) => {
-        const recreated = containerList.find((candidate) => candidate.name === container.name);
-        if (recreated && recreated.id !== container.id) {
-          navigate(`/containers/${recreated.id}?tab=updates`);
-        }
-      })
-      .catch(() => undefined);
-  }, [load, container.name, container.id, navigate]);
-
-  const { jobs, track, start, dismiss, busy } = useJobs(onJobSettled, setError);
-
-  useEffect(load, [load]);
-
-  const outdated = hasUpdate(update);
-
-  return (
-    <>
-      <div className="row-between">
-        <div className="button-row inline">
-          <UpdateBadge update={update ?? undefined} />
-          <AutoUpdateBadge container={container} />
-          <UpdateAction
-            container={container}
-            update={update ?? undefined}
-            project={project}
-            pending={busy}
-            onJob={track}
-            onError={setError}
-          />
-        </div>
-        <button
-          type="button"
-          className="secondary"
-          disabled={busy}
-          onClick={() => start(() => api.checkUpdates([image]))}
-        >
-          <ArrowUpCircle size={15} /> {t("Check now")}
-        </button>
-      </div>
-      <JobList jobs={jobs} onDismiss={dismiss} />
-      {error && <div className="error">{error}</div>}
-
-      {update === undefined ? (
-        <div className="empty">{t("Loading…")}</div>
-      ) : update === null ? (
-        <div className="empty">{t("No update check recorded for this image yet.")}</div>
-      ) : (
-        <Facts
-          rows={
-            update.git_source
-              ? [
-                  [t("Checked"), formatDate(update.checked_at)],
-                  [t("Git source"), <code key="source">{update.git_source}</code>],
-                  [t("Built commit"), <code key="built">{shortCommit(update.local_digest)}</code>],
-                  [
-                    t("Latest commit"),
-                    <code key="latest">{shortCommit(update.remote_digest)}</code>,
-                  ],
-                  [t("New commit"), update.update_available ? t("yes — update to rebuild") : t("no")],
-                  [t("Error"), update.error],
-                ]
-              : [
-                  [t("Checked"), formatDate(update.checked_at)],
-                  [
-                    t("Local digest"),
-                    update.local_digest ? <code>{update.local_digest}</code> : "—",
-                  ],
-                  [
-                    t("Remote digest"),
-                    update.remote_digest ? <code>{update.remote_digest}</code> : "—",
-                  ],
-                  [
-                    t("Same tag rebuilt"),
-                    update.update_available ? t("yes — pull to update") : t("no"),
-                  ],
-                  [t("Newest tag"), update.newest_tag],
-                  [t("Newest in current major"), update.newest_same_major_tag],
-                  [t("Error"), update.error ?? update.tag_error],
-                ]
-          }
-        />
-      )}
-
-      {outdated && (
-        <div className="output padded">
-          {!project ? (
-            t("Container not managed by a known Compose project; recreate it with the new image.")
-          ) : update?.newest_tag ? (
-            <Link
-              to={`/projects/${project.id}?retag=${encodeURIComponent(container.image)}`}
-            >
-              {t("Change the tag to {tag} in {name}'s Compose file", {
-                tag: update.newest_same_major_tag ?? update.newest_tag,
-                name: project.name,
-              })}
-            </Link>
-          ) : (
-            t("Update, at the top of the page, pulls or rebuilds the image and recreates this container.")
-          )}
-        </div>
-      )}
-    </>
   );
 }
