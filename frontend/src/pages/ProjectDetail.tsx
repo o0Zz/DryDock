@@ -27,8 +27,8 @@ import EnvFile from "../components/EnvFile";
 import ExposurePanel from "../components/ExposurePanel";
 import { JOB_STATUS_TEXT } from "../components/JobList";
 import RetagPanel from "../components/RetagPanel";
+import ContainerRow from "../components/ContainerRow";
 import {
-  ContainerRow,
   StackCvesBadge,
   StackStatus,
   useRowActions,

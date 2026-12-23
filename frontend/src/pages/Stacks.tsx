@@ -6,10 +6,9 @@ import { useAuth } from "../auth";
 import { useConfirm } from "../components/ConfirmDialog";
 import JobList from "../components/JobList";
 import RepoGit from "../components/RepoGit";
+import ContainerRow from "../components/ContainerRow";
 import {
-  ContainerRow,
   stackCveRank,
-  StackRow,
   stackRank,
   stackStat,
   useRowActions,
@@ -19,6 +18,7 @@ import {
 } from "../components/RunTable";
 import { cveRank } from "../components/ScanBadge";
 import SortHeader from "../components/SortHeader";
+import StackRow from "../components/StackRow";
 import { hasUpdate } from "../components/UpdateBadge";
 import { containerStateRank } from "../containerActions";
 import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
