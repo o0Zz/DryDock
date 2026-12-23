@@ -165,22 +165,31 @@ export function stackStat(
   return values.length ? values.reduce((total, entry) => total + pick(entry), 0) : undefined;
 }
 
-function StackCvesBadge({
+/** CVE counts of a stack. `hideEmpty` is the page header's form: nothing when the stack is
+ * clean or unscanned, and no tooltip. */
+export function StackCvesBadge({
   project,
   scans,
+  hideEmpty = false,
 }: {
   project: Project;
   scans: Record<string, ScanSummary>;
+  hideEmpty?: boolean;
 }) {
   const t = useT();
   const sum = stackCves(project, scans);
+  if (hideEmpty && (!sum || sum.total === 0)) return null;
   if (!sum) return <span className="muted">—</span>;
   if (sum.total === 0) return <span className="badge running">{t("clean")}</span>;
   const severity = sum.critical > 0 ? "exited" : sum.high > 0 ? "paused" : "";
   return (
     <span
       className={`badge ${severity}`}
-      title={t("Critical {critical} · High {high} · {total} in all, over the stack's images", sum)}
+      title={
+        hideEmpty
+          ? undefined
+          : t("Critical {critical} · High {high} · {total} in all, over the stack's images", sum)
+      }
     >
       {sum.critical}C · {sum.high}H
     </span>

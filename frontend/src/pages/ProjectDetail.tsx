@@ -28,8 +28,8 @@ import { JOB_STATUS_TEXT } from "../components/JobList";
 import LogPanel from "../components/LogPanel";
 import {
   ContainerRow,
+  StackCvesBadge,
   StackStatus,
-  stackCves,
   useRowActions,
   type RunContext,
 } from "../components/RunTable";
@@ -346,7 +346,6 @@ export default function ProjectDetail() {
   // Restart is used often: a button of its own while something runs.
   const quickRestart = stackQuickRestart(project, primary);
   const outdated = project.containers.some((container) => hasUpdate(updates[container.image]));
-  const cves = stackCves(project, scans);
   const services = [...project.containers].sort((a, b) =>
     (a.compose_service ?? a.name).localeCompare(b.compose_service ?? b.name),
   );
@@ -365,11 +364,7 @@ export default function ProjectDetail() {
             <div className="page-title-line">
               <h1>{project.name}</h1>
               <StackStatus project={project} />
-              {cves && cves.total > 0 && (
-                <span className={`badge ${cves.critical ? "exited" : cves.high ? "paused" : ""}`}>
-                  {cves.critical}C · {cves.high}H
-                </span>
-              )}
+              <StackCvesBadge project={project} scans={scans} hideEmpty />
               {outdated && (
                 <span className="badge paused">
                   <ArrowUpCircle size={12} /> {t("update")}
