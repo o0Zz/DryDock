@@ -31,6 +31,7 @@ from app.services import (
 from app.services import fail2ban_jails as fail2ban_jails_service
 
 router = APIRouter(prefix="/api/host", tags=["host"])
+_admin = [Depends(require_admin)]
 
 
 @router.get("/updates", response_model=HostUpdates | None)
@@ -47,7 +48,7 @@ def check_host_updates() -> Job:
 
 
 # The matched log lines show IPs, user names and request paths, like the app log.
-@router.get("/fail2ban", response_model=Fail2banReport, dependencies=[Depends(require_admin)])
+@router.get("/fail2ban", response_model=Fail2banReport, dependencies=_admin)
 def fail2ban() -> Fail2banReport:
     return fail2ban_service.report()
 
@@ -55,7 +56,7 @@ def fail2ban() -> Fail2banReport:
 # fail2ban's jails, read from the host's files and edited in place. Writing them changes
 # the host, so it is admin only. Reading and planning block a few seconds instead of being
 # jobs: the user waits for the answer, and they only read the host.
-@router.get("/fail2ban/jails", response_model=Fail2banJails, dependencies=[Depends(require_admin)])
+@router.get("/fail2ban/jails", response_model=Fail2banJails, dependencies=_admin)
 def fail2ban_jails() -> Fail2banJails:
     snapshot = fail2ban_config_service.snapshot()
     return Fail2banJails(
@@ -64,17 +65,13 @@ def fail2ban_jails() -> Fail2banJails:
     )
 
 
-@router.post(
-    "/fail2ban/new", response_model=Fail2banJailConfig, dependencies=[Depends(require_admin)]
-)
+@router.post("/fail2ban/new", response_model=Fail2banJailConfig, dependencies=_admin)
 def new_fail2ban_jail(body: Fail2banNewJail) -> Fail2banJailConfig:
     """A new jail's two files from a template, to edit before applying. Nothing is written."""
     return fail2ban_jails_service.new_jail(body)
 
 
-@router.post(
-    "/fail2ban/duplicate", response_model=Fail2banJailConfig, dependencies=[Depends(require_admin)]
-)
+@router.post("/fail2ban/duplicate", response_model=Fail2banJailConfig, dependencies=_admin)
 def duplicate_fail2ban_jail(body: Fail2banDuplicate) -> Fail2banJailConfig:
     """A copy of a jail and its filter under a new name, to edit before applying. Nothing
     is written."""
@@ -82,16 +79,14 @@ def duplicate_fail2ban_jail(body: Fail2banDuplicate) -> Fail2banJailConfig:
     return fail2ban_jails_service.duplicate(snapshot, body.source, body.name)
 
 
-@router.post(
-    "/fail2ban/defaults", response_model=Fail2banEdit, dependencies=[Depends(require_admin)]
-)
+@router.post("/fail2ban/defaults", response_model=Fail2banEdit, dependencies=_admin)
 def default_fail2ban_jails(body: Fail2banJailTarget) -> Fail2banEdit:
     """The edit that replaces every `drydock-*` jail with the default set. Nothing is
     written: the UI plans it, then applies it like any other edit."""
     return fail2ban_jails_service.default_edit(fail2ban_config_service.snapshot(), body)
 
 
-@router.post("/fail2ban/plan", response_model=Fail2banPlan, dependencies=[Depends(require_admin)])
+@router.post("/fail2ban/plan", response_model=Fail2banPlan, dependencies=_admin)
 def plan_fail2ban(body: Fail2banEdit) -> Fail2banPlan:
     """The files an edit would change, before and after, without writing them."""
     snapshot = fail2ban_config_service.snapshot()
@@ -108,7 +103,7 @@ def plan_fail2ban(body: Fail2banEdit) -> Fail2banPlan:
     "/fail2ban/apply",
     response_model=JobRead,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(require_admin)],
+    dependencies=_admin,
 )
 def apply_fail2ban(body: Fail2banEdit) -> Job:
     return job_service.submit(
@@ -116,16 +111,14 @@ def apply_fail2ban(body: Fail2banEdit) -> Job:
     )
 
 
-@router.post(
-    "/fail2ban/test", response_model=Fail2banTestResult, dependencies=[Depends(require_admin)]
-)
+@router.post("/fail2ban/test", response_model=Fail2banTestResult, dependencies=_admin)
 def test_fail2ban_jail(body: Fail2banTestRequest) -> Fail2banTestResult:
     return fail2ban_config_service.test(body)
 
 
 # Known bad IPs dropped by the host's nftables. It changes the host's firewall, so the
 # whole feature is admin only.
-@router.get("/blocklist", response_model=IpBlocklistRead, dependencies=[Depends(require_admin)])
+@router.get("/blocklist", response_model=IpBlocklistRead, dependencies=_admin)
 def blocklist(db: Session = Depends(get_db)) -> IpBlocklistRead:
     return IpBlocklistRead(
         config=blocklist_service.get_config(db),
@@ -134,7 +127,7 @@ def blocklist(db: Session = Depends(get_db)) -> IpBlocklistRead:
     )
 
 
-@router.put("/blocklist", response_model=IpBlocklistRead, dependencies=[Depends(require_admin)])
+@router.put("/blocklist", response_model=IpBlocklistRead, dependencies=_admin)
 def save_blocklist(body: IpBlocklistConfig, db: Session = Depends(get_db)) -> IpBlocklistRead:
     """Store the config and its schedule. Nothing changes on the host until it is applied."""
     blocklist_service.save_config(db, body)
@@ -148,7 +141,7 @@ def save_blocklist(body: IpBlocklistConfig, db: Session = Depends(get_db)) -> Ip
     "/blocklist/apply",
     response_model=JobRead,
     status_code=status.HTTP_202_ACCEPTED,
-    dependencies=[Depends(require_admin)],
+    dependencies=_admin,
 )
 def apply_blocklist() -> Job:
     return job_service.submit(
@@ -156,9 +149,7 @@ def apply_blocklist() -> Job:
     )
 
 
-@router.get(
-    "/blocklist/check", response_model=IpBlocklistCheck, dependencies=[Depends(require_admin)]
-)
+@router.get("/blocklist/check", response_model=IpBlocklistCheck, dependencies=_admin)
 def check_blocklist(ip: str) -> IpBlocklistCheck:
     """Whether the last loaded list blocks `ip`."""
     try:
