@@ -87,12 +87,19 @@ class ImageInUse(Exception):
     """Raised when trying to remove an image that a container still uses."""
 
 
-@lru_cache(maxsize=1)
-def _client() -> docker.DockerClient:
+@contextlib.contextmanager
+def _docker_errors() -> Iterator[None]:
+    """Turn any docker-py error into DockerUnavailable, which every route maps."""
     try:
-        return docker.from_env()
+        yield
     except DockerException as exc:
         raise DockerUnavailable(str(exc)) from exc
+
+
+@lru_cache(maxsize=1)
+def _client() -> docker.DockerClient:
+    with _docker_errors():
+        return docker.from_env()
 
 
 def _get_container(container_id: str) -> DockerContainer:
@@ -211,20 +218,16 @@ def _to_schema(container: DockerContainer) -> Container:
 
 def list_containers(*, all_states: bool = True, label: str | None = None) -> list[Container]:
     """Containers, optionally only those with `label` (`key` or `key=value`)."""
-    try:
+    with _docker_errors():
         containers = _client().containers.list(
             all=all_states, filters={"label": label} if label else None
         )
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     return [_to_schema(container) for container in containers]
 
 
 def host_info() -> HostInfo:
-    try:
+    with _docker_errors():
         info = _client().info()
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     return HostInfo(
         os=info.get("OperatingSystem"),
         kernel=info.get("KernelVersion"),
@@ -413,10 +416,8 @@ def _one_stats(container: DockerContainer) -> ContainerStats | None:
 
 def running_stats() -> list[ContainerStats]:
     """CPU / memory / IO snapshot of every running container."""
-    try:
+    with _docker_errors():
         containers = _client().containers.list()
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     if not containers:
         return []
     with ThreadPoolExecutor(max_workers=min(STATS_WORKERS, len(containers))) as pool:
@@ -572,11 +573,9 @@ def _volume_to_schema(volume: DockerVolume, usage: dict[str, list[VolumeUser]]) 
 
 
 def list_volumes() -> list[Volume]:
-    try:
+    with _docker_errors():
         volumes = _client().volumes.list()
         usage = _volume_usage()
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     return sorted(
         (_volume_to_schema(volume, usage) for volume in volumes),
         key=lambda volume: volume.name.lower(),
@@ -585,18 +584,14 @@ def list_volumes() -> list[Volume]:
 
 def get_volume(name: str) -> Volume:
     volume = _get_volume(name)
-    try:
+    with _docker_errors():
         usage = _volume_usage()
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     return _volume_to_schema(volume, usage)
 
 
 def create_volume(name: str, driver: str = "local", labels: dict[str, str] | None = None) -> Volume:
-    try:
+    with _docker_errors():
         volume = _client().volumes.create(name=name, driver=driver, labels=labels or {})
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     return _volume_to_schema(volume, _volume_usage())
 
 
@@ -612,10 +607,8 @@ def remove_volume(name: str, *, force: bool = False) -> None:
 
 
 def prune_volumes() -> PruneResult:
-    try:
+    with _docker_errors():
         result = _client().volumes.prune()
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     return PruneResult(
         deleted=result.get("VolumesDeleted") or [],
         space_reclaimed=result.get("SpaceReclaimed") or 0,
@@ -673,12 +666,10 @@ def _network_to_schema(network: DockerNetwork, usage: dict[str, list[NetworkUser
 
 
 def list_networks() -> list[Network]:
-    try:
+    with _docker_errors():
         # greedy: one inspect per network, for IPAM and creation time.
         networks = _client().networks.list(greedy=True)
         usage = _network_usage()
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     return sorted(
         (_network_to_schema(network, usage) for network in networks),
         key=lambda network: network.name.lower(),
@@ -686,11 +677,9 @@ def list_networks() -> list[Network]:
 
 
 def network_exists(name: str) -> bool:
-    try:
+    with _docker_errors():
         # `names` matches substrings too, so compare exactly.
         return any(network.name == name for network in _client().networks.list(names=[name]))
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
 
 
 def remove_network(network_id: str) -> None:
@@ -793,13 +782,11 @@ def _remove_quietly(container: DockerContainer) -> None:
 
 def ensure_image(reference: str) -> None:
     """Pull `reference` unless it is already present."""
-    try:
+    with _docker_errors():
         try:
             _client().images.get(reference)
         except NotFound:
             _client().images.pull(reference)
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
 
 
 def _entry_type(mode: int) -> str:
@@ -862,10 +849,8 @@ def open_volume_file(name: str, path: str, *, image: str) -> VolumeFile:
     volumes for the copy. It is removed once the stream ends.
     """
     _get_volume(name)
-    try:
+    with _docker_errors():
         container = _client().containers.create(**_helper_options(name, image))
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     try:
         raw, file_stat = container.get_archive(VOLUME_ROOT + path, chunk_size=_CHUNK_SIZE)
         if file_stat.get("mode", 0) & _GO_MODE_TYPE:
@@ -945,7 +930,7 @@ def start_compose_helper(
     image = container_image(parent_id)
     if image is None:
         raise DockerNotFound(f"no local image to copy container {parent_id} with")
-    try:
+    with _docker_errors():
         # create + start, not run: run pulls an image it cannot find, and an
         # image ID is not something a registry has.
         helper = _client().containers.create(
@@ -962,8 +947,6 @@ def start_compose_helper(
             log_config=LogConfig(type=LogConfig.types.JSON),
         )
         helper.start()
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     return helper.id or ""
 
 
@@ -1005,12 +988,10 @@ def follow_helper(
 
 def compose_helpers() -> dict[str, str]:
     """Compose helpers in any state, as job ID -> container ID."""
-    try:
+    with _docker_errors():
         helpers = _client().containers.list(
             all=True, filters={"label": f"drydock.helper={COMPOSE_HELPER}"}
         )
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     return {
         helper.labels["drydock.job"]: helper.id or ""
         for helper in helpers
@@ -1113,10 +1094,8 @@ def registry_login(registry: str, username: str, password: str) -> None:
     Uses a throwaway client: docker-py keeps a successful login in memory, and
     the shared client must only use what is stored on disk.
     """
-    try:
+    with _docker_errors():
         client = docker.from_env()
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     try:
         client.login(username=username, password=password, registry=registry, reauth=True)
     except APIError as exc:
@@ -1212,11 +1191,9 @@ def _image_to_schema(image: DockerImage, usage: dict[str, list[ContainerRef]]) -
 
 
 def list_images() -> list[Image]:
-    try:
+    with _docker_errors():
         images = _client().images.list()
         usage = _image_usage()
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     return sorted(
         (_image_to_schema(image, usage) for image in images),
         key=lambda image: (image.tags[0] if image.tags else "~").lower(),
@@ -1255,11 +1232,9 @@ def remove_image(image: str, *, force: bool = False) -> None:
 
 def prune_images() -> PruneResult:
     """Prune every image without a container (`docker image prune -a`), dangling ones included."""
-    try:
+    with _docker_errors():
         # dangling=false is Docker's "all": tagged images go too, not only <none> ones.
         result = _client().images.prune(filters={"dangling": False})
-    except DockerException as exc:
-        raise DockerUnavailable(str(exc)) from exc
     entries = result.get("ImagesDeleted") or []
     return PruneResult(
         deleted=[entry["Deleted"] for entry in entries if entry.get("Deleted")],
