@@ -14,6 +14,7 @@ from apscheduler.triggers.interval import IntervalTrigger
 from app.core.database import SessionLocal
 from app.models.job import JobKind
 from app.services import blocklist_service, docker_service, job_service, settings_service, tasks
+from app.services.job_service import JobRunner
 
 logger = logging.getLogger(__name__)
 
@@ -26,56 +27,47 @@ IMAGE_PRUNE_JOB_ID = "scheduled-image-prune"
 _scheduler: BackgroundScheduler | None = None
 
 
-def _run_scheduled_scan() -> None:
-    job_service.submit(
-        JobKind.SCAN_RUNNING,
-        "Scheduled scan of running images",
-        tasks.scan_runner(docker_service.running_images, notify=True),
-        trigger="schedule",
-    )
+def _submitter(kind: JobKind, label: str, build: Callable[[], JobRunner]) -> Callable[[], None]:
+    """A schedule's body: it queues a job whose runner is built when the schedule fires."""
+
+    def submit() -> None:
+        job_service.submit(kind, label, build(), trigger="schedule")
+
+    return submit
+
+
+_run_scheduled_scan = _submitter(
+    JobKind.SCAN_RUNNING,
+    "Scheduled scan of running images",
+    lambda: tasks.scan_runner(docker_service.running_images, notify=True),
+)
+_run_image_update_check = _submitter(
+    JobKind.UPDATE_CHECK,
+    "Scheduled update check",
+    lambda: tasks.update_check_runner(tasks.all_known_images, notify=True),
+)
+_run_host_update_check = _submitter(
+    JobKind.HOST_UPDATE_CHECK,
+    "Scheduled host update check",
+    lambda: tasks.host_update_check_runner(notify=True),
+)
+_run_scheduled_auto_update = _submitter(
+    JobKind.AUTO_UPDATE,
+    tasks.AUTO_UPDATE_LABEL,
+    lambda: tasks.auto_update_runner(notify=True),
+)
+_run_scheduled_image_prune = _submitter(
+    JobKind.IMAGE_PRUNE, "Scheduled prune of unused images", lambda: tasks.image_prune_runner()
+)
+run_blocklist = _submitter(
+    JobKind.BLOCKLIST_APPLY, "IP blocklist refresh", lambda: tasks.blocklist_apply_runner()
+)
 
 
 def _run_scheduled_update_check() -> None:
-    job_service.submit(
-        JobKind.UPDATE_CHECK,
-        "Scheduled update check",
-        tasks.update_check_runner(tasks.all_known_images, notify=True),
-        trigger="schedule",
-    )
+    _run_image_update_check()
     # Host packages follow the image update schedule, so one switch covers both.
-    job_service.submit(
-        JobKind.HOST_UPDATE_CHECK,
-        "Scheduled host update check",
-        tasks.host_update_check_runner(notify=True),
-        trigger="schedule",
-    )
-
-
-def _run_scheduled_auto_update() -> None:
-    job_service.submit(
-        JobKind.AUTO_UPDATE,
-        tasks.AUTO_UPDATE_LABEL,
-        tasks.auto_update_runner(notify=True),
-        trigger="schedule",
-    )
-
-
-def _run_scheduled_image_prune() -> None:
-    job_service.submit(
-        JobKind.IMAGE_PRUNE,
-        "Scheduled prune of unused images",
-        tasks.image_prune_runner(),
-        trigger="schedule",
-    )
-
-
-def run_blocklist() -> None:
-    job_service.submit(
-        JobKind.BLOCKLIST_APPLY,
-        "IP blocklist refresh",
-        tasks.blocklist_apply_runner(),
-        trigger="schedule",
-    )
+    _run_host_update_check()
 
 
 def start() -> None:
