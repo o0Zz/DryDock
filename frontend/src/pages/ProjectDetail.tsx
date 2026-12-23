@@ -23,9 +23,10 @@ import ActionMenu from "../components/ActionMenu";
 import AppIcon, { projectIcon } from "../components/AppIcon";
 import ComposeAssistant from "../components/ComposeAssistant";
 import { askName, useConfirm } from "../components/ConfirmDialog";
+import EnvFile from "../components/EnvFile";
 import ExposurePanel from "../components/ExposurePanel";
 import { JOB_STATUS_TEXT } from "../components/JobList";
-import LogPanel from "../components/LogPanel";
+import RetagPanel from "../components/RetagPanel";
 import {
   ContainerRow,
   StackCvesBadge,
@@ -34,14 +35,14 @@ import {
   useRunChecks,
   type RunContext,
 } from "../components/RunTable";
+import StackLogs from "../components/StackLogs";
 import Tabs from "../components/Tabs";
 import { hasUpdate } from "../components/UpdateBadge";
 import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
 import { isActive, useJobs, waitForJob } from "../hooks/useJobs";
 import { useUrlTab } from "../hooks/useUrlTab";
-import { fillElements, msg, useT } from "../i18n";
-import { imageRepo, retagImage } from "../imageRef";
-import { useFilterQuery, usePageFilter } from "../pageFilter";
+import { useT } from "../i18n";
+import { retagImage } from "../imageRef";
 import {
   askDelete,
   confirmStackAction,
@@ -54,7 +55,7 @@ import {
   stackMenuItems,
   stackQuickRestart,
 } from "../stackActions";
-import type { Project, ProjectAction, UpdateSummary } from "../types";
+import type { Project, ProjectAction } from "../types";
 
 // CodeMirror is by far the heaviest dependency in the bundle, so it loads on demand.
 const YamlEditor = lazy(() => import("../components/YamlEditor"));
@@ -608,177 +609,6 @@ export default function ProjectDetail() {
       </div>
 
       {tab === "logs" && <StackLogs project={project} />}
-    </div>
-  );
-}
-
-/** The stack's containers' logs, filtered by the topbar filter. */
-function StackLogs({ project }: { project: Project }) {
-  const t = useT();
-  const filter = useFilterQuery();
-  usePageFilter({ placeholder: t("Filter lines…") });
-  return (
-    <LogPanel
-      inline
-      title={t("{name} (stack)", { name: project.name })}
-      url={`/api/logs/project/${project.id}?tail=200`}
-      filter={filter}
-    />
-  );
-}
-
-/** Editor for the `.env` next to the Compose file. Same validate, back up, write flow. */
-function EnvFile({ projectId }: { projectId: string }) {
-  const t = useT();
-  const [content, setContent] = useState<string | null>(null);
-  const [original, setOriginal] = useState("");
-  const [exists, setExists] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [savedAt, setSavedAt] = useState<string | null>(null);
-
-  useEffect(() => {
-    api
-      .getEnv(projectId)
-      .then((envFile) => {
-        setContent(envFile.content);
-        setOriginal(envFile.content);
-        setExists(envFile.exists);
-      })
-      .catch((loadError: Error) => setError(loadError.message));
-  }, [projectId]);
-
-  const save = async (): Promise<void> => {
-    if (content === null) return;
-    setSaving(true);
-    setError(null);
-    try {
-      const saved = await api.putEnv(projectId, content);
-      setOriginal(content);
-      setExists(true);
-      setSavedAt(
-        saved.backup_path ? t("Saved. Backup: {path}", { path: saved.backup_path }) : t("Saved."),
-      );
-    } catch (saveError) {
-      setError((saveError as Error).message);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  if (content === null) {
-    return error ? (
-      <div className="error">{error}</div>
-    ) : (
-      <div className="empty">{t("Loading…")}</div>
-    );
-  }
-  const dirty = content !== original;
-
-  return (
-    <>
-      <div className="muted" style={{ marginBottom: "0.5rem" }}>
-        {exists
-          ? t("Stacks in the same folder share this file. Changes apply on the next up.")
-          : t("No .env in this folder yet. Saving creates it.")}
-      </div>
-      <Suspense fallback={<div className="empty">{t("Loading editor…")}</div>}>
-        <YamlEditor
-          value={content}
-          onChange={setContent}
-          onSave={() => {
-            if (dirty && !saving) void save();
-          }}
-          height="320px"
-          plain
-        />
-      </Suspense>
-      <div className="button-row">
-        <button type="button" onClick={save} disabled={!dirty || saving}>
-          <Save size={15} /> {saving ? t("Saving…") : t("Save")}
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          onClick={() => setContent(original)}
-          disabled={!dirty || saving}
-        >
-          <Undo2 size={15} /> {t("Revert")}
-        </button>
-        {savedAt && !dirty && <span className="muted">{savedAt}</span>}
-      </div>
-      {error && <div className="error">{error}</div>}
-    </>
-  );
-}
-
-function RetagPanel({
-  image,
-  update,
-  applied,
-  note,
-  busy,
-  onApply,
-  onDeploy,
-  onDismiss,
-}: {
-  image: string;
-  update: UpdateSummary | null;
-  applied: string | null;
-  note: string | null;
-  busy: boolean;
-  onApply: (tag: string) => void;
-  onDeploy: () => void;
-  onDismiss: () => void;
-}) {
-  const t = useT();
-  // Same-major first: it is the safer upgrade; a new major may need config changes.
-  const choices: [string, string][] = [];
-  if (update?.newest_same_major_tag)
-    choices.push([update.newest_same_major_tag, msg("same major")]);
-  if (update?.newest_tag && update.newest_tag !== update.newest_same_major_tag) {
-    choices.push([update.newest_tag, msg("newest")]);
-  }
-
-  return (
-    <div className="output padded">
-      {applied ? (
-        <div className="button-row">
-          <span>
-            {t("Image changed to")}{" "}
-            <code>
-              {imageRepo(image)}:{applied}
-            </code>{" "}
-            {t("(not saved yet). Review it below, then:")}
-          </span>
-          <button type="button" disabled={busy} onClick={onDeploy}>
-            <Play size={15} /> {t("Save & deploy")}
-          </button>
-          <button type="button" className="secondary" disabled={busy} onClick={onDismiss}>
-            {t("Close")}
-          </button>
-        </div>
-      ) : (
-        <div className="button-row">
-          <span>
-            <ArrowUpCircle size={14} />{" "}
-            {fillElements(t("Update {image}:"), { image: <code>{image}</code> })}
-          </span>
-          {choices.length === 0 ? (
-            <span className="muted">{t("no newer tag recorded. Run an update check first.")}</span>
-          ) : (
-            choices.map(([tag, label]) => (
-              <button key={tag} type="button" className="small" onClick={() => onApply(tag)}>
-                {t("Use {tag}", { tag })} <span className="muted">({t(label)})</span>
-              </button>
-            ))
-          )}
-          <button type="button" className="secondary small" onClick={onDismiss}>
-            {t("Cancel")}
-          </button>
-        </div>
-      )}
-      {note && <div className="error">{note}</div>}
     </div>
   );
 }
