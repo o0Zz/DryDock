@@ -423,22 +423,39 @@ def host_update_check_runner(*, notify: bool = False) -> JobRunner:
     return run
 
 
+def _pull_build_recreate(
+    ctx: JobContext,
+    compose_path: Path,
+    service: str,
+    *,
+    project_name: str | None,
+    progress: Callable[[str], None] | None = None,
+) -> None:
+    """Bring one service's image up to date and recreate its container.
+
+    Pull covers registry images, build covers `build:` services (a git one
+    fetches its ref again); each is a no-op for the other kind. `progress` hears
+    the start of the build and the recreate.
+    """
+    compose_service.pull_service(compose_path, service, project_name=project_name)
+    if progress:
+        progress(f"Building {service}")
+    compose_service.build_service(compose_path, service, project_name=project_name)
+    if progress:
+        progress(f"Recreating {service}")
+    compose_service.recreate_service(compose_path, service, project_name=project_name, ctx=ctx)
+
+
 def container_update_runner(
     compose_path: Path, service: str, image: str, *, project_name: str | None = None
 ) -> JobRunner:
-    """Build a job body that brings one service's image up to date and recreates its container.
-
-    Pull covers registry images, build covers `build:` services (a git one
-    fetches its ref again); each is a no-op for the other kind.
-    """
+    """Build a job body that brings one service's image up to date and recreates its container."""
 
     def run(ctx: JobContext) -> None:
         ctx.set_total(4, f"Pulling {image}")
-        compose_service.pull_service(compose_path, service, project_name=project_name)
-        ctx.advance(f"Building {service}")
-        compose_service.build_service(compose_path, service, project_name=project_name)
-        ctx.advance(f"Recreating {service}")
-        compose_service.recreate_service(compose_path, service, project_name=project_name, ctx=ctx)
+        _pull_build_recreate(
+            ctx, compose_path, service, project_name=project_name, progress=ctx.advance
+        )
         # Refresh the stored check so the "update available" badge clears.
         ctx.advance(f"Re-checking {image}")
         source = git_images(compose_path).get(image)
@@ -546,15 +563,7 @@ def _wait_until_up(project_name: str | None, service: str) -> str | None:
 def _apply_update(
     ctx: JobContext, target: _AutoTarget, source: git_service.GitSource | None
 ) -> None:
-    compose_service.pull_service(
-        target.compose_path, target.service, project_name=target.project_name
-    )
-    compose_service.build_service(
-        target.compose_path, target.service, project_name=target.project_name
-    )
-    compose_service.recreate_service(
-        target.compose_path, target.service, project_name=target.project_name, ctx=ctx
-    )
+    _pull_build_recreate(ctx, target.compose_path, target.service, project_name=target.project_name)
     store_update_check(ctx.db, target.image, git=source, built=source is not None)
 
 
