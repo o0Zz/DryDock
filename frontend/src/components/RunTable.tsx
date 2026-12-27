@@ -21,6 +21,7 @@ import type {
   ScanSummary,
   StatsSample,
   UpdateSummary,
+  WebPort,
 } from "../types";
 import { useConfirm } from "./ConfirmDialog";
 import LogPanel from "./LogPanel";
@@ -32,6 +33,8 @@ export interface RunContext {
   updates: Record<string, UpdateSummary>;
   stats: Record<string, ContainerStats>;
   history: Record<string, StatsSample[]>;
+  /** Published ports that answer HTTP(S), per container id. */
+  web: Record<string, WebPort[]>;
   /** Owning stack per container id. */
   projectOf: Record<string, Project>;
   jobs: Job[];
@@ -70,13 +73,15 @@ export function QuickButton({
 }
 
 /**
- * The CVE and update context of the run tables, keyed by image, and the auto-update
- * settings. Best effort: the lists work without it. Call `reload` to (re)load the checks.
+ * The CVE and update context of the run tables, keyed by image, the web ports per
+ * container, and the auto-update settings. Best effort: the lists work without it. Call
+ * `reload` to (re)load the checks.
  */
 export function useRunChecks() {
   const [scans, setScans] = useState<Record<string, ScanSummary>>({});
   const [updates, setUpdates] = useState<Record<string, UpdateSummary>>({});
   const [autoUpdate, setAutoUpdate] = useState<RunContext["autoUpdate"]>(null);
+  const [web, setWeb] = useState<Record<string, WebPort[]>>({});
 
   const reload = useCallback((): void => {
     api
@@ -89,6 +94,10 @@ export function useRunChecks() {
         setUpdates(Object.fromEntries(updateList.map((update) => [update.image, update]))),
       )
       .catch(() => undefined);
+    api
+      .webPorts()
+      .then(setWeb)
+      .catch(() => undefined);
   }, []);
 
   useEffect(() => {
@@ -100,7 +109,7 @@ export function useRunChecks() {
       .catch(() => undefined);
   }, []);
 
-  return { scans, updates, autoUpdate, reload };
+  return { scans, updates, web, autoUpdate, reload };
 }
 
 // --- Stack summaries ----------------------------------------------------------

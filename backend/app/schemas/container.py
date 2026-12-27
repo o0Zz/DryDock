@@ -43,6 +43,15 @@ class Container(BaseModel):
     expose_host: str | None = None
 
 
+class WebPort(BaseModel):
+    """A published port that answers HTTP or HTTPS, to link to."""
+
+    port: int
+    scheme: str  # "http" or "https"
+    # The address Docker binds the port to; None or 0.0.0.0/:: means every address.
+    host_ip: str | None = None
+
+
 class ContainerRename(BaseModel):
     # Docker's own rule for container names.
     name: str = Field(min_length=2, max_length=255, pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]+$")

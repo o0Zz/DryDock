@@ -56,6 +56,7 @@ import type {
   UserPatch,
   Volume,
   VolumeListing,
+  WebPort,
 } from "./types";
 
 export class ApiError extends Error {
@@ -126,8 +127,7 @@ export const api = {
       method: "PATCH",
       body: JSON.stringify(patch),
     }),
-  deleteUser: (id: number) =>
-    request<void>(`/api/users/${id}`, { method: "DELETE" }),
+  deleteUser: (id: number) => request<void>(`/api/users/${id}`, { method: "DELETE" }),
 
   // dashboard
   dashboard: () => request<DashboardStats>("/api/dashboard"),
@@ -213,6 +213,11 @@ export const api = {
     request<Job>(`/api/projects/${id}/${action}`, { method: "POST" }),
   listContainers: () => request<Container[]>("/api/containers"),
   containerStats: () => request<ContainerStats[]>("/api/containers/stats"),
+  /** Published ports that answer HTTP(S), per running container; probed, then cached. */
+  webPorts: (id?: string) =>
+    request<Record<string, WebPort[]>>(
+      `/api/containers/web${id ? `?id=${encodeURIComponent(id)}` : ""}`,
+    ),
   containerStatsHistory: () =>
     request<Record<string, StatsSample[]>>("/api/containers/stats/history"),
   inspectContainer: (id: string) =>
@@ -228,8 +233,7 @@ export const api = {
     }),
   deleteContainer: (id: string) => request<void>(`/api/containers/${id}`, { method: "DELETE" }),
   // Pull the image and recreate the Compose service — queued as a job
-  updateContainer: (id: string) =>
-    request<Job>(`/api/containers/${id}/update`, { method: "POST" }),
+  updateContainer: (id: string) => request<Job>(`/api/containers/${id}/update`, { method: "POST" }),
 
   // CVE scans — the POSTs queue a background job and return it immediately
   listScans: () => request<ScanSummary[]>("/api/scans"),

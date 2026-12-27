@@ -135,6 +135,14 @@ export interface ContainerPort {
   host_ip: string | null;
 }
 
+/** A published port that answers HTTP or HTTPS. */
+export interface WebPort {
+  port: number;
+  scheme: "http" | "https";
+  /** Docker's bind address; null, 0.0.0.0 or :: means every address. */
+  host_ip: string | null;
+}
+
 export interface Container {
   id: string;
   name: string;

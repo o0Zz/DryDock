@@ -915,6 +915,9 @@ details summary { cursor: pointer; }
 .row-sub:empty { display: none; }
 .row-sub a { color: var(--muted); text-decoration: none; }
 .row-sub a:hover { color: var(--accent); text-decoration: underline; }
+/* A published port that answers HTTP(S): a link to the app, so it shows as one. */
+.row-sub a.port-link,
+a.port-link { color: var(--accent); }
 /* The name anchors each row: bold text, a link look only on hover. */
 .row-name { font-weight: 600; }
 a.row-name,
@@ -931,7 +934,8 @@ button.sort-header {
   gap: 0.2rem;
 }
 button.sort-header:hover { color: var(--text); }
-button.small.icon-only { padding: 0.25rem 0.35rem; line-height: 0; }
+button.small.icon-only,
+a.button.small.icon-only { padding: 0.25rem 0.35rem; line-height: 0; }
 
 /* --- Stacks list and ⋯ menus ------------------------------------------------ */
 

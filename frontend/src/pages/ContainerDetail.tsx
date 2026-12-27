@@ -14,6 +14,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import ActionMenu from "../components/ActionMenu";
+import { OpenWebButton } from "../components/WebLinks";
 import { useConfirm } from "../components/ConfirmDialog";
 import HealthBadge from "../components/HealthBadge";
 import ImageName from "../components/ImageName";
@@ -42,6 +43,7 @@ import type {
   ContainerDetail as ContainerDetailData,
   Project,
   UpdateSummary,
+  WebPort,
 } from "../types";
 import CvesTab from "./container/CvesTab";
 import OverviewTab from "./container/OverviewTab";
@@ -133,6 +135,19 @@ export default function ContainerDetail() {
       )
       .catch(() => undefined);
   }, [image]);
+  // Its published ports that answer HTTP(S): the header's Open and the ports line link them.
+  const [web, setWeb] = useState<WebPort[]>([]);
+  const running = detail?.state === "running";
+  useEffect(() => {
+    if (!running) {
+      setWeb([]);
+      return;
+    }
+    api
+      .webPorts(id)
+      .then((found) => setWeb(Object.values(found)[0] ?? []))
+      .catch(() => undefined);
+  }, [id, running]);
   const name = detail?.name;
   const followRecreated = useCallback((): void => {
     api
@@ -185,7 +200,8 @@ export default function ContainerDetail() {
         .sort((a, b) => (a === "restart" ? -1 : b === "restart" ? 1 : 0))
     : [];
 
-  if (loadError && !detail) return <div className="error">{t("Failed to load: {error}", { error: loadError })}</div>;
+  if (loadError && !detail)
+    return <div className="error">{t("Failed to load: {error}", { error: loadError })}</div>;
   if (!detail) return <div>{t("Loading…")}</div>;
 
   return (
@@ -207,11 +223,13 @@ export default function ContainerDetail() {
       <div className="row-between">
         <h1>
           {newName === null ? (
-            <>
-              {detail.name}
-            </>
+            <>{detail.name}</>
           ) : (
-            <form className="button-row inline" style={{ display: "inline-flex" }} onSubmit={rename}>
+            <form
+              className="button-row inline"
+              style={{ display: "inline-flex" }}
+              onSubmit={rename}
+            >
               <input
                 value={newName}
                 autoFocus
@@ -237,6 +255,7 @@ export default function ContainerDetail() {
           <HealthBadge health={detail.health} />
         </h1>
         <div className="row-actions">
+          <OpenWebButton web={web} />
           {detail.compose_service && (
             <button
               type="button"
@@ -302,8 +321,7 @@ export default function ContainerDetail() {
         {project && (
           <>
             {" · "}
-            {t("stack")}{" "}
-            <Link to={`/projects/${project.id}`}>{project.name}</Link>
+            {t("stack")} <Link to={`/projects/${project.id}`}>{project.name}</Link>
             {detail.compose_service && ` / ${detail.compose_service}`}
           </>
         )}
@@ -324,7 +342,7 @@ export default function ContainerDetail() {
         onChange={setTab}
       />
 
-      {tab === "overview" && <OverviewTab detail={detail} isAdmin={!!user?.is_admin} />}
+      {tab === "overview" && <OverviewTab detail={detail} isAdmin={!!user?.is_admin} web={web} />}
       {tab === "logs" && <LogsTab id={detail.id} name={detail.name} />}
       {tab === "cves" && <CvesTab image={detail.image} imageId={detail.image_id} />}
       {tab === "updates" && <UpdatesTab container={detail} project={project} />}

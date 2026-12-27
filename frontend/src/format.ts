@@ -1,5 +1,4 @@
 import { translate } from "./i18n";
-import type { ContainerPort } from "./types";
 
 export function formatBytes(bytes: number): string {
   // French writes octets: o, Ko, Mo.
@@ -18,15 +17,6 @@ export function formatBytes(bytes: number): string {
 /** Local date and time of an API timestamp, or `fallback` when there is none. */
 export function formatDate(value: string | null | undefined, fallback = "—"): string {
   return value ? new Date(value).toLocaleString() : fallback;
-}
-
-/** Published ports as `8080→80/tcp, …`, or "—" when nothing is published. */
-export function formatPorts(ports: ContainerPort[]): string {
-  // Docker lists one binding per host IP (0.0.0.0 and ::), so the same mapping comes twice.
-  const mappings = ports
-    .filter((port) => port.public_port)
-    .map((port) => `${port.public_port}→${port.private_port}/${port.protocol}`);
-  return [...new Set(mappings)].join(", ") || "—";
 }
 
 /** Seconds from an API timestamp to now, or null when there is none. */

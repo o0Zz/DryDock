@@ -504,6 +504,24 @@ def container_image(container_id: str) -> str | None:
     return None
 
 
+def host_address(container_id: str) -> str | None:
+    """An address of the host as seen from a container, or None if unknown.
+
+    On the host network that is the loopback; on a bridge network, its gateway,
+    where the ports Docker publishes answer too.
+    """
+    try:
+        attrs = _get_container(container_id).attrs or {}
+    except DockerNotFound:
+        return None
+    if (attrs.get("HostConfig") or {}).get("NetworkMode") == "host":
+        return "127.0.0.1"
+    for network in ((attrs.get("NetworkSettings") or {}).get("Networks") or {}).values():
+        if network.get("Gateway"):
+            return network["Gateway"]
+    return None
+
+
 def mount_source(container_id: str, destination: str) -> str | None:
     """Host path (or volume path) of `destination` in a container.
 

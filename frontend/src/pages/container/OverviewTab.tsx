@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { formatDate } from "../../format";
 import { useT } from "../../i18n";
-import type { ContainerDetail as ContainerDetailData } from "../../types";
+import type { ContainerDetail as ContainerDetailData, WebPort } from "../../types";
+import { PortList } from "../../components/WebLinks";
 
 /** Label and value pairs; a missing value shows as a dash. */
 export function Facts({ rows }: { rows: [string, ReactNode][] }) {
@@ -21,12 +22,14 @@ export function Facts({ rows }: { rows: [string, ReactNode][] }) {
 export default function OverviewTab({
   detail,
   isAdmin,
+  web,
 }: {
   detail: ContainerDetailData;
   isAdmin: boolean;
+  /** Its published ports that answer HTTP(S), linked in the ports line. */
+  web?: WebPort[];
 }) {
   const t = useT();
-  const ports = detail.ports.filter((port) => port.public_port);
   const labels = Object.entries(detail.labels).sort(([leftKey], [rightKey]) =>
     leftKey.localeCompare(rightKey),
   );
@@ -49,17 +52,7 @@ export default function OverviewTab({
           [t("Hostname"), detail.hostname],
           [t("Image ID"), detail.image_id ? <code>{detail.image_id.slice(0, 19)}</code> : "—"],
           [t("Container ID"), <code>{detail.id.slice(0, 12)}</code>],
-          [
-            t("Ports"),
-            ports.length
-              ? ports
-                  .map(
-                    (port) =>
-                      `${port.host_ip ? `${port.host_ip}:` : ""}${port.public_port}→${port.private_port}/${port.protocol}`,
-                  )
-                  .join(", ")
-              : "—",
-          ],
+          [t("Ports"), <PortList ports={detail.ports} web={web} withHost />],
         ]}
       />
 

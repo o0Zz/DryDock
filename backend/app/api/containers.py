@@ -11,6 +11,7 @@ from app.schemas.container import (
     ContainerRename,
     ContainerStats,
     StatsSample,
+    WebPort,
 )
 from app.schemas.job import JobRead
 from app.services import (
@@ -19,6 +20,7 @@ from app.services import (
     repo_service,
     stats_history_service,
     tasks,
+    web_port_service,
 )
 
 router = APIRouter(prefix="/api/containers", tags=["containers"])
@@ -41,6 +43,13 @@ def container_stats() -> list[ContainerStats]:
 def container_stats_history() -> dict[str, list[StatsSample]]:
     """Recent samples per container ID, filled by calls to /stats."""
     return stats_history_service.snapshot()
+
+
+@router.get("/web", response_model=dict[str, list[WebPort]])
+def container_web_ports(id: str | None = None) -> dict[str, list[WebPort]]:
+    """Published ports that answer HTTP(S), per running container (`id` for one)."""
+    containers = [docker_service.get_container(id)] if id else docker_service.list_containers()
+    return web_port_service.web_ports(containers)
 
 
 @router.get("/{container_id}", response_model=Container)

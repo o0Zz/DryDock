@@ -23,6 +23,7 @@ import {
   type RunContext,
 } from "./RunTable";
 import { hasUpdate } from "./UpdateBadge";
+import { OpenWebButton } from "./WebLinks";
 
 /** One stack: totals over its containers, its main action, the rest in ⋯. */
 export default function StackRow({
@@ -52,6 +53,10 @@ export default function StackRow({
   const services = project.services.length;
   const hasContainers = project.containers.length > 0;
   const quickRestart = stackQuickRestart(project, primary);
+  // The web port of its first container that has one: most stacks hold one web app.
+  const web = project.containers
+    .map((container) => context.web[container.id])
+    .find((ports) => ports?.length);
 
   const menu: MenuItem[] = [
     ...stackMenuItems({
@@ -112,6 +117,7 @@ export default function StackRow({
       <td>{memory === undefined ? <span className="muted">—</span> : formatBytes(memory)}</td>
       <td>
         <div className="row-actions">
+          <OpenWebButton web={web} small />
           {hasContainers && (
             <QuickButton
               icon={ScrollText}

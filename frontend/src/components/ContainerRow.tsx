@@ -16,7 +16,7 @@ import {
   CONTAINER_ACTION_LABELS,
   containerActionsFor,
 } from "../containerActions";
-import { formatBytes, formatDate, formatPorts } from "../format";
+import { formatBytes, formatDate } from "../format";
 import { useT } from "../i18n";
 import { askRetag, retagUrl } from "../stackActions";
 import type { Container, ContainerAction, ContainerStats, StatsSample } from "../types";
@@ -26,6 +26,7 @@ import { useConfirm } from "./ConfirmDialog";
 import ContainerStatus from "./ContainerStatus";
 import ImageName from "./ImageName";
 import { QuickButton, type RowActions, type RunContext } from "./RunTable";
+import { OpenWebButton, PortList } from "./WebLinks";
 import ScanBadge from "./ScanBadge";
 import Sparkline from "./Sparkline";
 import UpdateAction from "./UpdateAction";
@@ -122,9 +123,8 @@ export default function ContainerRow({
     ? actions.busy.slice(container.id.length + 1)
     : null;
   const rowBusy = busyWith === "delete" ? null : (busyWith as ContainerAction | null);
-  const ports = container.ports.some((port) => port.public_port)
-    ? formatPorts(container.ports)
-    : "";
+  const published = container.ports.some((port) => port.public_port);
+  const web = context.web[container.id];
 
   // Compose services update; a container outside Compose starts or restarts.
   const stateActions = containerActionsFor(container.state).map((listed) =>
@@ -210,7 +210,12 @@ export default function ContainerRow({
   const imageLine = (
     <>
       <ImageName image={container.image} version={container.image_version} />
-      {ports && ` · ${ports}`}
+      {published && (
+        <>
+          {" · "}
+          <PortList ports={container.ports} web={web} />
+        </>
+      )}
     </>
   );
 
@@ -291,6 +296,7 @@ export default function ContainerRow({
       />
       <td>
         <div className="row-actions">
+          <OpenWebButton web={web} small />
           <QuickButton
             icon={ScrollText}
             label={t("Logs")}

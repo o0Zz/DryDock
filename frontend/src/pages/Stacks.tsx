@@ -62,7 +62,7 @@ export default function Stacks() {
   const [projects, setProjects] = useState<Project[] | null>(null);
   const [containers, setContainers] = useState<Container[] | null>(null);
   // Context for the CVE and update columns: best effort, the lists work without it.
-  const { scans, updates, autoUpdate, reload: loadChecks } = useRunChecks();
+  const { scans, updates, web, autoUpdate, reload: loadChecks } = useRunChecks();
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const stats = useContainerStats();
@@ -106,6 +106,7 @@ export default function Stacks() {
     updates,
     stats,
     history,
+    web,
     projectOf,
     jobs,
     isAdmin: !!user?.is_admin,

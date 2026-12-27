@@ -77,7 +77,7 @@ export default function ProjectDetail() {
   // Label of the delete, rename or duplicate job while it runs.
   const [stackBusy, setStackBusy] = useState<string | null>(null);
   const [stackNotice, setStackNotice] = useState<ReactNode>(null);
-  const { scans, updates, autoUpdate, reload: loadChecks } = useRunChecks();
+  const { scans, updates, web, autoUpdate, reload: loadChecks } = useRunChecks();
   const stats = useContainerStats();
   const history = useStatsHistory(stats);
   const navigate = useNavigate();
@@ -165,6 +165,7 @@ export default function ProjectDetail() {
     updates,
     stats,
     history,
+    web,
     projectOf,
     jobs,
     isAdmin: !!user?.is_admin,
