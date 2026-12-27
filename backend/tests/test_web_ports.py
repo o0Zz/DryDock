@@ -128,12 +128,73 @@ def test_web_ports_probes_running_tcp_once_and_caches(monkeypatch: pytest.Monkey
         _container("b", "exited", [ContainerPort(private_port=80, public_port=8081)]),
     ]
 
-    found = web_port_service.web_ports(containers)
+    found = web_port_service.web_ports(containers, via="192.168.10.100")
 
-    assert [(web.port, web.scheme) for web in found["a"]] == [(8080, "http"), (8443, "https")]
+    assert [(web.port, web.scheme, web.host) for web in found["a"]] == [
+        (8080, "http", "192.168.10.100"),
+        (8443, "https", "192.168.10.100"),
+    ]
     assert "b" not in found
     assert sorted(calls) == [("172.18.0.1", 5432), ("172.18.0.1", 8080), ("172.18.0.1", 8443)]
 
     calls.clear()
-    assert web_port_service.web_ports(containers) == found
+    assert web_port_service.web_ports(containers, via="192.168.10.100") == found
     assert calls == []
+
+
+@pytest.mark.parametrize(
+    ("host_ip", "via", "configured", "expected"),
+    [
+        # A port bound to one address is opened there.
+        ("192.168.1.5", "drydock.example.com", "", "192.168.1.5"),
+        # The setting wins over everything else.
+        ("0.0.0.0", "192.168.10.100", "nas.lan", "nas.lan"),
+        # DryDock opened by IP or by a single-label name: the same address.
+        ("0.0.0.0", "192.168.10.100", "", "192.168.10.100"),
+        (None, "nas", "", "nas"),
+        ("::", "[fd00::5]", "", "[fd00::5]"),
+        # Opened through a domain name: the host's LAN address, not the public route.
+        ("0.0.0.0", "drydock.example.com", "", "192.168.10.100"),
+        ("127.0.0.1", "drydock.example.com", "", "192.168.10.100"),
+    ],
+)
+def test_link_host(
+    monkeypatch: pytest.MonkeyPatch,
+    host_ip: str | None,
+    via: str,
+    configured: str,
+    expected: str,
+) -> None:
+    monkeypatch.setattr(web_port_service, "lan_address", lambda: "192.168.10.100")
+    assert web_port_service.link_host(host_ip, via, configured) == expected
+
+
+def test_link_host_without_lan_address_keeps_the_domain(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(web_port_service, "lan_address", lambda: None)
+    assert web_port_service.link_host("0.0.0.0", "drydock.example.com", "") == "drydock.example.com"
+
+
+def test_first_ipv4_skips_loopback_and_ipv6() -> None:
+    assert web_port_service._first_ipv4("127.0.0.1 fd00::1 192.168.10.100 172.17.0.1") == (
+        "192.168.10.100"
+    )
+    assert web_port_service._first_ipv4("") is None
+
+
+def test_lan_address_reads_the_host_route(monkeypatch: pytest.MonkeyPatch) -> None:
+    scripts: list[str] = []
+
+    def fake_run(script: str, **options: object) -> str:
+        scripts.append(script)
+        assert options["host_network"] is True
+        return "192.168.10.100\n192.168.10.100 172.17.0.1\n"
+
+    monkeypatch.setattr(web_port_service, "_lan", None)
+    monkeypatch.setattr(web_port_service.host_path_service, "own_container_id", lambda: "abc")
+    monkeypatch.setattr(web_port_service.host_path_service, "helper_image", lambda: "drydock")
+    monkeypatch.setattr(web_port_service.docker_service, "host_address", lambda _: "172.18.0.1")
+    monkeypatch.setattr(web_port_service.helper_containers, "run_on_host", fake_run)
+
+    assert web_port_service.lan_address() == "192.168.10.100"
+    assert web_port_service.lan_address() == "192.168.10.100"
+    assert len(scripts) == 1  # cached

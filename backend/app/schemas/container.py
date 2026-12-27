@@ -50,6 +50,8 @@ class WebPort(BaseModel):
     scheme: str  # "http" or "https"
     # The address Docker binds the port to; None or 0.0.0.0/:: means every address.
     host_ip: str | None = None
+    # Where the browser opens it (`web_port_service.link_host`).
+    host: str = ""
 
 
 class ContainerRename(BaseModel):

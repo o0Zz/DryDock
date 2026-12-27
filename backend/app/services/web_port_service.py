@@ -8,6 +8,11 @@ answer is read (`HTTP/`); nothing follows redirects or loads a page.
 Inside a container, the host is reached through the gateway of DryDock's network,
 where Docker's published ports answer too. Results are cached per container start
 and port, so a list that reloads does not probe again.
+
+The link needs an address the browser reaches directly. DryDock opened by IP or by a
+LAN name: that same address. DryDock opened through a domain name (its proxy route):
+that name leads to the public IP, so the link takes the host's LAN address instead,
+read once from the host's default route. The `web_link_host` setting overrides both.
 """
 
 from __future__ import annotations
@@ -21,7 +26,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from app.schemas.container import Container, WebPort
-from app.services import docker_service, host_path_service
+from app.services import docker_service, helper_containers, host_path_service
 
 logger = logging.getLogger(__name__)
 
@@ -32,6 +37,16 @@ _WORKERS = 8
 _cache: dict[tuple[str, str, int], tuple[float, str | None]] = {}
 _lock = threading.Lock()
 _host: str | None = None
+# The host's LAN address, and when it was read (None: not yet).
+_lan: tuple[float, str | None] | None = None
+LAN_CACHE_SECONDS = 3600
+
+# The source address of the host's default route: its LAN address. `ip route get`
+# sends nothing. `hostname -I` is the fallback where `ip` is missing.
+_LAN_SCRIPT = (
+    "ip -4 route get 1.1.1.1 2>/dev/null | sed -n 's/.* src \\([0-9.]*\\).*/\\1/p'; "
+    "hostname -I 2>/dev/null"
+)
 
 
 def _host_address() -> str:
@@ -48,6 +63,62 @@ def _host_address() -> str:
         # Not in a container (dev), or a custom hostname: the host is this machine.
         _host = address or "127.0.0.1"
     return _host
+
+
+def _first_ipv4(output: str) -> str | None:
+    for word in output.split():
+        try:
+            address = ipaddress.ip_address(word)
+        except ValueError:
+            continue
+        if address.version == 4 and not address.is_loopback:
+            return word
+    return None
+
+
+def lan_address() -> str | None:
+    """The host's LAN address, read from a host-network helper; None outside Docker."""
+    global _lan
+    now = time.monotonic()
+    if _lan is not None and now - _lan[0] < LAN_CACHE_SECONDS:
+        return _lan[1]
+    address = None
+    container_id = host_path_service.own_container_id()
+    try:
+        # Outside a container (dev) the browser runs on this machine: no helper needed.
+        if container_id and docker_service.host_address(container_id):
+            output = helper_containers.run_on_host(
+                _LAN_SCRIPT, image=host_path_service.helper_image(), host_network=True
+            )
+            address = _first_ipv4(output)
+    except (docker_service.DockerUnavailable, docker_service.HostCommandFailed) as exc:
+        logger.warning("Could not read the host's LAN address: %s", exc)
+    _lan = (now, address)
+    return address
+
+
+def _is_direct(name: str) -> bool:
+    """An IP or a single-label name: the browser reaches the host by it, not via a proxy."""
+    try:
+        ipaddress.ip_address(name.strip("[]"))
+        return True
+    except ValueError:
+        return "." not in name
+
+
+def link_host(host_ip: str | None, via: str, configured: str) -> str:
+    """Where the browser opens a port bound to `host_ip`, DryDock being opened at `via`."""
+    if host_ip and host_ip not in ("0.0.0.0", "::"):
+        try:
+            if not ipaddress.ip_address(host_ip).is_loopback:
+                return host_ip
+        except ValueError:
+            pass
+    if configured:
+        return configured
+    if _is_direct(via):
+        return via
+    return lan_address() or via
 
 
 def _answers_http(sock: socket.socket, host: str) -> bool:
@@ -95,8 +166,14 @@ def _target(host_ip: str | None, host: str) -> str | None:
     return host_ip
 
 
-def web_ports(containers: list[Container]) -> dict[str, list[WebPort]]:
-    """The HTTP(S) ports of each running container, keyed by container ID."""
+def web_ports(
+    containers: list[Container], *, via: str = "localhost", configured: str = ""
+) -> dict[str, list[WebPort]]:
+    """The HTTP(S) ports of each running container, keyed by container ID.
+
+    `via` is the host name the browser opened DryDock with, `configured` the
+    `web_link_host` setting: together they give each link's host (`link_host`).
+    """
     host = _host_address()
     now = time.monotonic()
     found: dict[str, list[WebPort]] = {}
@@ -120,7 +197,12 @@ def web_ports(containers: list[Container]) -> dict[str, list[WebPort]]:
             if cached and now - cached[0] < CACHE_SECONDS:
                 if cached[1]:
                     found.setdefault(container.id, []).append(
-                        WebPort(port=port.public_port, scheme=cached[1], host_ip=port.host_ip)
+                        WebPort(
+                            port=port.public_port,
+                            scheme=cached[1],
+                            host_ip=port.host_ip,
+                            host=link_host(port.host_ip, via, configured),
+                        )
                     )
                 continue
             pending.append((key, container.id, target, port.public_port, port.host_ip))
@@ -139,7 +221,12 @@ def web_ports(containers: list[Container]) -> dict[str, list[WebPort]]:
         ):
             if scheme:
                 found.setdefault(container_id, []).append(
-                    WebPort(port=public_port, scheme=scheme, host_ip=host_ip)
+                    WebPort(
+                        port=public_port,
+                        scheme=scheme,
+                        host_ip=host_ip,
+                        host=link_host(host_ip, via, configured),
+                    )
                 )
 
     for ports in found.values():

@@ -40,9 +40,13 @@ DEFAULTS: dict[str, Any] = {
     # Docker network Traefik shares with the stacks it exposes.
     "proxy_domain": "",
     "proxy_network": "proxy",
+    # Host name or IP the links to published web ports use. Empty: the host's LAN
+    # address, found by web_port_service, when DryDock is opened through a domain name.
+    "web_link_host": "",
     # Known bad IPs dropped by the host's nftables (blocklist_service); None until saved.
     "ip_blocklist": None,
 }
+
 
 def get_all(db: Session) -> dict[str, Any]:
     """Every setting, with stored values layered over the defaults."""

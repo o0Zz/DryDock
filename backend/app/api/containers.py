@@ -1,7 +1,9 @@
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy.orm import Session
 
+from app.core.database import get_db
 from app.core.security import get_current_user
 from app.models.job import Job, JobKind
 from app.models.user import User
@@ -18,6 +20,7 @@ from app.services import (
     docker_service,
     job_service,
     repo_service,
+    settings_service,
     stats_history_service,
     tasks,
     web_port_service,
@@ -46,10 +49,16 @@ def container_stats_history() -> dict[str, list[StatsSample]]:
 
 
 @router.get("/web", response_model=dict[str, list[WebPort]])
-def container_web_ports(id: str | None = None) -> dict[str, list[WebPort]]:
-    """Published ports that answer HTTP(S), per running container (`id` for one)."""
+def container_web_ports(
+    id: str | None = None, via: str = "localhost", db: Session = Depends(get_db)
+) -> dict[str, list[WebPort]]:
+    """Published ports that answer HTTP(S), per running container (`id` for one).
+
+    `via` is the host name the browser opened DryDock with, to pick each link's host.
+    """
     containers = [docker_service.get_container(id)] if id else docker_service.list_containers()
-    return web_port_service.web_ports(containers)
+    configured = settings_service.get_all(db)["web_link_host"]
+    return web_port_service.web_ports(containers, via=via, configured=configured)
 
 
 @router.get("/{container_id}", response_model=Container)

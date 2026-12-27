@@ -141,5 +141,8 @@
   "every {day} at {hour}": "chaque {day} à {hour}",
   "Times are the server's clock.": "Les heures suivent l'horloge du serveur.",
   "Critical CVEs found": "CVE critiques trouvées",
-  "Updates available or applied": "Mises à jour disponibles ou appliquées"
+  "Updates available or applied": "Mises à jour disponibles ou appliquées",
+  "Address for port links": "Adresse des liens vers les ports",
+  "automatic": "automatique",
+  "A published port that answers HTTP gets a link. Empty: the address you open DryDock with, or the host's LAN address when that is a domain name (its proxy route leads to the public IP). Set a host name or IP to always use it.": "Un port publié qui répond en HTTP reçoit un lien. Vide : l'adresse avec laquelle vous ouvrez DryDock, ou l'adresse LAN de l'hôte quand c'est un nom de domaine (sa route par le proxy mène à l'IP publique). Indiquez un nom d'hôte ou une IP pour toujours l'utiliser."
 }

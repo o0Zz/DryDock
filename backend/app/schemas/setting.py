@@ -19,6 +19,7 @@ class SettingsRead(BaseModel):
     notify_on_update: bool
     proxy_domain: str
     proxy_network: str
+    web_link_host: str
     # Computed, read-only context for the settings screen.
     next_scan_run: datetime | None = None
     next_update_run: datetime | None = None
@@ -50,3 +51,5 @@ class SettingsUpdate(BaseModel):
     proxy_network: str | None = Field(
         default=None, min_length=1, max_length=64, pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]*$"
     )
+    # A host name, an IPv4 or an IPv6 address; empty means automatic.
+    web_link_host: str | None = Field(default=None, max_length=253, pattern=r"^$|^[A-Za-z0-9.:-]+$")

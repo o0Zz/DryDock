@@ -3,14 +3,10 @@ import { Fragment } from "react";
 import { useT } from "../i18n";
 import type { ContainerPort, WebPort } from "../types";
 
-/**
- * Where the browser opens a web port: the address Docker binds it to, or, for every
- * address, the host name DryDock itself was opened with (the Docker host).
- */
+/** Where the browser opens a web port; the backend picks the host (`link_host`). */
 export function webUrl(web: WebPort): string {
-  const everywhere = !web.host_ip || web.host_ip === "0.0.0.0" || web.host_ip === "::";
-  const host = everywhere ? window.location.hostname : web.host_ip!;
-  const bracketed = host.includes(":") ? `[${host}]` : host;
+  const host = web.host || window.location.hostname;
+  const bracketed = host.includes(":") && !host.startsWith("[") ? `[${host}]` : host;
   const standard =
     (web.scheme === "http" && web.port === 80) || (web.scheme === "https" && web.port === 443);
   return `${web.scheme}://${bracketed}${standard ? "" : `:${web.port}`}/`;

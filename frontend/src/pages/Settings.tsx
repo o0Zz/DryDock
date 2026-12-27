@@ -472,6 +472,25 @@ export default function Settings() {
             </label>
           </section>
 
+          <section className="section">
+            <div className="button-row">
+              <label htmlFor="web-link-host">{t("Address for port links")}</label>
+              <input
+                id="web-link-host"
+                className="grow"
+                placeholder={t("automatic")}
+                disabled={!editable}
+                value={formValues.web_link_host}
+                onChange={(event) => edit({ web_link_host: event.target.value })}
+              />
+            </div>
+            <p className="muted">
+              {t(
+                "A published port that answers HTTP gets a link. Empty: the address you open DryDock with, or the host's LAN address when that is a domain name (its proxy route leads to the public IP). Set a host name or IP to always use it.",
+              )}
+            </p>
+          </section>
+
           {user?.is_admin && (
             <div className="button-row settings-save">
               <button type="submit" disabled={!dirty || saving}>

@@ -141,6 +141,8 @@ export interface WebPort {
   scheme: "http" | "https";
   /** Docker's bind address; null, 0.0.0.0 or :: means every address. */
   host_ip: string | null;
+  /** Where the browser opens it: an address it reaches directly, not via the proxy. */
+  host: string;
 }
 
 export interface Container {
@@ -317,6 +319,8 @@ export interface AppSettings {
   proxy_domain: string;
   /** Docker network the proxy shares with the stacks it exposes. */
   proxy_network: string;
+  /** Host the links to web ports use; empty: automatic. */
+  web_link_host: string;
   next_scan_run: string | null;
   next_update_run: string | null;
   next_auto_update_run: string | null;
@@ -343,6 +347,7 @@ export type SettingsPatch = Partial<
     | "notify_on_update"
     | "proxy_domain"
     | "proxy_network"
+    | "web_link_host"
   >
 >;
 

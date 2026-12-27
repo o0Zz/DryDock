@@ -214,10 +214,12 @@ export const api = {
   listContainers: () => request<Container[]>("/api/containers"),
   containerStats: () => request<ContainerStats[]>("/api/containers/stats"),
   /** Published ports that answer HTTP(S), per running container; probed, then cached. */
-  webPorts: (id?: string) =>
-    request<Record<string, WebPort[]>>(
-      `/api/containers/web${id ? `?id=${encodeURIComponent(id)}` : ""}`,
-    ),
+  webPorts: (id?: string) => {
+    // The host name DryDock was opened with decides each link's host (see the backend).
+    const query = new URLSearchParams({ via: window.location.hostname });
+    if (id) query.set("id", id);
+    return request<Record<string, WebPort[]>>(`/api/containers/web?${query}`);
+  },
   containerStatsHistory: () =>
     request<Record<string, StatsSample[]>>("/api/containers/stats/history"),
   inspectContainer: (id: string) =>
