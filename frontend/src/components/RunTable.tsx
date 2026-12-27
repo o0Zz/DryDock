@@ -23,7 +23,8 @@ import type {
   UpdateSummary,
   WebPort,
 } from "../types";
-import { useConfirm } from "./ConfirmDialog";
+import { useNavigate } from "react-router-dom";
+import { useChoose, useConfirm } from "./ConfirmDialog";
 import LogPanel from "./LogPanel";
 import { hasUpdate } from "./UpdateBadge";
 
@@ -238,7 +239,9 @@ export function StackUpdateBadge({
 export function useRowActions(context: RunContext) {
   const t = useT();
   const confirm = useConfirm();
-  const { start, setError, refresh, jobs } = context;
+  const choose = useChoose();
+  const navigate = useNavigate();
+  const { start, setError, refresh, jobs, updates } = context;
   // `<container id>:<action>` while a container action runs.
   const [busy, setBusy] = useState<string | null>(null);
   const [logs, setLogs] = useState<{ title: string; url: string } | null>(null);
@@ -299,9 +302,9 @@ export function useRowActions(context: RunContext) {
     );
 
   const runStackAction = async (project: Project, action: ProjectAction): Promise<void> => {
-    if (await confirmStackAction(confirm, project, action)) {
-      await start(() => api.runAction(project.id, action));
-    }
+    const decision = await confirmStackAction(choose, project, action, updates);
+    if (decision && "retag" in decision) navigate(decision.retag);
+    else if (decision) await start(() => api.runAction(project.id, action));
   };
 
   const panels: ReactNode = (

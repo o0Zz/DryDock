@@ -22,7 +22,7 @@ import { useAuth } from "../auth";
 import ActionMenu from "../components/ActionMenu";
 import AppIcon, { projectIcon } from "../components/AppIcon";
 import ComposeAssistant from "../components/ComposeAssistant";
-import { askName, useConfirm } from "../components/ConfirmDialog";
+import { askName, useChoose, useConfirm } from "../components/ConfirmDialog";
 import EnvFile from "../components/EnvFile";
 import ExposurePanel from "../components/ExposurePanel";
 import { JOB_STATUS_TEXT } from "../components/JobList";
@@ -64,6 +64,7 @@ type Tab = "overview" | "compose" | "env" | "logs";
 
 export default function ProjectDetail() {
   const confirm = useConfirm();
+  const choose = useChoose();
   const t = useT();
   const { id = "" } = useParams();
   const [project, setProject] = useState<Project | null>(null);
@@ -179,10 +180,12 @@ export default function ProjectDetail() {
 
   const runAction = useCallback(
     async (action: ProjectAction): Promise<void> => {
-      if (!project || !(await confirmStackAction(confirm, project, action))) return;
-      await start(() => api.runAction(id, action));
+      if (!project) return;
+      const decision = await confirmStackAction(choose, project, action, updates);
+      if (decision && "retag" in decision) navigate(decision.retag);
+      else if (decision) await start(() => api.runAction(id, action));
     },
-    [id, project, start, confirm],
+    [id, project, start, choose, updates, navigate],
   );
 
   const applyTag = (tag: string): void => {

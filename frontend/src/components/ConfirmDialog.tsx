@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -22,7 +23,17 @@ export interface ConfirmOptions {
 
 export type Confirm = (options: ConfirmOptions) => Promise<boolean>;
 
-const ConfirmContext = createContext<Confirm | null>(null);
+/** A dialog with an optional second way forward, between Cancel and the main button. */
+export interface ChoiceOptions extends ConfirmOptions {
+  alternativeLabel?: string;
+}
+
+/** Resolves to the button pressed; null for Cancel, Escape or the backdrop. */
+export type Choose = (options: ChoiceOptions) => Promise<"confirm" | "alternative" | null>;
+
+type Choice = "confirm" | "alternative" | null;
+
+const ConfirmContext = createContext<{ confirm: Confirm; choose: Choose } | null>(null);
 
 /**
  * In-app replacement for `window.confirm`: `await confirm({...})` resolves to
@@ -30,13 +41,20 @@ const ConfirmContext = createContext<Confirm | null>(null);
  * the backdrop come from the browser.
  */
 export function useConfirm(): Confirm {
-  const confirm = useContext(ConfirmContext);
-  if (!confirm) throw new Error("useConfirm must be used inside <ConfirmProvider>");
-  return confirm;
+  const context = useContext(ConfirmContext);
+  if (!context) throw new Error("useConfirm must be used inside <ConfirmProvider>");
+  return context.confirm;
 }
 
-interface Pending extends ConfirmOptions {
-  resolve: (accepted: boolean) => void;
+/** Like `useConfirm`, with a third button (`alternativeLabel`). */
+export function useChoose(): Choose {
+  const context = useContext(ConfirmContext);
+  if (!context) throw new Error("useChoose must be used inside <ConfirmProvider>");
+  return context.choose;
+}
+
+interface Pending extends ChoiceOptions {
+  resolve: (choice: Choice) => void;
 }
 
 export function ConfirmProvider({ children }: { children: ReactNode }) {
@@ -44,17 +62,22 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [pending, setPending] = useState<Pending | null>(null);
   const dialogRef = useRef<HTMLDialogElement>(null);
 
-  const confirm = useCallback<Confirm>(
+  const choose = useCallback<Choose>(
     (options) =>
-      new Promise<boolean>((resolve) => {
+      new Promise<Choice>((resolve) => {
         setPending((previous) => {
           // A second request replaces the first; the first counts as cancelled.
-          previous?.resolve(false);
+          previous?.resolve(null);
           return { ...options, resolve };
         });
       }),
     [],
   );
+  const confirm = useCallback<Confirm>(
+    async (options) => (await choose(options)) === "confirm",
+    [choose],
+  );
+  const value = useMemo(() => ({ confirm, choose }), [confirm, choose]);
 
   useEffect(() => {
     const dialogElement = dialogRef.current;
@@ -62,8 +85,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   }, [pending]);
 
   const settle = useCallback(
-    (accepted: boolean): void => {
-      pending?.resolve(accepted);
+    (choice: Choice): void => {
+      pending?.resolve(choice);
       setPending(null);
       dialogRef.current?.close();
     },
@@ -74,7 +97,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
   const Icon = pending?.icon ?? (tone === "danger" ? AlertTriangle : HelpCircle);
 
   return (
-    <ConfirmContext.Provider value={confirm}>
+    <ConfirmContext.Provider value={value}>
       {children}
       <dialog
         ref={dialogRef}
@@ -83,10 +106,10 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
         // Escape fires "cancel"; treat it like the Cancel button.
         onCancel={(event) => {
           event.preventDefault();
-          settle(false);
+          settle(null);
         }}
         // A click on the backdrop lands on the <dialog> element itself.
-        onClick={(event) => event.target === event.currentTarget && settle(false)}
+        onClick={(event) => event.target === event.currentTarget && settle(null)}
       >
         {pending && (
           <div className="confirm-body">
@@ -102,15 +125,20 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
                   type="button"
                   className="secondary"
                   autoFocus={tone === "danger"}
-                  onClick={() => settle(false)}
+                  onClick={() => settle(null)}
                 >
                   {pending.cancelLabel ?? t("Cancel")}
                 </button>
+                {pending.alternativeLabel && (
+                  <button type="button" className="secondary" onClick={() => settle("alternative")}>
+                    {pending.alternativeLabel}
+                  </button>
+                )}
                 <button
                   type="button"
                   className={tone === "danger" ? "danger" : undefined}
                   autoFocus={tone !== "danger"}
-                  onClick={() => settle(true)}
+                  onClick={() => settle("confirm")}
                 >
                   {pending.confirmLabel ?? t("Confirm")}
                 </button>

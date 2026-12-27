@@ -11,9 +11,9 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import type { MenuItem } from "./components/ActionMenu";
-import type { Confirm } from "./components/ConfirmDialog";
+import type { Choose, Confirm } from "./components/ConfirmDialog";
 import { msg, translate, type Translate } from "./i18n";
-import type { Job, Project, ProjectAction } from "./types";
+import type { Job, Project, ProjectAction, UpdateSummary } from "./types";
 
 /** Stack actions in menu order: the usual ones, then those that interrupt the stack. */
 export const STACK_ACTIONS: ProjectAction[] = ["up", "update", "pull", "reload", "stop", "down"];
@@ -55,19 +55,38 @@ export function stackActionLabel(action: ProjectAction, projectName: string): st
   return `${action[0].toUpperCase()}${action.slice(1)} ${projectName}`;
 }
 
-/** Ask first where an action needs it: `update` (recreates) and `down` (removes). */
+/** What to do after asking: run the action, open the file to change a tag, or nothing. */
+export type StackDecision = { run: true } | { retag: string } | null;
+
+/**
+ * Ask first where an action needs it: `update` (recreates) and `down` (removes). An
+ * update of a stack whose pinned images have newer tags offers to change the tag first.
+ */
 export async function confirmStackAction(
-  confirm: Confirm,
+  choose: Choose,
   project: Project,
   action: ProjectAction,
-): Promise<boolean> {
-  if (action === "update") return askUpdateStack(confirm, project);
-  if (action !== "down") return true;
-  return confirm({
+  updates: Record<string, UpdateSummary>,
+): Promise<StackDecision> {
+  if (action === "update") return askUpdateStack(choose, project, updates);
+  if (action !== "down") return { run: true };
+  const accepted = await choose({
     title: translate("Bring this stack down?"),
     message: translate("Its containers and networks will be removed. Named volumes are kept."),
     confirmLabel: "Down",
     tone: "danger",
+  });
+  return accepted === "confirm" ? { run: true } : null;
+}
+
+/** The stack's images with a newer version tag; applying one means editing the file. */
+export function newerTags(
+  project: Project,
+  updates: Record<string, UpdateSummary>,
+): { image: string; tag: string }[] {
+  return stackImages(project).flatMap((image) => {
+    const tag = updates[image]?.newest_tag;
+    return tag ? [{ image, tag }] : [];
   });
 }
 
@@ -220,14 +239,57 @@ export function askRetag(
   });
 }
 
-/** Ask before updating a whole stack (`update`: pull, build, then `up -d`). */
-function askUpdateStack(confirm: Confirm, project: Project): Promise<boolean> {
-  return confirm({
+/**
+ * Ask before updating a whole stack (`update`: pull, build, then `up -d`). Pulling a
+ * pinned tag again brings nothing new, so newer version tags come first, one at a time.
+ */
+async function askUpdateStack(
+  choose: Choose,
+  project: Project,
+  updates: Record<string, UpdateSummary>,
+): Promise<StackDecision> {
+  const pull = translate(
+    "Pull every image and rebuild the ones built from source (a git source builds its latest commit), then recreate only the services whose image changed. Volumes and their data are kept.",
+  );
+  const newer = newerTags(project, updates);
+  if (newer.length === 0) {
+    const choice = await choose({
+      title: translate("Update stack {name}?", { name: project.name }),
+      icon: ArrowUpCircle,
+      message: pull,
+      confirmLabel: translate("Update"),
+    });
+    return choice === "confirm" ? { run: true } : null;
+  }
+  const [first] = newer;
+  const choice = await choose({
     title: translate("Update stack {name}?", { name: project.name }),
     icon: ArrowUpCircle,
-    message: translate(
-      "Pull every image and rebuild the ones built from source (a git source builds its latest commit), then recreate only the services whose image changed. Volumes and their data are kept.",
+    message: (
+      <>
+        <p>
+          {translate(
+            "Newer versions are out. These images are pinned in the Compose file, so pulling them again changes nothing:",
+          )}
+        </p>
+        <ul>
+          {newer.map(({ image, tag }) => (
+            <li key={image}>
+              <code>{image}</code> → <code>{tag}</code>
+            </li>
+          ))}
+        </ul>
+        <p>
+          {translate(
+            "Change to {tag} opens the file with {image} set to {tag}: review it, then Save & deploy. Update as is pulls the current tags.",
+            { image: first.image, tag: first.tag },
+          )}
+        </p>
+      </>
     ),
-    confirmLabel: translate("Update"),
+    confirmLabel: translate("Change to {tag}", { tag: first.tag }),
+    alternativeLabel: translate("Update as is"),
   });
+  if (choice === "confirm") return { retag: retagUrl(project, first.image, first.tag) };
+  return choice === "alternative" ? { run: true } : null;
 }

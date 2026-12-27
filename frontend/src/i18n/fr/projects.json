@@ -119,5 +119,8 @@
   "Version {tag} is out: change the tag in the Compose file": "La version {tag} est sortie : changer le tag dans le fichier Compose",
   "Update {name} to {tag}?": "Mettre à jour {name} vers {tag} ?",
   "{image} is pinned in the Compose file. DryDock opens the file with the tag changed to {tag}: review the change, then Save & deploy.": "{image} est figée dans le fichier Compose. DryDock ouvre le fichier avec le tag changé en {tag} : vérifiez le changement, puis Enregistrer et déployer.",
-  "Change to {tag}": "Passer à {tag}"
+  "Change to {tag}": "Passer à {tag}",
+  "Update as is": "Mettre à jour tel quel",
+  "Newer versions are out. These images are pinned in the Compose file, so pulling them again changes nothing:": "De nouvelles versions sont sorties. Ces images sont figées dans le fichier Compose, donc les récupérer à nouveau ne change rien :",
+  "Change to {tag} opens the file with {image} set to {tag}: review it, then Save & deploy. Update as is pulls the current tags.": "Passer à {tag} ouvre le fichier avec {image} réglé sur {tag} : relisez, puis Enregistrer et déployer. Mettre à jour tel quel récupère les tags actuels."
 }
