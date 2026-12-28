@@ -24,6 +24,7 @@ import ssl
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 
 from app.schemas.container import Container, WebPort
 from app.services import docker_service, helper_containers, host_path_service
@@ -166,18 +167,18 @@ def _target(host_ip: str | None, host: str) -> str | None:
     return host_ip
 
 
-def web_ports(
-    containers: list[Container], *, via: str = "localhost", configured: str = ""
-) -> dict[str, list[WebPort]]:
-    """The HTTP(S) ports of each running container, keyed by container ID.
+@dataclass(frozen=True)
+class _Candidate:
+    key: tuple[str, str, int]  # container ID, start time, public port: the cache key
+    container_id: str
+    target: str
+    port: int
+    host_ip: str | None
 
-    `via` is the host name the browser opened DryDock with, `configured` the
-    `web_link_host` setting: together they give each link's host (`link_host`).
-    """
-    host = _host_address()
-    now = time.monotonic()
-    found: dict[str, list[WebPort]] = {}
-    pending: list[tuple[tuple[str, str, int], str, str, int, str | None]] = []
+
+def _candidates(containers: list[Container], host: str) -> list[_Candidate]:
+    """The published TCP ports of the running containers that DryDock can reach."""
+    found: list[_Candidate] = []
     for container in containers:
         if container.state != "running":
             continue
@@ -189,46 +190,62 @@ def web_ports(
                 continue
             seen.add(port.public_port)
             target = _target(port.host_ip, host)
-            if target is None:
-                continue
-            key = (container.id, start, port.public_port)
-            with _lock:
-                cached = _cache.get(key)
-            if cached and now - cached[0] < CACHE_SECONDS:
-                if cached[1]:
-                    found.setdefault(container.id, []).append(
-                        WebPort(
-                            port=port.public_port,
-                            scheme=cached[1],
-                            host_ip=port.host_ip,
-                            host=link_host(port.host_ip, via, configured),
-                        )
+            if target is not None:
+                found.append(
+                    _Candidate(
+                        (container.id, start, port.public_port),
+                        container.id,
+                        target,
+                        port.public_port,
+                        port.host_ip,
                     )
-                continue
-            pending.append((key, container.id, target, port.public_port, port.host_ip))
+                )
+    return found
 
+
+def _schemes(candidates: list[_Candidate]) -> list[str | None]:
+    """Each candidate's scheme: from the cache, else probed (in parallel)."""
+    now = time.monotonic()
+    with _lock:
+        cached = [_cache.get(candidate.key) for candidate in candidates]
+    fresh = [entry if entry and now - entry[0] < CACHE_SECONDS else None for entry in cached]
+    schemes = [entry[1] if entry else None for entry in fresh]
+    pending = [index for index, entry in enumerate(fresh) if entry is None]
     if pending:
         with ThreadPoolExecutor(max_workers=_WORKERS) as pool:
-            schemes = list(pool.map(lambda item: probe(item[2], item[3]), pending))
+            probed = list(
+                pool.map(lambda i: probe(candidates[i].target, candidates[i].port), pending)
+            )
         with _lock:
-            for (key, *_), scheme in zip(pending, schemes, strict=True):
-                _cache[key] = (now, scheme)
+            for index, scheme in zip(pending, probed, strict=True):
+                schemes[index] = scheme
+                _cache[candidates[index].key] = (now, scheme)
             # Drop entries of containers that stopped or restarted long ago.
             for key in [key for key, (at, _) in _cache.items() if now - at > CACHE_SECONDS]:
                 del _cache[key]
-        for (_, container_id, _, public_port, host_ip), scheme in zip(
-            pending, schemes, strict=True
-        ):
-            if scheme:
-                found.setdefault(container_id, []).append(
-                    WebPort(
-                        port=public_port,
-                        scheme=scheme,
-                        host_ip=host_ip,
-                        host=link_host(host_ip, via, configured),
-                    )
-                )
+    return schemes
 
+
+def web_ports(
+    containers: list[Container], *, via: str = "localhost", configured: str = ""
+) -> dict[str, list[WebPort]]:
+    """The HTTP(S) ports of each running container, keyed by container ID.
+
+    `via` is the host name the browser opened DryDock with, `configured` the
+    `web_link_host` setting: together they give each link's host (`link_host`).
+    """
+    candidates = _candidates(containers, _host_address())
+    found: dict[str, list[WebPort]] = {}
+    for candidate, scheme in zip(candidates, _schemes(candidates), strict=True):
+        if scheme:
+            found.setdefault(candidate.container_id, []).append(
+                WebPort(
+                    port=candidate.port,
+                    scheme=scheme,
+                    host_ip=candidate.host_ip,
+                    host=link_host(candidate.host_ip, via, configured),
+                )
+            )
     for ports in found.values():
         ports.sort(key=lambda web: web.port)
     return found

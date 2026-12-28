@@ -502,6 +502,20 @@ def _apply_update(
     store_update_check(ctx.db, target.image, git=source, built=source is not None)
 
 
+def _update_and_wait(
+    ctx: JobContext, target: _AutoTarget, source: git_service.GitSource | None
+) -> str | None:
+    """Recreate the service and wait for it to settle. Returns why it failed, or None."""
+    try:
+        _apply_update(ctx, target, source)
+    except (compose_service.ComposeError, docker_service.DockerUnavailable) as exc:
+        return str(exc)
+    try:
+        return _wait_until_up(target.project_name, target.service)
+    except docker_service.DockerUnavailable as exc:
+        return str(exc)
+
+
 def auto_update_runner(*, notify: bool = False) -> JobRunner:
     """Build a job body that updates the labelled services with a same-tag or git update.
 
@@ -531,10 +545,13 @@ def auto_update_runner(*, notify: bool = False) -> JobRunner:
             ctx.note(f"Checking {target.image}")
             source = sources.get(target.image)
             check = store_update_check(ctx.db, target.image, git=source)
-            if check.error:
-                lines.append(f"{target.name}: skipped, update check failed: {check.error}")
-            elif not check.update_available:
-                lines.append(f"{target.name}: up to date")
+            skip = (
+                f"skipped, update check failed: {check.error}"
+                if check.error
+                else None if check.update_available else "up to date"
+            )
+            if skip:
+                lines.append(f"{target.name}: {skip}")
             else:
                 ctx.note(f"Updating {target.name}")
                 if target.is_self:
@@ -546,18 +563,10 @@ def auto_update_runner(*, notify: bool = False) -> JobRunner:
                     _apply_update(ctx, target, source)
                     ctx.advance()
                     return
-                try:
-                    _apply_update(ctx, target, source)
-                    problem = _wait_until_up(target.project_name, target.service)
-                    if problem:
-                        raise AutoUpdateFailed(problem)
-                except (
-                    compose_service.ComposeError,
-                    docker_service.DockerUnavailable,
-                    AutoUpdateFailed,
-                ) as exc:
-                    lines.append(f"{target.name}: failed: {exc}")
-                    failed.append({"service": target.name, "error": str(exc)[:500]})
+                problem = _update_and_wait(ctx, target, source)
+                if problem:
+                    lines.append(f"{target.name}: failed: {problem}")
+                    failed.append({"service": target.name, "error": problem[:500]})
                 else:
                     lines.append(f"{target.name}: updated")
                     updated.append(target.name)
