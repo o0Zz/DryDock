@@ -88,10 +88,10 @@ FROM python:3.11-slim-trixie AS runtime
 ARG TARGETARCH
 # These are Go binaries that embed their own Go stdlib, so stale versions are
 # the main source of CVEs in this image. Keep them current.
-ARG TRIVY_VERSION=0.76.0
-ARG DOCKER_VERSION=29.9.1
-ARG COMPOSE_VERSION=5.6.0
-ARG BUILDX_VERSION=0.38.0
+ARG TRIVY_VERSION=0.77.0
+ARG DOCKER_VERSION=29.10.2
+ARG COMPOSE_VERSION=5.8.1
+ARG BUILDX_VERSION=0.39.1
 
 # Install docker CLI + compose and buildx plugins + trivy from static binaries.
 # We deliberately avoid Docker's apt repository (gpg --dearmor is flaky
