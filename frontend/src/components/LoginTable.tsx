@@ -2,6 +2,7 @@ import { Plus, Save, Trash2, Undo2 } from "lucide-react";
 import { useState, type KeyboardEvent } from "react";
 import { useLoad } from "../hooks/useLoad";
 import { useT } from "../i18n";
+import ActionMenu from "./ActionMenu";
 import { useConfirm } from "./ConfirmDialog";
 import Messages from "./Messages";
 
@@ -192,7 +193,7 @@ export default function LoginTable(props: Props) {
                   />
                 </td>
                 <td>
-                  <div className="button-row inline">
+                  <div className="row-actions">
                     <button
                       type="button"
                       className="small"
@@ -201,27 +202,25 @@ export default function LoginTable(props: Props) {
                     >
                       <Save size={14} /> {busy === login.id ? t("Checking…") : t("Save")}
                     </button>
-                    {dirty && (
-                      <button
-                        type="button"
-                        className="secondary small icon-only"
-                        title={t("Undo changes")}
-                        aria-label={t("Undo changes")}
-                        onClick={() => forget(login.id)}
-                      >
-                        <Undo2 size={14} />
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      className="secondary small icon-only"
-                      title={t("Remove")}
-                      aria-label={t("Remove")}
-                      disabled={busy !== null}
-                      onClick={() => remove(login)}
-                    >
-                      <Trash2 size={14} />
-                    </button>
+                    <ActionMenu
+                      small
+                      label={t("More actions for {name}", { name: login.host })}
+                      items={[
+                        dirty && {
+                          label: t("Undo changes"),
+                          icon: Undo2,
+                          onSelect: () => forget(login.id),
+                        },
+                        {
+                          label: t("Remove…"),
+                          icon: Trash2,
+                          danger: true,
+                          separator: dirty,
+                          disabled: busy !== null,
+                          onSelect: () => void remove(login),
+                        },
+                      ]}
+                    />
                   </div>
                 </td>
               </tr>

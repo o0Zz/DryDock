@@ -59,6 +59,7 @@
   "Remove the login for {registry}?": "Supprimer l'identifiant pour {registry} ?",
   "Update checks, pulls and scans of its private images will fail.": "Les vérifications de mises à jour, les pulls et les analyses de ses images privées échoueront.",
   "Remove": "Retirer",
+  "Remove…": "Retirer…",
   "Registry credentials": "Identifiants de registre",
   "Used for update checks, pulls and scans of private images. DryDock checks a login with the registry before it saves it. Use an access token instead of a password where the registry offers one.": "Utilisés pour les vérifications de mises à jour, les pulls et les analyses d'images privées. DryDock vérifie l'identifiant auprès du registre avant de l'enregistrer. Utilisez un jeton d'accès plutôt qu'un mot de passe quand le registre en propose un.",
   "Registry": "Registre",
