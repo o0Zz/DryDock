@@ -3,7 +3,6 @@ import {
   KeyRound,
   ScrollText,
   Server,
-  Sparkles,
   Users as UsersIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -11,7 +10,6 @@ import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
-import AiSettings from "../components/AiSettings";
 import AppLogs from "../components/AppLogs";
 import GitCredentials from "../components/GitCredentials";
 import RegistryCredentials from "../components/RegistryCredentials";
@@ -26,12 +24,11 @@ import PageHeader, { RefreshButton } from "../components/PageHeader";
 import Messages, { Loading } from "../components/Messages";
 import ScheduleSettings from "./settings/ScheduleSettings";
 
-type Tab = "schedules" | "credentials" | "ai" | "users" | "logs" | "system";
+type Tab = "schedules" | "credentials" | "users" | "logs" | "system";
 
 const TABS: { id: Tab; label: string; icon: LucideIcon; adminOnly?: boolean }[] = [
   { id: "schedules", label: msg("Schedules & alerts"), icon: CalendarClock },
   { id: "credentials", label: msg("Credentials"), icon: KeyRound, adminOnly: true },
-  { id: "ai", label: msg("AI assistant"), icon: Sparkles, adminOnly: true },
   { id: "users", label: msg("Users"), icon: UsersIcon, adminOnly: true },
   { id: "logs", label: msg("Logs"), icon: ScrollText, adminOnly: true },
   { id: "system", label: msg("System"), icon: Server },
@@ -100,12 +97,6 @@ export default function Settings() {
         <div className="settings-panel" hidden={tab !== "credentials"}>
           <RegistryCredentials />
           <GitCredentials />
-        </div>
-      )}
-
-      {user?.is_admin && tab === "ai" && (
-        <div className="settings-panel">
-          <AiSettings />
         </div>
       )}
 

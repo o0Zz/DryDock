@@ -40,7 +40,6 @@ Every stack, container, image, volume and network on the host, with the CVEs and
 - **Containers:** live logs, a shell in the browser, health, restarts, CPU and memory sparklines.
 - **Images, volumes, networks:** see what is in use and prune the rest. Browse volume files read-only.
 - **Git built in:** commit, push and pull your Compose folder. Build services straight from a git URL.
-- **AI assistant:** ask for a change ("add a healthcheck"), review the diff, apply it. OpenAI, Anthropic, GitHub Copilot or a local Ollama.
 
 ## Expose
 
@@ -105,7 +104,7 @@ Next: [set up the reverse proxy](docs/reverse-proxy.md) to give your services HT
 
 ## Labels
 
-DryDock reads these labels from your Compose files. The **Services** panel beside the Compose editor writes them for you, and the AI assistant knows them too.
+DryDock reads these labels from your Compose files. The **Services** panel beside the Compose editor writes them for you.
 
 | Label | Values | Default | What it does |
 | --- | --- | --- | --- |

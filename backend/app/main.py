@@ -11,7 +11,6 @@ from sqlalchemy import select
 from starlette.middleware.sessions import SessionMiddleware
 
 from app.api import (
-    ai,
     auth,
     console,
     containers,
@@ -39,7 +38,6 @@ from app.core.database import SessionLocal, init_db
 from app.core.security import get_current_user, hash_password
 from app.models.user import User
 from app.services import (
-    ai_service,
     blocklist_service,
     compose_service,
     docker_service,
@@ -140,9 +138,6 @@ _ERROR_STATUS: dict[type[Exception], tuple[int, str]] = {
     fail2ban_config_service.Fail2banConfigError: (400, "{}"),
     fail2ban_jails.Fail2banPlanError: (400, "{}"),
     blocklist_service.BlocklistError: (400, "{}"),
-    ai_service.AiNotConfigured: (400, "{}"),
-    # The provider failed, not DryDock.
-    ai_service.AiError: (502, "{}"),
 }
 
 
@@ -178,7 +173,6 @@ app.include_router(users.router)  # already guarded by require_admin
 app.include_router(registries.router, dependencies=_auth)
 app.include_router(git.router, dependencies=_auth)
 app.include_router(tokens.router, dependencies=_auth)
-app.include_router(ai.router, dependencies=_auth)
 app.include_router(proxy.router, dependencies=_auth)
 app.include_router(console.router)  # WebSocket; checks the session itself
 

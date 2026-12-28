@@ -30,7 +30,7 @@ backend/
     main.py            app setup, router mounting, SPA fallback, logging
     proxy_sync.py      side container: expose.* labels to Traefik's dynamic config
     api/               one router per area (projects, containers, console, images,
-                       volumes, networks, scans, updates, jobs, logs, settings, users, auth, dashboard, git, ai,
+                       volumes, networks, scans, updates, jobs, logs, settings, users, auth, dashboard, git,
                        proxy)
     core/              config (env), database, migrations (Alembic runner), security
                        (sessions, bcrypt), log_buffer (in-memory app log), files
@@ -43,7 +43,7 @@ backend/
                        history_service, host_service, dashboard_service, host_path_service,
                        volume_files_service, host_updates_service, fail2ban_service,
                        stats_history_service, git_service, git_auth_service, repo_git_service,
-                       ai_service, proxy_service, fail2ban_config_service, fail2ban_jails,
+                       proxy_service, fail2ban_config_service, fail2ban_jails,
                        fail2ban_ini,
                        blocklist_service, icon_service
   migrations/versions/ Alembic revisions
@@ -53,8 +53,8 @@ frontend/src/
                        (container/, stack/, settings/, proxy/)
   components/          shared UI (PageHeader, Messages, Badges, PruneButton, RunTable,
                        ContainerRow, StackRow, RowTitle, ActionMenu, Tabs, LogPanel, JobList,
-                       JobsIndicator, ContainerConsole, ComposeAssistant, AiSettings,
-                       ExposurePanel, EnvFile, RetagPanel, ...)
+                       JobsIndicator, ContainerConsole, ExposurePanel, EnvFile, RetagPanel,
+                       ...)
   hooks/               useJobs (and waitForJob), useLoad (load on open, error), useAction (run,
                        then refresh), useUrlTab (`?tab=`), useContainerStats, useSort
                        (click-to-sort tables with SortHeader, and the filter bar's rows)
@@ -109,20 +109,12 @@ Dockerfile             3-stage build (frontend, backend venv, runtime with docke
   - git runs as the owner of `.git` (`subprocess.run(user=...)`), so objects and pulled files stay theirs and git's ownership check passes. `HOME` moves to the temp dir, because root's home is unreadable for that user.
   - Push and pull get the login as `http.<host>.extraheader` through `GIT_CONFIG_*` env vars: out of the process list, and no credential file the owner cannot read. https only. Pull is `--ff-only`.
   - Without `user.name` in the repo config, the author is the DryDock user (`<name>@drydock.local`). The host's global git config is not visible.
-- **AI assistant** (`ai_service`, `/api/ai`): a chat beside the Compose editor (`ComposeAssistant`). It proposes a whole new file; the UI shows a line diff (`lineDiff.ts`) and "Apply" puts it in the editor. Saving stays the normal validate, back up, write flow.
-  - Providers: OpenAI (`/chat/completions`, editable base URL for compatible servers), Anthropic (`/v1/messages`), GitHub Copilot. Plain httpx, no SDK. One is active.
-  - Keys live in `<data>/ai/config.json` (mode 600). The API never returns them; an empty key on `PUT` keeps the stored one. Config is admin only, the chat is open to anyone who can edit a Compose file.
-  - Copilot has no API key. The admin signs in with GitHub's device flow, with Copilot's own OAuth client ID (Copilot only gives tokens to apps it knows). DryDock stores the GitHub token and trades it for a short-lived Copilot token (`copilot_internal/v2/token`, cached until a minute before expiry). That endpoint is not a public API and may change.
-  - Each request sends the system prompt, the last 20 messages and the current editor content in the last user message. Earlier proposals are sent without their file. The model ends a change with one `yaml` block; `edit_compose` takes the last one and runs `compose_service.validate_yaml` on it. An invalid file still comes back, with `error` set.
-  - The chat call blocks (up to 180s) instead of being a job: the user waits for the answer. Provider failures map to 502, a missing setup to 400.
-  - Only the Compose file is sent, never the `.env`.
-  - The system prompt (`COMPOSE_SYSTEM`) lists the labels DryDock reads, so the model writes `expose.*` and `drydock.update` instead of a proxy's own labels.
 - **App icons** (`icon_service`, `GET /api/icons?image=&icon=&host=`): the lists show an icon per container and stack (`AppIcon`). Docker has none, so the first found wins: the `drydock.icon` label (a name or an http(s) URL), then a name taken from the image (`lscr.io/linuxserver/jellyfin` gives `jellyfin`; role words like `server` are skipped), then the favicon of the first `expose.host` (completed with `proxy_domain`; `apple-touch-icon` first, then `/favicon.ico`).
   - Names match an index built from dashboard-icons' `metadata.json` and selfh.st's `index.json` on jsDelivr (dashboard-icons first; names before aliases). It is kept in `<data>/icons/index.json` for 7 days; a failed download waits an hour.
   - Each icon is downloaded once and cached in `<data>/icons/<key>.<ext>`, keyed by label, image without its tag, and host. A miss is cached for a day (`.miss`). Only image media types, 512 kB at most. The browser only talks to DryDock; the route sends a sandboxing CSP, since an SVG may hold scripts.
   - The `app_icons_enabled` setting (on by default) turns it off: every icon is a 404, and `AppIcon` shows the name's first letter on a colored square.
   - A stack takes a service's `drydock.icon` first, then its exposed container, its first container, then the first `image:` of the file. The Services panel edits the label (`/api/proxy/projects/{id}/icon`, same round-trip as auto-update).
-- **Labels:** user-facing labels are `expose.host`, `expose.port`, `expose.private`, `expose.frameable`, `drydock.update` and `drydock.icon`. A new one goes in four places: the README's Labels table, `LABELS` in `ExposurePanel`, `COMPOSE_SYSTEM`, and this file. Other `drydock.*` labels are DryDock's own.
+- **Labels:** user-facing labels are `expose.host`, `expose.port`, `expose.private`, `expose.frameable`, `drydock.update` and `drydock.icon`. A new one goes in three places: the README's Labels table, `LABELS` in `ExposurePanel`, and this file. Other `drydock.*` labels are DryDock's own.
 - **Reverse proxy** (`proxy_service`, `/api/proxy`, `proxy_sync`): Traefik routes `https://<host>` to containers. DryDock never carries traffic, so a DryDock restart cuts nothing.
   - The Compose files carry neutral labels that name no proxy: `expose.host` (comma-separated), `expose.port` (container port) and `expose.private` (anything but `false` is private) and `expose.frameable` (`true`: the `frameable` middleware removes `X-Frame-Options` and sets `Content-Security-Policy: frame-ancestors 'self'` plus the sync's `FRAME_ANCESTORS` origins, for a dashboard's iframe; it replaces the service's whole CSP). Every route gets HSTS, no label: everything is HTTPS. They are real Docker labels, so a plain `docker compose up` keeps them.
   - `app/proxy_sync.py` runs as a side container from DryDock's own image (`python -m app.proxy_sync`, label `drydock.proxy-sync=true`). Every 5s it lists the running containers with `expose.host` (one API call) and writes `OUTPUT/expose.yml` for Traefik's file provider, only when it changes (temp file with a dot name, then rename: Traefik must never read a half-written file). It holds one router and one service per route, with the `private` (ipAllowList) and `hsts` middlewares. Traefik watches the folder and keeps its last good config when it refuses a file. Another proxy would need another renderer here, not other labels.
@@ -171,7 +163,7 @@ Dockerfile             3-stage build (frontend, backend venv, runtime with docke
 - **Auth:** signed session cookie (Starlette `SessionMiddleware`), users table with an `is_admin` flag. A bootstrap admin is created on first start.
   - Default password: the bootstrap admin on `admin` (`DEFAULT_ADMIN_PASSWORD`) gets `must_change_password`. `get_current_user` then answers 403 everywhere, tokens included. Only `/api/auth/me`, `/password` and `/logout` work, through `get_authenticated_user`. The console WebSocket refuses too. The UI shows only `ChangeDefaultPassword` until the change.
   - API tokens (`api_tokens` table, `/api/tokens`): `get_current_user` also accepts `Authorization: Bearer ddt_...`. Only a SHA-256 of the token is stored, and the token acts as its user. `last_used_at` is written at most once a minute.
-  - Admin only: settings writes, users, app logs, console, unmasked env values, `.env` files, volume files, registry credentials, git logins and repo git, fail2ban, the IP blocklist, AI provider setup.
+  - Admin only: settings writes, users, app logs, console, unmasked env values, `.env` files, volume files, registry credentials, git logins and repo git, fail2ban, the IP blocklist.
   - The console WebSocket is outside the HTTP auth dependency. It checks the session and the `Origin` header itself. Keep that check: other apps on the same host are same-site, so the browser sends them the cookie too.
 - **Registry credentials** (`registry_auth_service`): stored in a standard Docker `config.json` at `<data>/docker/` (base64 `auths`, mode 600). `docker compose` and `trivy` get `DOCKER_CONFIG` pointing there (`subprocess_env()`), the digest check passes `auth_config` to the daemon, and the tag check logs in to the token endpoint. Saving a login first checks it with `docker login` on a throwaway client. Credential helpers (`credsStore`) are not supported.
 - **Trivy** runs with `--cache-dir <data>/trivy-cache`, so its DB survives the container being recreated.

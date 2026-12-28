@@ -73,8 +73,8 @@ export default function ExposurePanel({
   const notRunning = proxy?.docker_available && (!proxy.container?.running || !proxy.sync?.running);
 
   return (
-    <aside className="assistant">
-      <div className="assistant-header">
+    <aside className="side-panel">
+      <div className="side-panel-header">
         <strong>
           <Tags size={15} /> {t("Services")}
         </strong>
@@ -90,7 +90,7 @@ export default function ExposurePanel({
         </div>
       </div>
 
-      <div className="assistant-body">
+      <div className="side-panel-body">
         {notRunning && (
           <div className="notice">
             {t("The proxy or its sync is not running: exposed services are not reachable yet.")}{" "}
@@ -453,8 +453,8 @@ function LastChange({
   const t = useT();
   if (before === after) return null;
   return (
-    <div className="assistant-proposal">
-      <div className="assistant-proposal-header">
+    <div className="side-panel-change">
+      <div className="side-panel-change-header">
         <span>{t("Last change")}</span>
         {current === after && (
           <span className="muted">

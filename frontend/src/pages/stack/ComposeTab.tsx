@@ -1,8 +1,7 @@
-import { Save, Sparkles, Tags, Undo2 } from "lucide-react";
+import { Save, Tags, Undo2 } from "lucide-react";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { api } from "../../api";
-import ComposeAssistant from "../../components/ComposeAssistant";
 import ExposurePanel from "../../components/ExposurePanel";
 import Messages from "../../components/Messages";
 import RetagPanel from "../../components/RetagPanel";
@@ -14,7 +13,7 @@ import type { UpdateSummary } from "../../types";
 const YamlEditor = lazy(() => import("../../components/YamlEditor"));
 
 /**
- * The stack's Compose file: the editor, the AI assistant and Services side panels,
+ * The stack's Compose file: the editor, the Services side panel,
  * and the tag change a container's or the stack's Update opens (`?retag=<image>`).
  * It stays mounted while hidden, so switching tabs keeps unsaved edits.
  */
@@ -43,10 +42,7 @@ export default function ComposeTab({
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [savedAt, setSavedAt] = useState<string | null>(null);
-  // The assistant mounts on first open and then stays hidden, so closing keeps the
-  // conversation. One side panel shows at a time.
-  const [assistantOpened, setAssistantOpened] = useState(false);
-  const [sidePanel, setSidePanel] = useState<"assistant" | "exposure" | null>(null);
+  const [servicesOpen, setServicesOpen] = useState(false);
   // `?retag=<image>` arrives from an Update: offer the newer tags for that image
   // as a one-click edit of the file.
   const [searchParams, setSearchParams] = useSearchParams();
@@ -149,7 +145,7 @@ export default function ComposeTab({
           onDismiss={dismissRetag}
         />
       )}
-      <div className={sidePanel ? "editor-with-assistant" : undefined}>
+      <div className={servicesOpen ? "editor-with-panel" : undefined}>
         <Suspense fallback={<div className="empty">{t("Loading editor…")}</div>}>
           <YamlEditor
             value={compose}
@@ -159,21 +155,12 @@ export default function ComposeTab({
             }}
           />
         </Suspense>
-        {assistantOpened && (
-          <div hidden={sidePanel !== "assistant"}>
-            <ComposeAssistant
-              content={compose}
-              onApply={setCompose}
-              onClose={() => setSidePanel(null)}
-            />
-          </div>
-        )}
-        {sidePanel === "exposure" && (
+        {servicesOpen && (
           <ExposurePanel
             projectId={projectId}
             content={compose}
             onApply={setCompose}
-            onClose={() => setSidePanel(null)}
+            onClose={() => setServicesOpen(false)}
           />
         )}
       </div>
@@ -192,20 +179,9 @@ export default function ComposeTab({
         <button
           type="button"
           className="secondary"
-          aria-pressed={sidePanel === "assistant"}
-          onClick={() => {
-            setAssistantOpened(true);
-            setSidePanel(sidePanel === "assistant" ? null : "assistant");
-          }}
-        >
-          <Sparkles size={15} /> {t("Ask AI")}
-        </button>
-        <button
-          type="button"
-          className="secondary"
-          aria-pressed={sidePanel === "exposure"}
+          aria-pressed={servicesOpen}
           title={t("Host names and auto-update for each service")}
-          onClick={() => setSidePanel(sidePanel === "exposure" ? null : "exposure")}
+          onClick={() => setServicesOpen(!servicesOpen)}
         >
           <Tags size={15} /> {t("Services")}
         </button>
