@@ -5,47 +5,30 @@ import {
   KeyRound,
   LayoutList,
   PenLine,
-  Play,
   RotateCw,
-  Save,
   ScrollText,
-  Sparkles,
-  Tags,
   Trash2,
-  Undo2,
 } from "lucide-react";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import ActionMenu from "../components/ActionMenu";
 import AppIcon, { projectIcon } from "../components/AppIcon";
-import ComposeAssistant from "../components/ComposeAssistant";
+
 import { askName, useChoose, useConfirm } from "../components/ConfirmDialog";
 import EnvFile from "../components/EnvFile";
-import ExposurePanel from "../components/ExposurePanel";
-import { JOB_STATUS_TEXT } from "../components/JobList";
-import RetagPanel from "../components/RetagPanel";
-import ContainerRow from "../components/ContainerRow";
-import {
-  StackCvesBadge,
-  StackStatus,
-  useRowActions,
-  containerColumns,
-  RUN_DESCENDING_FIRST,
-  RunTableHead,
-  useRunChecks,
-  type RunContext,
-} from "../components/RunTable";
+
+import { StackCvesBadge, StackStatus, useRunChecks, type RunContext } from "../components/RunTable";
 import StackLogs from "../components/StackLogs";
 import Tabs from "../components/Tabs";
 import { hasUpdate } from "../components/UpdateBadge";
 import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
 import { isActive, useJobs, waitForJob } from "../hooks/useJobs";
-import { useSort } from "../hooks/useSort";
+
 import { useUrlTab } from "../hooks/useUrlTab";
 import { useT } from "../i18n";
-import { retagImage } from "../imageRef";
+
 import {
   askDelete,
   confirmStackAction,
@@ -60,10 +43,10 @@ import {
 } from "../stackActions";
 import type { Project, ProjectAction } from "../types";
 import PageHeader from "../components/PageHeader";
+import ComposeTab from "./stack/ComposeTab";
+import OverviewTab from "./stack/OverviewTab";
+import { useLoad } from "../hooks/useLoad";
 import Messages, { Loading } from "../components/Messages";
-
-// CodeMirror is by far the heaviest dependency in the bundle, so it loads on demand.
-const YamlEditor = lazy(() => import("../components/YamlEditor"));
 
 type Tab = "overview" | "compose" | "env" | "logs";
 
@@ -72,13 +55,6 @@ export default function ProjectDetail() {
   const choose = useChoose();
   const t = useT();
   const { id = "" } = useParams();
-  const [project, setProject] = useState<Project | null>(null);
-  const [compose, setCompose] = useState<string>("");
-  const [originalCompose, setOriginalCompose] = useState<string>("");
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [savedAt, setSavedAt] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   // Label of the delete, rename or duplicate job while it runs.
   const [stackBusy, setStackBusy] = useState<string | null>(null);
@@ -88,18 +64,12 @@ export default function ProjectDetail() {
   const history = useStatsHistory(stats);
   const navigate = useNavigate();
   const { user } = useAuth();
-  // The assistant mounts on first open and then stays hidden, so closing keeps the
-  // conversation. One side panel shows at a time.
-  const [assistantOpened, setAssistantOpened] = useState(false);
-  const [sidePanel, setSidePanel] = useState<"assistant" | "exposure" | null>(null);
   // The .env editor mounts on first open and then stays, so switching tabs keeps edits.
   const [envOpened, setEnvOpened] = useState(false);
-  // `?retag=<image>` arrives from a container's update shortcut: offer the
-  // newer tags for that image as a one-click edit of the compose file.
-  const [searchParams, setSearchParams] = useSearchParams();
+  // `?retag=<image>` opens the Compose tab with that image's newer tags.
+  const [searchParams] = useSearchParams();
   const retag = searchParams.get("retag");
-  const [retagApplied, setRetagApplied] = useState<string | null>(null);
-  const [retagNote, setRetagNote] = useState<string | null>(null);
+  const [dirty, setDirty] = useState(false);
   // In the URL, so a reload or a link opens the same tab. A retag opens the file.
   const [urlTab, setUrlTab] = useUrlTab<Tab>(
     user?.is_admin ? ["overview", "compose", "env", "logs"] : ["overview", "compose", "logs"],
@@ -108,24 +78,13 @@ export default function ProjectDetail() {
   );
   const tab: Tab = urlTab === "overview" && retag ? "compose" : urlTab;
 
-  const reloadProject = useCallback(async (): Promise<void> => {
-    setProject(await api.getProject(id));
-  }, [id]);
-
+  const {
+    data: project,
+    error: loadError,
+    reload: reloadProject,
+  } = useLoad(() => api.getProject(id), [id]);
   useEffect(() => {
-    let cancelled = false;
-    Promise.all([api.getProject(id), api.getCompose(id)])
-      .then(([loadedProject, composeFile]) => {
-        if (cancelled) return;
-        setProject(loadedProject);
-        setCompose(composeFile.content);
-        setOriginalCompose(composeFile.content);
-      })
-      .catch((error: Error) => !cancelled && setLoadError(error.message));
     loadChecks();
-    return () => {
-      cancelled = true;
-    };
   }, [id, loadChecks]);
 
   // Mounted on first open, also when the page opens on ?tab=env, then kept.
@@ -134,28 +93,10 @@ export default function ProjectDetail() {
   }, [tab]);
   const setTab = setUrlTab;
 
-  const save = useCallback(async (): Promise<boolean> => {
-    setSaving(true);
-    setSaveError(null);
-    try {
-      const saved = await api.putCompose(id, compose);
-      setOriginalCompose(compose);
-      setSavedAt(t("Saved. Backup: {path}", { path: saved.backup_path }));
-      // Picks up the new modified time for the "changed since deployed" hint.
-      reloadProject().catch(() => undefined);
-      return true;
-    } catch (error) {
-      setSaveError((error as Error).message);
-      return false;
-    } finally {
-      setSaving(false);
-    }
-  }, [id, compose, t, reloadProject]);
-
   // Compose actions run as background jobs. Container state almost always
   // changes, so the project and its checks reload when one ends.
   const { jobs, start, track } = useJobs(() => {
-    reloadProject().catch(() => undefined);
+    void reloadProject();
     loadChecks();
   }, setActionError);
 
@@ -179,19 +120,8 @@ export default function ProjectDetail() {
     start,
     track,
     setError: setActionError,
-    refresh: () => void reloadProject().catch(() => undefined),
+    refresh: () => void reloadProject(),
   };
-  const rowActions = useRowActions(context);
-  // The containers sort like the Stacks page's, by service name first.
-  const sorting = useSort(project?.containers ?? null, {
-    storageKey: "drydock.sort.services",
-    columns: {
-      ...containerColumns(context),
-      name: (container) => container.compose_service ?? container.name,
-    },
-    initial: { column: "name", descending: false },
-    descendingFirst: RUN_DESCENDING_FIRST,
-  });
 
   const runAction = useCallback(
     async (action: ProjectAction): Promise<void> => {
@@ -202,50 +132,6 @@ export default function ProjectDetail() {
     },
     [id, project, start, choose, updates, navigate],
   );
-
-  const applyTag = (tag: string): void => {
-    if (!retag) return;
-    const result = retagImage(compose, retag, tag);
-    if (result.count === 0) {
-      setRetagNote(
-        t('Could not find "image: {image}" in this file. Change the tag by hand below.', {
-          image: retag,
-        }),
-      );
-      return;
-    }
-    setRetagNote(null);
-    setCompose(result.content);
-    setRetagApplied(tag);
-  };
-
-  // `&tag=` comes from the Update dialog, where the tag was already chosen:
-  // apply it once the file is loaded, so the page opens on "Save & deploy".
-  const presetTag = searchParams.get("tag");
-  useEffect(() => {
-    if (!retag || !presetTag || !originalCompose || retagApplied) return;
-    applyTag(presetTag);
-    searchParams.delete("tag");
-    setSearchParams(searchParams, { replace: true });
-  }, [retag, presetTag, originalCompose]);
-
-  const dismissRetag = (): void => {
-    searchParams.delete("retag");
-    searchParams.delete("tag");
-    setSearchParams(searchParams, { replace: true });
-    setRetagApplied(null);
-    setRetagNote(null);
-  };
-
-  const saveAndDeploy = async (): Promise<void> => {
-    if (await save()) {
-      // Up without its own question: the panel was the question.
-      await start(() => api.runAction(id, "up"));
-      // Back to the overview in the same URL change that drops the retag.
-      searchParams.delete("tab");
-      dismissRetag();
-    }
-  };
 
   const changeStack = async (label: string, change: () => Promise<void>): Promise<void> => {
     setActionError(null);
@@ -310,19 +196,11 @@ export default function ProjectDetail() {
     });
   };
 
-  if (loadError) {
+  if (loadError && !project) {
     return <div className="error">{t("Failed to load: {error}", { error: loadError })}</div>;
   }
   if (!project) return <Loading />;
 
-  const dirty = compose !== originalCompose;
-  // `up` recreates the containers of services whose config changed, so a file
-  // newer than every container was most likely not deployed yet.
-  const newestContainer = Math.max(
-    ...project.containers.map((container) => Date.parse(container.created_at)),
-  );
-  const changedSinceDeploy =
-    project.containers.length > 0 && Date.parse(project.modified_at) > newestContainer;
   // useJobs also re-attaches to unrelated jobs (scans); keep this stack's own.
   const actionJobs = jobs.filter(
     (job) =>
@@ -451,78 +329,13 @@ export default function ProjectDetail() {
       />
 
       {tab === "overview" && (
-        <>
-          {changedSinceDeploy && (
-            <div className="notice row-between">
-              <span>
-                {t(
-                  "The Compose file changed after these containers were created. Run up to apply it.",
-                )}
-              </span>
-              <button
-                type="button"
-                className="small"
-                disabled={busyAction !== undefined}
-                onClick={() => void runAction("up")}
-              >
-                <Play size={14} /> {t("Up")}
-              </button>
-            </div>
-          )}
-          {lastJob && (
-            <div
-              className={
-                isActive(lastJob)
-                  ? "output"
-                  : lastJob.status === "success"
-                    ? "output ok"
-                    : "output fail"
-              }
-            >
-              <div className="output-header">
-                <strong>{lastJob.label}</strong>
-                <span>
-                  {isActive(lastJob)
-                    ? `${t(JOB_STATUS_TEXT[lastJob.status])}…`
-                    : t(JOB_STATUS_TEXT[lastJob.status])}
-                </span>
-              </div>
-              {(lastJob.output || lastJob.error) && (
-                // Folded once done: the services table is what the page is for.
-                <details open={isActive(lastJob) || lastJob.status === "error"}>
-                  <summary className="muted">{t("Output")}</summary>
-                  {lastJob.output && <pre>{lastJob.output}</pre>}
-                  {lastJob.error && !lastJob.output && (
-                    <pre className="stderr">{lastJob.error}</pre>
-                  )}
-                </details>
-              )}
-            </div>
-          )}
-          {project.containers.length === 0 ? (
-            <div className="empty">
-              {t("No containers for this stack. Deploy it with")} <strong>up</strong>.
-            </div>
-          ) : (
-            <div className="run-table-wrap">
-              <table className="projects-table run-table">
-                <RunTableHead sorting={sorting} nameLabel={t("Service")} />
-                <tbody>
-                  {sorting.rows.map((container) => (
-                    <ContainerRow
-                      key={container.id}
-                      container={container}
-                      context={context}
-                      actions={rowActions}
-                      nested
-                    />
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          {rowActions.panels}
-        </>
+        <OverviewTab
+          project={project}
+          context={context}
+          lastJob={lastJob}
+          busy={busyAction !== undefined}
+          onUp={() => void runAction("up")}
+        />
       )}
 
       {envOpened && (
@@ -532,81 +345,14 @@ export default function ProjectDetail() {
       )}
 
       <div hidden={tab !== "compose"}>
-        {retag && (
-          <RetagPanel
-            image={retag}
-            update={updates[retag] ?? null}
-            applied={retagApplied}
-            note={retagNote}
-            busy={saving || busyAction !== undefined}
-            onApply={applyTag}
-            onDeploy={saveAndDeploy}
-            onDismiss={dismissRetag}
-          />
-        )}
-        <div className={sidePanel ? "editor-with-assistant" : undefined}>
-          <Suspense fallback={<div className="empty">{t("Loading editor…")}</div>}>
-            <YamlEditor
-              value={compose}
-              onChange={setCompose}
-              onSave={() => {
-                if (dirty && !saving) void save();
-              }}
-            />
-          </Suspense>
-          {assistantOpened && (
-            <div hidden={sidePanel !== "assistant"}>
-              <ComposeAssistant
-                content={compose}
-                onApply={setCompose}
-                onClose={() => setSidePanel(null)}
-              />
-            </div>
-          )}
-          {sidePanel === "exposure" && (
-            <ExposurePanel
-              projectId={id}
-              content={compose}
-              onApply={setCompose}
-              onClose={() => setSidePanel(null)}
-            />
-          )}
-        </div>
-        <div className="button-row">
-          <button type="button" onClick={save} disabled={!dirty || saving}>
-            <Save size={15} /> {saving ? t("Saving…") : t("Save")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            onClick={() => setCompose(originalCompose)}
-            disabled={!dirty || saving}
-          >
-            <Undo2 size={15} /> {t("Revert")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            aria-pressed={sidePanel === "assistant"}
-            onClick={() => {
-              setAssistantOpened(true);
-              setSidePanel(sidePanel === "assistant" ? null : "assistant");
-            }}
-          >
-            <Sparkles size={15} /> {t("Ask AI")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            aria-pressed={sidePanel === "exposure"}
-            title={t("Host names and auto-update for each service")}
-            onClick={() => setSidePanel(sidePanel === "exposure" ? null : "exposure")}
-          >
-            <Tags size={15} /> {t("Services")}
-          </button>
-          {savedAt && !dirty && <span className="muted">{savedAt}</span>}
-        </div>
-        <Messages error={saveError} />
+        <ComposeTab
+          projectId={id}
+          updates={updates}
+          busy={busyAction !== undefined}
+          onSaved={reloadProject}
+          onDeploy={() => start(() => api.runAction(id, "up"))}
+          onDirtyChange={setDirty}
+        />
       </div>
 
       {tab === "logs" && <StackLogs project={project} />}
