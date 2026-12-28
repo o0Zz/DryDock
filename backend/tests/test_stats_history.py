@@ -73,3 +73,31 @@ def test_stats_route_feeds_the_history(monkeypatch: pytest.MonkeyPatch) -> None:
         app.dependency_overrides.clear()
 
     assert [sample["cpu_percent"] for sample in history["abc"]] == [12.5]
+
+
+def test_stats_readings_are_shared_for_a_moment(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two pages polling at once cost Docker one reading, not two."""
+    listed: list[int] = []
+
+    class Containers:
+        def list(self) -> list[str]:
+            listed.append(1)
+            return ["abc"]
+
+    class Client:
+        containers = Containers()
+
+    clock = [100.0]
+    monkeypatch.setattr(docker_service, "_client", lambda: Client())
+    monkeypatch.setattr(docker_service, "_one_stats", lambda _container: _stats())
+    monkeypatch.setattr(docker_service.time, "monotonic", lambda: clock[0])
+    monkeypatch.setattr(docker_service, "_last_stats", None)
+
+    first = docker_service.running_stats()
+    clock[0] += docker_service.STATS_SHARE_SECONDS - 1
+    assert docker_service.running_stats() is first
+    assert len(listed) == 1
+
+    clock[0] += 2
+    docker_service.running_stats()
+    assert len(listed) == 2

@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import contextlib
 import logging
+import threading
+import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, datetime
@@ -411,15 +413,29 @@ def _one_stats(container: DockerContainer) -> ContainerStats | None:
         return None
 
 
+# Each page that shows CPU and memory polls every 5s, and a reading costs Docker about
+# a second per container. Callers within this window share one reading: a second tab,
+# or the stack page and the topbar, do not double the work on a Pi.
+STATS_SHARE_SECONDS = 3.0
+_stats_lock = threading.Lock()
+_last_stats: tuple[float, list[ContainerStats]] | None = None
+
+
 def running_stats() -> list[ContainerStats]:
     """CPU / memory / IO snapshot of every running container."""
-    with _docker_errors():
-        containers = _client().containers.list()
-    if not containers:
-        return []
-    with ThreadPoolExecutor(max_workers=min(STATS_WORKERS, len(containers))) as pool:
-        results = pool.map(_one_stats, containers)
-    return [stats for stats in results if stats is not None]
+    global _last_stats
+    # Held while reading, so a caller that arrives meanwhile waits and gets the same one.
+    with _stats_lock:
+        if _last_stats and time.monotonic() - _last_stats[0] < STATS_SHARE_SECONDS:
+            return _last_stats[1]
+        with _docker_errors():
+            containers = _client().containers.list()
+        stats: list[ContainerStats] = []
+        if containers:
+            with ThreadPoolExecutor(max_workers=min(STATS_WORKERS, len(containers))) as pool:
+                stats = [entry for entry in pool.map(_one_stats, containers) if entry]
+        _last_stats = (time.monotonic(), stats)
+        return stats
 
 
 # --- Exec console ------------------------------------------------------------
