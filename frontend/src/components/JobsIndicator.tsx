@@ -4,7 +4,7 @@ import { api } from "../api";
 import { isActive, JOBS_CHANGED_EVENT } from "../hooks/useJobs";
 import { useT } from "../i18n";
 import type { Job } from "../types";
-import JobList, { failedCount } from "./JobList";
+import JobList from "./JobList";
 
 const RECENT_JOB_COUNT = 10;
 const ACTIVE_POLL_MS = 1500;
@@ -91,7 +91,9 @@ export default function JobsIndicator() {
   );
   const finishedJobs = visibleJobs.filter((job) => !isActive(job));
   // Pages do not list their jobs: the pill is where a failure shows, until dismissed.
-  const failedJobs = finishedJobs.filter((job) => job.status === "error" || failedCount(job) > 0);
+  // A summary with "N failed" (an image no registry knows) stays a warning in the list:
+  // update checks of locally built images would keep the pill red.
+  const failedJobs = finishedJobs.filter((job) => job.status === "error");
   const firstActive = activeJobs[0];
 
   function dismiss(id: string): void {
