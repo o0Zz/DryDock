@@ -81,7 +81,8 @@ def expose(
     for route in proxy_service.routes(
         [candidate for candidate in repo_service.discover_projects() if candidate.id != project_id]
     ):
-        if host in route.hosts:
+        # Host names are case-insensitive, like Traefik matches them.
+        if host.lower() in (taken.lower() for taken in route.hosts):
             raise HTTPException(
                 status_code=409,
                 detail=f"{host} is already used by {route.project_name}/{route.service}",

@@ -109,6 +109,15 @@ def _split(value: str) -> list[str]:
     return [item.strip() for item in value.replace(" ", ",").split(",") if item.strip()]
 
 
+def split_hosts(value: str) -> list[str]:
+    """The host names of an `expose.host` label, separated by commas or spaces.
+
+    The UI reads the label through this too, so it shows the routes Traefik gets. Case
+    stays as written: a `${VAR}` in a Compose file is resolved later, from the `.env`.
+    """
+    return _split(value)
+
+
 def routes_from(containers: list[dict[str, Any]], network: str) -> tuple[list[Route], list[str]]:
     """Routes for containers as the Docker API lists them, and why others were skipped."""
     routes: list[Route] = []
@@ -116,7 +125,7 @@ def routes_from(containers: list[dict[str, Any]], network: str) -> tuple[list[Ro
     for container in containers:
         name = (container.get("Names") or ["/?"])[0].lstrip("/")
         labels = container.get("Labels") or {}
-        hosts = tuple(host.lower() for host in _split(labels.get(f"{LABEL_PREFIX}host", "")))
+        hosts = tuple(host.lower() for host in split_hosts(labels.get(f"{LABEL_PREFIX}host", "")))
         port = labels.get(f"{LABEL_PREFIX}port", "").strip()
         bad = [host for host in hosts if not _HOST_NAME.match(host)]
         if not hosts or bad:

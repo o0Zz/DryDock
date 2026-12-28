@@ -113,6 +113,21 @@ def test_described_exposure_round_trips() -> None:
     assert db.ports == [5432]
 
 
+def test_described_hosts_split_like_the_proxy_sync() -> None:
+    """Commas or spaces, as Traefik gets them; case and ${VAR} stay for the .env."""
+    content = """\
+services:
+  app:
+    image: nginx
+    labels:
+      - expose.host=a.example.org b.example.org,${HOST}
+      - expose.port=80
+"""
+    [app_service] = proxy_service.services(content)
+
+    assert app_service.hosts == ["a.example.org", "b.example.org", "${HOST}"]
+
+
 def test_expose_again_updates_in_place() -> None:
     content = _expose(_expose(), host="tv.example.org", port=8920, public=True)
 

@@ -16,6 +16,7 @@ from docker.models.images import Image as DockerImage
 from docker.models.networks import Network as DockerNetwork
 from docker.models.volumes import Volume as DockerVolume
 
+from app.proxy_sync import split_hosts
 from app.schemas.common import PruneResult
 from app.schemas.container import (
     Container,
@@ -208,7 +209,7 @@ def _to_schema(container: DockerContainer) -> Container:
         finished_at=_optional_time(state.get("FinishedAt")),
         auto_update=labels.get(AUTO_UPDATE_LABEL) == AUTO_UPDATE_VALUE,
         icon=(labels.get(ICON_LABEL) or "").strip() or None,
-        expose_host=(labels.get(EXPOSE_HOST_LABEL) or "").split(",")[0].strip() or None,
+        expose_host=next(iter(split_hosts(labels.get(EXPOSE_HOST_LABEL) or "")), None),
     )
 
 

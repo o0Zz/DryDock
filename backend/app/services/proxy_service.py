@@ -24,6 +24,7 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import YAMLError
 
+from app.proxy_sync import split_hosts
 from app.schemas.project import Project
 from app.schemas.proxy import ProxyContainer, ProxyRoute, ServiceExposure
 from app.services import compose_service, docker_service, repo_service
@@ -86,12 +87,12 @@ def _blocked(spec: dict[str, Any]) -> str | None:
 def describe(name: str, spec: Any) -> ServiceExposure:
     spec = spec if isinstance(spec, dict) else {}
     labels = repo_service.service_labels(spec)
-    hosts = [host.strip() for host in labels.get(f"{LABEL_PREFIX}host", "").split(",")]
+    hosts = split_hosts(labels.get(f"{LABEL_PREFIX}host", ""))
     port = labels.get(f"{LABEL_PREFIX}port", "").strip()
     return ServiceExposure(
         service=name,
-        exposed=any(hosts),
-        hosts=[host for host in hosts if host],
+        exposed=bool(hosts),
+        hosts=hosts,
         port=int(port) if port.isdigit() else None,
         public=labels.get(f"{LABEL_PREFIX}private", "true").strip().lower() == "false",
         ports=_declared_ports(spec),
