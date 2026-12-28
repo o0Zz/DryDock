@@ -28,6 +28,8 @@
   "Updates": "Mises à jour",
   "New container name": "Nouveau nom du conteneur",
   "Compose restores its own name when it recreates the container.": "Compose rétablit son propre nom quand il recrée le conteneur.",
+  "Rename container {name}?": "Renommer le conteneur {name} ?",
+  "Links and scripts that use the old name stop working.": "Les liens et scripts qui utilisent l'ancien nom ne marchent plus.",
   "Resources": "Ressources",
   "Network rx / tx": "Réseau reçu / émis",
   "Disk read / write": "Disque lu / écrit",
