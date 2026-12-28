@@ -38,7 +38,7 @@ Every stack, container, image, volume and network on the host, with the CVEs and
 
 - **Stacks:** up, update (pull, build and recreate in one click, per stack or per service), restart, stop, down, rename, duplicate, delete. Edit the Compose file and its `.env` in the browser.
 - **Containers:** live logs, a shell in the browser, health, restarts, CPU and memory sparklines.
-- **Images, volumes, networks:** see what is in use and prune the rest. Browse volume files read-only.
+- **Resources:** images, volumes and networks on one page, one tab each. See what is in use and prune the rest. Browse volume files read-only.
 - **Git built in:** commit, push and pull your Compose folder. Build services straight from a git URL.
 
 ## Expose
@@ -55,6 +55,10 @@ Give a service a host name from its stack page. DryDock writes neutral labels; t
 ![Proxy page: proxy and sync status, and every exposed host name with its visibility, stack, service, port and state](docs/screenshots/proxy.png)
 
 ## Secure
+
+The Security page gathers what protects the host: OS updates, fail2ban and known bad IPs. CVEs stay on the images, where you fix them.
+
+![Security page: the host's pending OS updates, with tabs for fail2ban and known bad IPs](docs/screenshots/security.png)
 
 - **CVE scans:** Trivy scans your images on a schedule and shows what has a fix.
 - **Updates:** rebuilt tags, newer versions (`16.2` → newest `16.x` and newest overall), new commits for git builds, and pending OS updates on the host with "reboot required".
