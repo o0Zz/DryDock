@@ -29,6 +29,7 @@ import { useT } from "../i18n";
 import { PROXY_TEMPLATES } from "../stackTemplates";
 import type { Project, ProxyContainer, ProxyOverview, ProxyRoute } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
+import Messages, { Loading } from "../components/Messages";
 
 // Product names, the same in every language.
 const PROXY_NAMES: Record<string, string> = { traefik: "Traefik" };
@@ -83,7 +84,7 @@ export default function Proxy() {
 
   if (error && !proxy)
     return <div className="error">{t("Failed to load: {error}", { error })}</div>;
-  if (!proxy) return <div>{t("Loading…")}</div>;
+  if (!proxy) return <Loading />;
 
   const proxyName = proxy.container?.kind
     ? (PROXY_NAMES[proxy.container.kind] ?? proxy.container.kind)
@@ -116,7 +117,7 @@ export default function Proxy() {
         }
         actions={<RefreshButton busy={reloading} onClick={reload} />}
       />
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
 
       <Tabs
         items={[
@@ -391,7 +392,7 @@ function ProxySettings({
             {t("Exposed services join it so the proxy can reach them. The proxy stack creates it.")}
           </span>
         </label>
-        {error && <div className="error">{error}</div>}
+        <Messages error={error} />
         {editable && (
           <div className="button-row">
             <button type="submit" disabled={!dirty || saving}>

@@ -19,6 +19,7 @@ import { useLoad } from "../hooks/useLoad";
 import { useT, type Translate } from "../i18n";
 import type { DashboardStats, HostInfo, HostUsage } from "../types";
 import PageHeader from "../components/PageHeader";
+import { Loading } from "../components/Messages";
 
 type Tone = "danger" | "warn" | "ok";
 
@@ -235,7 +236,7 @@ export default function Dashboard() {
 
   if (error)
     return <div className="error">{t("Failed to load dashboard: {error}", { error })}</div>;
-  if (!stats) return <div>{t("Loading…")}</div>;
+  if (!stats) return <Loading />;
 
   const unhealthy = stats.unhealthy_containers.length;
 

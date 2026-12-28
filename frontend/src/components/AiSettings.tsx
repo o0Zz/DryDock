@@ -4,6 +4,7 @@ import { api } from "../api";
 import { msg, useT } from "../i18n";
 import type { AiConfig, AiProvider, AiProviderId, CopilotDevice } from "../types";
 import { useConfirm } from "./ConfirmDialog";
+import Messages, { Loading } from "./Messages";
 
 const NAMES: Record<AiProviderId, string> = {
   openai: "OpenAI",
@@ -41,7 +42,8 @@ export default function AiSettings() {
 
   async function activate(next: AiConfig, provider: AiProviderId | null): Promise<void> {
     setConfig(next);
-    const ready = provider === null || next.providers.some((p) => p.id === provider && p.configured);
+    const ready =
+      provider === null || next.providers.some((p) => p.id === provider && p.configured);
     if (ready && next.active !== provider) setConfig(await api.setAiActive(provider));
   }
 
@@ -65,7 +67,7 @@ export default function AiSettings() {
   }
 
   if (!config) {
-    return error ? <div className="error">{error}</div> : <div>{t("Loading…")}</div>;
+    return error ? <Messages error={error} /> : <Loading />;
   }
   const shown = config.providers.find((provider) => provider.id === selected);
 
@@ -93,7 +95,7 @@ export default function AiSettings() {
           ))}
         </select>
       </label>
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
       {shown && <ProviderForm key={shown.id} provider={shown} onChange={changed} />}
     </section>
   );
@@ -209,7 +211,11 @@ function ProviderForm({
         </datalist>
       </label>
       <div className="button-row">
-        <button type="button" onClick={save} disabled={!dirty || busy || (isCopilot && !provider.configured)}>
+        <button
+          type="button"
+          onClick={save}
+          disabled={!dirty || busy || (isCopilot && !provider.configured)}
+        >
           <Save size={15} /> {t("Save")}
         </button>
         <button
@@ -227,11 +233,13 @@ function ProviderForm({
           </button>
         )}
         {models.length > 0 && (
-          <span className="muted">{t("{count} models in the list.", { count: models.length })}</span>
+          <span className="muted">
+            {t("{count} models in the list.", { count: models.length })}
+          </span>
         )}
         {notice && <span className="muted">{notice}</span>}
       </div>
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
     </div>
   );
 }
@@ -289,7 +297,8 @@ function CopilotSignIn({
       {device ? (
         <div className="output padded">
           <div>
-            {t("Open GitHub and enter this code:")} <code className="device-code">{device.user_code}</code>
+            {t("Open GitHub and enter this code:")}{" "}
+            <code className="device-code">{device.user_code}</code>
           </div>
           <div className="button-row">
             <a className="button" href={device.verification_uri} target="_blank" rel="noreferrer">
@@ -305,7 +314,7 @@ function CopilotSignIn({
           </button>
         </div>
       )}
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
     </div>
   );
 }

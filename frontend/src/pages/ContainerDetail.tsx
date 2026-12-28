@@ -50,6 +50,7 @@ import OverviewTab from "./container/OverviewTab";
 import UpdatesTab from "./container/UpdatesTab";
 import PageHeader from "../components/PageHeader";
 import AppIcon, { containerIcon } from "../components/AppIcon";
+import Messages, { Loading } from "../components/Messages";
 
 const TABS = [
   { key: "overview", label: msg("Overview"), icon: Info },
@@ -210,7 +211,7 @@ export default function ContainerDetail() {
 
   if (loadError && !detail)
     return <div className="error">{t("Failed to load: {error}", { error: loadError })}</div>;
-  if (!detail) return <div>{t("Loading…")}</div>;
+  if (!detail) return <Loading />;
 
   return (
     <div>
@@ -322,7 +323,7 @@ export default function ContainerDetail() {
           </>
         }
       />
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
       <JobList jobs={jobs} onDismiss={dismiss} />
 
       <Tabs

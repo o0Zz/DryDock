@@ -8,6 +8,7 @@ import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { VolumeEntry, VolumeListing } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
+import Messages, { Loading } from "../components/Messages";
 
 const ENTRY_ICONS = { dir: Folder, file: File, link: FileSymlink, other: File };
 
@@ -114,7 +115,7 @@ export default function VolumeFiles() {
         ))}
       </div>
 
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
       {listing?.truncated && (
         <div className="muted">
           {t("Showing the first {count} entries only.", { count: listing.entries.length })}
@@ -122,7 +123,7 @@ export default function VolumeFiles() {
       )}
 
       {!listing ? (
-        !error && <div className="empty">{t("Loading…")}</div>
+        !error && <Loading />
       ) : listing.entries.length === 0 ? (
         <div className="empty">{t("This folder is empty.")}</div>
       ) : (

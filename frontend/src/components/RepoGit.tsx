@@ -4,6 +4,7 @@ import { api } from "../api";
 import { waitForJob } from "../hooks/useJobs";
 import { msg, useT } from "../i18n";
 import type { Job, RepoChange, RepoGitStatus } from "../types";
+import Messages from "./Messages";
 
 const CHANGE_LABELS: Record<string, string> = {
   "?": msg("new"),
@@ -66,7 +67,7 @@ export default function RepoGit({ onPulled }: { onPulled: () => void }) {
     );
   }
 
-  if (!state) return error ? <div className="error">{error}</div> : null;
+  if (!state) return <Messages error={error} />;
   if (!state.supported) {
     return <p className="muted">{t("Git: {reason}", { reason: state.reason ?? "" })}</p>;
   }
@@ -122,7 +123,7 @@ export default function RepoGit({ onPulled }: { onPulled: () => void }) {
           {t("No git login for this remote. Add one in Settings if the repo is private.")}
         </p>
       )}
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
       {notice && (
         <div className="output ok">
           <pre>{notice}</pre>

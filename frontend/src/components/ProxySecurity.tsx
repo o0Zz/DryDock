@@ -8,6 +8,7 @@ import type { Fail2banBan, Fail2banReport } from "../types";
 import Fail2banJails from "./Fail2banJails";
 import IpBlocklist from "./IpBlocklist";
 import SortHeader from "./SortHeader";
+import Messages from "./Messages";
 
 /**
  * The Proxy page's Security tab (admin only): fail2ban's jails, the known bad IPs, then
@@ -51,7 +52,7 @@ export default function ProxySecurity() {
         <h2>
           <ShieldBan size={18} /> fail2ban
         </h2>
-        {error && <div className="error">{error}</div>}
+        <Messages error={error} />
         <Fail2banJails report={report} onApplied={load} />
       </section>
       <IpBlocklist />

@@ -56,6 +56,7 @@ import {
 } from "../stackActions";
 import type { Project, ProjectAction } from "../types";
 import PageHeader from "../components/PageHeader";
+import Messages, { Loading } from "../components/Messages";
 
 // CodeMirror is by far the heaviest dependency in the bundle, so it loads on demand.
 const YamlEditor = lazy(() => import("../components/YamlEditor"));
@@ -298,7 +299,7 @@ export default function ProjectDetail() {
   if (loadError) {
     return <div className="error">{t("Failed to load: {error}", { error: loadError })}</div>;
   }
-  if (!project) return <div>{t("Loading…")}</div>;
+  if (!project) return <Loading />;
 
   const dirty = compose !== originalCompose;
   // `up` recreates the containers of services whose config changed, so a file
@@ -418,8 +419,8 @@ export default function ProjectDetail() {
         }
       />
 
-      {stackNotice && <div className="output ok padded">{stackNotice}</div>}
-      {actionError && <div className="error">{actionError}</div>}
+      <Messages notice={stackNotice} />
+      <Messages error={actionError} />
 
       <Tabs
         items={[
@@ -604,7 +605,7 @@ export default function ProjectDetail() {
           </button>
           {savedAt && !dirty && <span className="muted">{savedAt}</span>}
         </div>
-        {saveError && <div className="error">{saveError}</div>}
+        <Messages error={saveError} />
       </div>
 
       {tab === "logs" && <StackLogs project={project} />}

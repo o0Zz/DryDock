@@ -8,6 +8,7 @@ import { fillElements, useT } from "../i18n";
 import type { ApiToken, ApiTokenCreated } from "../types";
 import ActionMenu from "./ActionMenu";
 import { useConfirm } from "./ConfirmDialog";
+import Messages from "./Messages";
 
 /** The signed-in user's API tokens, for scripts and CI. */
 export default function ApiTokens() {
@@ -58,7 +59,7 @@ export default function ApiTokens() {
           header: <code>Authorization: Bearer &lt;token&gt;</code>,
         })}
       </p>
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
       {created && (
         <div className="output ok padded">
           <div>{t("Copy the token now. It is not shown again.")}</div>

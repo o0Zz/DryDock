@@ -2,6 +2,7 @@ import { Anchor, LogIn } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { useAuth } from "../auth";
 import { useT } from "../i18n";
+import Messages from "../components/Messages";
 
 export default function Login() {
   const { login } = useAuth();
@@ -50,7 +51,7 @@ export default function Login() {
             autoComplete="current-password"
           />
         </label>
-        {error && <div className="error">{error}</div>}
+        <Messages error={error} />
         <button type="submit" disabled={busy || !username || !password}>
           <LogIn size={16} /> {busy ? t("Signing in…") : t("Sign in")}
         </button>

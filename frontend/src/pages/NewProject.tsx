@@ -12,6 +12,7 @@ import {
   type StackTemplate,
 } from "../stackTemplates";
 import PageHeader from "../components/PageHeader";
+import Messages from "../components/Messages";
 
 const YamlEditor = lazy(() => import("../components/YamlEditor"));
 
@@ -171,7 +172,7 @@ export default function NewProject() {
         <Suspense fallback={<div className="empty">{t("Loading editor…")}</div>}>
           <YamlEditor value={content} onChange={setContent} />
         </Suspense>
-        {error && <div className="error">{error}</div>}
+        <Messages error={error} />
         <div className="button-row">
           <button type="submit" disabled={!nameValid || !certValid || busy}>
             <Plus size={15} /> {t("Create stack")}

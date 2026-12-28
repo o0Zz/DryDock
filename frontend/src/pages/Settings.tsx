@@ -32,6 +32,7 @@ import { useUrlTab } from "../hooks/useUrlTab";
 import { fillElements, msg, useT } from "../i18n";
 import type { SettingsPatch } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
+import Messages, { Loading } from "../components/Messages";
 
 type Tab = "schedules" | "credentials" | "ai" | "users" | "logs" | "system";
 
@@ -202,7 +203,7 @@ export default function Settings() {
   if (searchParams.get("tab") === "account") return <Navigate to="/account" replace />;
   if (error && !settings)
     return <div className="error">{t("Failed to load settings: {error}", { error })}</div>;
-  if (!settings) return <div>{t("Loading…")}</div>;
+  if (!settings) return <Loading />;
 
   // The draft holds only fields the user touched, so a save is always a patch.
   const formValues = { ...settings, ...draft };
@@ -262,8 +263,7 @@ export default function Settings() {
         actions={<RefreshButton onClick={load} />}
       />
 
-      {error && <div className="error">{error}</div>}
-      {notice && <div className="output ok padded">{notice}</div>}
+      <Messages error={error} notice={notice} />
       <Tabs
         items={tabs.map((candidate) => ({
           id: candidate.id,

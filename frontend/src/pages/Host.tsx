@@ -13,6 +13,7 @@ import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { HostPackage, HostUpdates } from "../types";
 import PageHeader from "../components/PageHeader";
+import Messages, { Loading } from "../components/Messages";
 
 // Package lists older than this mean the host no longer runs `apt update`.
 const STALE_LISTS_DAYS = 7;
@@ -176,16 +177,12 @@ export default function Host() {
         }
       />
 
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
       <JobList jobs={checkJobs} onDismiss={dismiss} />
 
       <section className="section">
         <h2>{t("OS updates")}</h2>
-        {updates === undefined ? (
-          <div className="empty">{t("Loading…")}</div>
-        ) : (
-          <Updates updates={updates} />
-        )}
+        {updates === undefined ? <Loading /> : <Updates updates={updates} />}
       </section>
 
       {user?.is_admin && (

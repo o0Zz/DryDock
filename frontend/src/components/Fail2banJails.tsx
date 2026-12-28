@@ -9,6 +9,7 @@ import type { Fail2banEdit, Fail2banJails as Jails, Fail2banPlan, Fail2banReport
 import ActionMenu from "./ActionMenu";
 import { PlanView, PROXY_LOG, ruleText, watches } from "./fail2banParts";
 import RowTitle, { RowIcon } from "./RowTitle";
+import Messages, { Loading } from "./Messages";
 
 /**
  * The host's jails, one line each: what a jail reads, when it bans, and its bans. A jail
@@ -45,11 +46,7 @@ export default function Fail2banJails({
   }, [load]);
 
   if (!data) {
-    return error ? (
-      <pre className="error">{error}</pre>
-    ) : (
-      <div className="empty">{t("Loading…")}</div>
-    );
+    return error ? <pre className="error">{error}</pre> : <Loading />;
   }
 
   // The default set goes where DryDock's jails already look, else the proxy's log.
@@ -122,8 +119,7 @@ export default function Fail2banJails({
           </div>
         </div>
       )}
-      {notice && <div className="output ok padded">{notice}</div>}
-      {error && <pre className="error">{error}</pre>}
+      <Messages error={error} notice={notice} preformatted />
 
       <div className="run-table-wrap">
         <table className="projects-table run-table">

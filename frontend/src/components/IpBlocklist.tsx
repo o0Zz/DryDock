@@ -5,6 +5,7 @@ import { formatDate } from "../format";
 import { waitForJob } from "../hooks/useJobs";
 import { useT } from "../i18n";
 import type { IpBlocklistCheck, IpBlocklistConfig, IpBlocklistRead } from "../types";
+import Messages, { Loading } from "./Messages";
 
 /**
  * Known bad IPs (FireHOL level1 by default), dropped by the host's nftables.
@@ -35,7 +36,7 @@ export default function IpBlocklist() {
   }, [load]);
 
   if (!read || !draft) {
-    return error ? <div className="error">{error}</div> : <div className="empty">{t("Loading…")}</div>;
+    return error ? <Messages error={error} /> : <Loading />;
   }
   const dirty = JSON.stringify(draft) !== JSON.stringify(read.config);
 
@@ -83,11 +84,12 @@ export default function IpBlocklist() {
             entries: status.entries,
             date: formatDate(status.applied_at),
           })}{" "}
-          {host.active && host.dropped !== null &&
+          {host.active &&
+            host.dropped !== null &&
             t("{count} packets dropped since.", { count: host.dropped })}
         </p>
       )}
-      {host.error && <div className="error">{host.error}</div>}
+      <Messages error={host.error} />
 
       <form
         className="button-row blocklist-check"
@@ -188,8 +190,7 @@ export default function IpBlocklist() {
           )}
         </div>
       </details>
-      {notice && <div className="output ok padded">{notice}</div>}
-      {error && <pre className="error">{error}</pre>}
+      <Messages error={error} notice={notice} preformatted />
     </section>
   );
 }
@@ -217,7 +218,8 @@ function HostBadge({
   }
   return (
     <span className="badge paused">
-      <CircleAlert size={12} /> {active ? t("Still loaded on the host") : t("Not loaded on the host")}
+      <CircleAlert size={12} />{" "}
+      {active ? t("Still loaded on the host") : t("Not loaded on the host")}
     </span>
   );
 }
@@ -227,7 +229,9 @@ function CheckResult({ result }: { result: IpBlocklistCheck | string }) {
   if (typeof result === "string") return <span className="error-text">{result}</span>;
   if (result.blocked) {
     return (
-      <span className="badge exited">{t("Blocked by {network}", { network: result.network ?? "" })}</span>
+      <span className="badge exited">
+        {t("Blocked by {network}", { network: result.network ?? "" })}
+      </span>
     );
   }
   if (result.allowed_by) {

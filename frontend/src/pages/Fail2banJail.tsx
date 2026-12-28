@@ -26,6 +26,7 @@ import type {
   Fail2banTestResult,
 } from "../types";
 import PageHeader from "../components/PageHeader";
+import Messages, { Loading } from "../components/Messages";
 
 const SECURITY = "/proxy?tab=security";
 const JAIL_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$/;
@@ -66,8 +67,8 @@ export default function Fail2banJail() {
           <ChevronLeft size={15} /> {t("Security")}
         </Link>
       </div>
-      {error && <pre className="error">{error}</pre>}
-      {!jails && !error && <div className="empty">{t("Loading…")}</div>}
+      <Messages error={error} preformatted />
+      {!jails && !error && <Loading />}
       {jails && creating && !jail && (
         <NewJailForm jails={jails} from={searchParams.get("from") ?? ""} onReady={setJail} />
       )}
@@ -193,7 +194,7 @@ function NewJailForm({
           </button>
         </div>
       </form>
-      {error && <pre className="error">{error}</pre>}
+      <Messages error={error} preformatted />
     </>
   );
 }
@@ -431,7 +432,7 @@ function JailEditor({
           </button>
         )}
       </div>
-      {error && <pre className="error">{error}</pre>}
+      <Messages error={error} preformatted />
       {plan && <PlanView plan={plan} />}
     </>
   );

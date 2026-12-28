@@ -8,6 +8,7 @@ import { formatDate } from "../../format";
 import { useJobs } from "../../hooks/useJobs";
 import { fillElements, useT } from "../../i18n";
 import type { ScanDetail, ScanSummary } from "../../types";
+import Messages, { Loading } from "../../components/Messages";
 
 /** Container › CVEs: the newest scan of its image, and the earlier ones. */
 export default function CvesTab({ image, imageId }: { image: string; imageId: string | null }) {
@@ -67,18 +68,14 @@ export default function CvesTab({ image, imageId }: { image: string; imageId: st
         </button>
       </div>
       <JobList jobs={jobs} onDismiss={dismiss} />
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
       {scan && history?.[0]?.id === scan.id && isStaleScan(scan, imageId) && (
         <div className="notice">
           {t("This scan is of an older image. The container now runs another one: rescan it.")}
         </div>
       )}
 
-      {history === null ? (
-        <div className="empty">{t("Loading…")}</div>
-      ) : (
-        scan && <ScanFindings key={scan.id} detail={scan} />
-      )}
+      {history === null ? <Loading /> : scan && <ScanFindings key={scan.id} detail={scan} />}
 
       {history && history.length > 1 && (
         <section className="section">

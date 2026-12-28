@@ -6,6 +6,7 @@ import { useAuth } from "../auth";
 import { useT } from "../i18n";
 import { changesOnly, lineDiff } from "../lineDiff";
 import type { AiConfig, AiMessage } from "../types";
+import Messages from "./Messages";
 
 const NAMES = { openai: "OpenAI", anthropic: "Anthropic", copilot: "GitHub Copilot" };
 
@@ -153,7 +154,7 @@ export default function ComposeAssistant({
         {provider && entries.length === 0 && (
           <div className="muted">
             {t(
-              "Ask for a change, for example: \"add a healthcheck to web\" or \"put the database on its own network\". The answer is not saved until you apply it and save.",
+              'Ask for a change, for example: "add a healthcheck to web" or "put the database on its own network". The answer is not saved until you apply it and save.',
             )}
           </div>
         )}
@@ -175,7 +176,7 @@ export default function ComposeAssistant({
             <Loader2 size={14} className="spin" /> {t("Thinking…")}
           </div>
         )}
-        {error && <div className="error">{error}</div>}
+        <Messages error={error} />
         <div ref={bottom} />
       </div>
 
@@ -228,8 +229,8 @@ function Proposal({
     <div className="assistant-proposal">
       <div className="assistant-proposal-header">
         <span>
-          {t("Proposed file")}{" "}
-          <span className="diff-added">+{added}</span> <span className="diff-removed">−{removed}</span>
+          {t("Proposed file")} <span className="diff-added">+{added}</span>{" "}
+          <span className="diff-removed">−{removed}</span>
         </span>
         {applied || current === content ? (
           <span className="muted">

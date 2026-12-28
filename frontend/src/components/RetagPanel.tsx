@@ -2,6 +2,7 @@ import { ArrowUpCircle, Play } from "lucide-react";
 import { fillElements, msg, useT } from "../i18n";
 import { imageRepo } from "../imageRef";
 import type { UpdateSummary } from "../types";
+import Messages from "./Messages";
 
 /** Offers the newer tags of an image as a one-click edit of the Compose file. */
 export default function RetagPanel({
@@ -70,7 +71,7 @@ export default function RetagPanel({
           </button>
         </div>
       )}
-      {note && <div className="error">{note}</div>}
+      <Messages error={note} />
     </div>
   );
 }

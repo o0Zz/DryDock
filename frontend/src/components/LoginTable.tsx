@@ -3,6 +3,7 @@ import { useState, type KeyboardEvent } from "react";
 import { useLoad } from "../hooks/useLoad";
 import { useT } from "../i18n";
 import { useConfirm } from "./ConfirmDialog";
+import Messages from "./Messages";
 
 /** A stored login as the API lists it: `id` is what the API knows it by. */
 export interface StoredLogin {
@@ -140,8 +141,7 @@ export default function LoginTable(props: Props) {
     <section className="section">
       <h2>{props.title}</h2>
       <p className="muted">{props.description}</p>
-      {error && <div className="error">{error}</div>}
-      {notice && <div className="output ok padded">{notice}</div>}
+      <Messages error={error} notice={notice} />
       <table className="projects-table login-table">
         <thead>
           <tr>

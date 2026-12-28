@@ -2,6 +2,7 @@ import { Save, Undo2 } from "lucide-react";
 import { lazy, Suspense, useEffect, useState } from "react";
 import { api } from "../api";
 import { useT } from "../i18n";
+import Messages, { Loading } from "./Messages";
 
 // CodeMirror is by far the heaviest dependency in the bundle, so it loads on demand.
 const YamlEditor = lazy(() => import("./YamlEditor"));
@@ -46,11 +47,7 @@ export default function EnvFile({ projectId }: { projectId: string }) {
   };
 
   if (content === null) {
-    return error ? (
-      <div className="error">{error}</div>
-    ) : (
-      <div className="empty">{t("Loading…")}</div>
-    );
+    return error ? <div className="error">{error}</div> : <Loading />;
   }
   const dirty = content !== original;
 
@@ -86,7 +83,7 @@ export default function EnvFile({ projectId }: { projectId: string }) {
         </button>
         {savedAt && !dirty && <span className="muted">{savedAt}</span>}
       </div>
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
     </>
   );
 }

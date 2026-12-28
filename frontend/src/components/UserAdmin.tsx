@@ -19,6 +19,7 @@ import { useLoad } from "../hooks/useLoad";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { User } from "../types";
+import Messages, { Loading } from "./Messages";
 
 /** Settings › Users (admin only): add, promote, deactivate and remove users. */
 export default function UserAdmin() {
@@ -61,7 +62,7 @@ export default function UserAdmin() {
 
   function resetPassword(user: User): void {
     const newPassword = window.prompt(
-      t("New password for \"{name}\" (min 6 chars):", { name: user.username }),
+      t('New password for "{name}" (min 6 chars):', { name: user.username }),
     );
     if (newPassword == null) return;
     if (newPassword.length < 6) {
@@ -84,7 +85,7 @@ export default function UserAdmin() {
 
   return (
     <div>
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
 
       <div className="section">
         <h2>{t("Add user")}</h2>
@@ -115,7 +116,7 @@ export default function UserAdmin() {
       </div>
 
       {loading ? (
-        <div className="empty">{t("Loading…")}</div>
+        <Loading />
       ) : (
         <table className="projects-table">
           <thead>

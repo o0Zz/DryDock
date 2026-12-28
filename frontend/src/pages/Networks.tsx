@@ -15,6 +15,7 @@ import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { DockerNetwork } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
+import Messages, { Loading } from "../components/Messages";
 
 export default function Networks() {
   const confirm = useConfirm();
@@ -103,12 +104,11 @@ export default function Networks() {
         }
       />
 
-      {error && <div className="error">{error}</div>}
-      {notice && <div className="output ok padded">{notice}</div>}
+      <Messages error={error} notice={notice} />
       <JobList jobs={pruneJobs} onDismiss={dismiss} />
 
       {!networks ? (
-        <div className="empty">{t("Loading…")}</div>
+        <Loading />
       ) : (
         <div className="run-table-wrap">
           <table className="projects-table run-table">

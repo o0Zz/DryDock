@@ -11,6 +11,7 @@ import { useJobs } from "../../hooks/useJobs";
 import { useT } from "../../i18n";
 import type { ContainerDetail as ContainerDetailData, Project, UpdateSummary } from "../../types";
 import { Facts } from "./OverviewTab";
+import Messages, { Loading } from "../../components/Messages";
 
 /** Container › Updates: the last update check of its image, and how to apply one. */
 export default function UpdatesTab({
@@ -80,10 +81,10 @@ export default function UpdatesTab({
         </button>
       </div>
       <JobList jobs={jobs} onDismiss={dismiss} />
-      {error && <div className="error">{error}</div>}
+      <Messages error={error} />
 
       {update === undefined ? (
-        <div className="empty">{t("Loading…")}</div>
+        <Loading />
       ) : update === null ? (
         <div className="empty">{t("No update check recorded for this image yet.")}</div>
       ) : (

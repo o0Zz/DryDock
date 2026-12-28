@@ -29,6 +29,7 @@ import { matchesQuery, useFilterQuery } from "../pageFilter";
 import { askDelete } from "../stackActions";
 import type { Container, Project } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
+import Messages, { Loading } from "../components/Messages";
 
 const EXPANDED_KEY = "drydock.stacks.expanded";
 
@@ -155,7 +156,7 @@ export default function Stacks() {
   if (error && !projects && !containers) {
     return <div className="error">{t("Failed to load stacks: {error}", { error })}</div>;
   }
-  if (!projects || !containers) return <div>{t("Loading…")}</div>;
+  if (!projects || !containers) return <Loading />;
 
   return (
     <div>
@@ -210,8 +211,7 @@ export default function Stacks() {
       />
 
       <JobList jobs={jobs} onDismiss={dismiss} />
-      {error && <div className="error">{error}</div>}
-      {notice && <div className="output ok padded">{notice}</div>}
+      <Messages error={error} notice={notice} />
 
       {flat ? (
         <ContainerList

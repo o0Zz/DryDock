@@ -17,6 +17,7 @@ import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { Volume } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
+import Messages, { Loading } from "../components/Messages";
 
 export default function Volumes() {
   const confirm = useConfirm();
@@ -115,12 +116,11 @@ export default function Volumes() {
         }
       />
 
-      {error && <div className="error">{error}</div>}
-      {notice && <div className="output ok padded">{notice}</div>}
+      <Messages error={error} notice={notice} />
       <JobList jobs={pruneJobs} onDismiss={dismiss} />
 
       {!volumes ? (
-        <div className="empty">{t("Loading…")}</div>
+        <Loading />
       ) : volumes.length === 0 ? (
         <div className="empty">{t("No volumes found.")}</div>
       ) : (

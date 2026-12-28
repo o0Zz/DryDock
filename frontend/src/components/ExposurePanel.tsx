@@ -5,6 +5,7 @@ import { api } from "../api";
 import { msg, useT } from "../i18n";
 import type { ProxyOverview, ServiceExposure } from "../types";
 import DiffView from "./DiffView";
+import Messages from "./Messages";
 
 /**
  * Beside the Compose editor: the labels DryDock reads, per service. A host name
@@ -69,8 +70,7 @@ export default function ExposurePanel({
   }
 
   // Either one down means a change here never reaches the proxy.
-  const notRunning =
-    proxy?.docker_available && (!proxy.container?.running || !proxy.sync?.running);
+  const notRunning = proxy?.docker_available && (!proxy.container?.running || !proxy.sync?.running);
 
   return (
     <aside className="assistant">
@@ -123,9 +123,7 @@ export default function ExposurePanel({
                 void change(() => api.unexposeService(projectId, content, exposure.service))
               }
               onAutoUpdate={(enabled) =>
-                void change(() =>
-                  api.setAutoUpdate(projectId, content, exposure.service, enabled),
-                )
+                void change(() => api.setAutoUpdate(projectId, content, exposure.service, enabled))
               }
               onIcon={(icon) =>
                 void change(() => api.setIcon(projectId, content, exposure.service, icon))
@@ -133,7 +131,7 @@ export default function ExposurePanel({
             />
           ),
         )}
-        {error && <div className="error">{error}</div>}
+        <Messages error={error} />
         {lastChange && <LastChange {...lastChange} current={content} />}
         <LabelReference />
       </div>
@@ -177,7 +175,9 @@ function ServiceRow({
         </span>
       )}
       {exposure.blocked ? (
-        <span className="muted">{t("Cannot be exposed: {reason}", { reason: exposure.blocked })}</span>
+        <span className="muted">
+          {t("Cannot be exposed: {reason}", { reason: exposure.blocked })}
+        </span>
       ) : (
         <div className="button-row inline">
           <button type="button" className="small" disabled={busy} onClick={onEdit}>
@@ -258,7 +258,9 @@ const LABELS: { label: string; example: string; text: string }[] = [
   {
     label: "expose.host",
     example: "expose.host=app.example.org",
-    text: msg("Host name(s) the proxy routes to the service, comma-separated. Always HTTPS. A bare name gets the proxy domain only in this panel."),
+    text: msg(
+      "Host name(s) the proxy routes to the service, comma-separated. Always HTTPS. A bare name gets the proxy domain only in this panel.",
+    ),
   },
   {
     label: "expose.port",
@@ -268,22 +270,30 @@ const LABELS: { label: string; example: string; text: string }[] = [
   {
     label: "expose.private",
     example: "expose.private=false",
-    text: msg("Private by default: allowed IPs only (LAN, public IP, trusted IPs). false makes it public."),
+    text: msg(
+      "Private by default: allowed IPs only (LAN, public IP, trusted IPs). false makes it public.",
+    ),
   },
   {
     label: "expose.frameable",
     example: "expose.frameable=true",
-    text: msg("A dashboard in the proxy's FRAME_ANCESTORS may show it in an iframe. Replaces the service's own Content-Security-Policy."),
+    text: msg(
+      "A dashboard in the proxy's FRAME_ANCESTORS may show it in an iframe. Replaces the service's own Content-Security-Policy.",
+    ),
   },
   {
     label: "drydock.update",
     example: "drydock.update=auto",
-    text: msg("auto: the scheduled auto-update (Settings) pulls and recreates the service when its tag is rebuilt or its git ref moves. Never a newer tag."),
+    text: msg(
+      "auto: the scheduled auto-update (Settings) pulls and recreates the service when its tag is rebuilt or its git ref moves. Never a newer tag.",
+    ),
   },
   {
     label: "drydock.icon",
     example: "drydock.icon=jellyfin",
-    text: msg("Icon shown in the lists: a dashboard-icons or selfh.st name, or an image URL. Without it, DryDock picks one from the image, then the exposed site's favicon."),
+    text: msg(
+      "Icon shown in the lists: a dashboard-icons or selfh.st name, or an image URL. Without it, DryDock picks one from the image, then the exposed site's favicon.",
+    ),
   },
 ];
 
@@ -303,13 +313,19 @@ function LabelReference() {
         ))}
       </dl>
       <p className="muted">
-        {t("An exposed service also joins the proxy network. Other drydock.* labels are set by DryDock itself.")}
+        {t(
+          "An exposed service also joins the proxy network. Other drydock.* labels are set by DryDock itself.",
+        )}
       </p>
     </details>
   );
 }
 
-export function VisibilityBadge({ exposure }: { exposure: { exposed?: boolean; public: boolean } }) {
+export function VisibilityBadge({
+  exposure,
+}: {
+  exposure: { exposed?: boolean; public: boolean };
+}) {
   const t = useT();
   if (exposure.exposed === false) return <span className="badge">{t("Not exposed")}</span>;
   return exposure.public ? (
@@ -425,7 +441,15 @@ function ExposeForm({
 }
 
 /** The editor change the last action made, since the rewrite may touch formatting too. */
-function LastChange({ before, after, current }: { before: string; after: string; current: string }) {
+function LastChange({
+  before,
+  after,
+  current,
+}: {
+  before: string;
+  after: string;
+  current: string;
+}) {
   const t = useT();
   if (before === after) return null;
   return (

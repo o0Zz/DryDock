@@ -16,6 +16,7 @@ import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { LocalImage, ScanDetail, ScanSummary, UpdateSummary } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
+import Messages, { Loading } from "../components/Messages";
 
 interface ImageRow {
   image: string;
@@ -278,11 +279,10 @@ export default function Images() {
       />
 
       <JobList jobs={jobs} onDismiss={dismiss} />
-      {error && <div className="error">{error}</div>}
-      {notice && <div className="output ok padded">{notice}</div>}
+      <Messages error={error} notice={notice} />
 
       {loading ? (
-        <div className="empty">{t("Loading…")}</div>
+        <Loading />
       ) : rows.length === 0 ? (
         <div className="empty">
           {t("No images known yet. Start a stack or add a Compose file to the repo.")}

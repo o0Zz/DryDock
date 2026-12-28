@@ -2,6 +2,7 @@ import { KeyRound } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useT } from "../i18n";
+import Messages from "./Messages";
 
 /** Current, new and confirmed password. `onChanged` runs after a successful change. */
 export default function ChangePassword({
@@ -46,12 +47,8 @@ export default function ChangePassword({
   return (
     <section className={title ? "section" : undefined}>
       {title && <h2>{title}</h2>}
-      {error && <div className="error">{error}</div>}
-      {notice && (
-        <div className="output ok padded">
-          {notice}
-        </div>
-      )}
+      <Messages error={error} />
+      {notice && <div className="output ok padded">{notice}</div>}
       <form onSubmit={submit}>
         <label className="field">
           {t("Current password")}
