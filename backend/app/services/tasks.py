@@ -9,7 +9,7 @@ from __future__ import annotations
 import logging
 import time
 from collections.abc import Callable, Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import TypeVar
 
@@ -424,6 +424,8 @@ class _AutoTarget:
     project_name: str | None
     # DryDock's own container: updated last, since Compose stops this process.
     is_self: bool = False
+    # The images its containers run, to spot one left on an older image.
+    running_ids: set[str] = field(default_factory=set)
 
 
 def _auto_update_targets() -> tuple[list[_AutoTarget], list[str]]:
@@ -460,7 +462,24 @@ def _auto_update_targets() -> tuple[list[_AutoTarget], list[str]]:
             ),
         )
         target.is_self = target.is_self or bool(own and container.id.startswith(own))
+        if container.image_id:
+            target.running_ids.add(container.image_id)
     return sorted(targets.values(), key=lambda target: (target.is_self, target.name)), skipped
+
+
+def _runs_older_image(target: _AutoTarget) -> bool:
+    """Whether a container of the service runs an image its tag no longer points to.
+
+    The tag can move before this service's turn: another service with the same
+    image was pulled first (DryDock and its proxy sync), or someone pulled by
+    hand. The update check then finds the tag current, yet the container never
+    got the new image.
+    """
+    try:
+        current = docker_service.local_image_id(target.image)
+    except docker_service.DockerUnavailable:
+        return False
+    return bool(current) and any(image_id != current for image_id in target.running_ids)
 
 
 def _service_problem(project_name: str | None, service: str) -> str | None:
@@ -545,10 +564,11 @@ def auto_update_runner(*, notify: bool = False) -> JobRunner:
             ctx.note(f"Checking {target.image}")
             source = sources.get(target.image)
             check = store_update_check(ctx.db, target.image, git=source)
+            older = not check.error and not check.update_available and _runs_older_image(target)
             skip = (
                 f"skipped, update check failed: {check.error}"
                 if check.error
-                else None if check.update_available else "up to date"
+                else None if check.update_available or older else "up to date"
             )
             if skip:
                 lines.append(f"{target.name}: {skip}")
@@ -568,7 +588,9 @@ def auto_update_runner(*, notify: bool = False) -> JobRunner:
                     lines.append(f"{target.name}: failed: {problem}")
                     failed.append({"service": target.name, "error": problem[:500]})
                 else:
-                    lines.append(f"{target.name}: updated")
+                    lines.append(
+                        f"{target.name}: updated" + (" (it ran an older image)" if older else "")
+                    )
                     updated.append(target.name)
                     queue_stale_scans(ctx.db, [target.image])
             ctx.set_output("\n".join(lines))

@@ -27,6 +27,7 @@ def _container(
     state: str = "running",
     health: str | None = None,
     restarts: int = 0,
+    image_id: str | None = None,
 ) -> Container:
     return Container(
         id=container_id,
@@ -41,6 +42,7 @@ def _container(
         restart_count=restarts,
         health=health,
         auto_update=True,
+        image_id=image_id,
     )
 
 
@@ -92,6 +94,7 @@ def host(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         notified=[],
         list_calls=[],
         scanned=[],  # images queued for a scan after their update
+        tag_ids={},  # image -> the local image ID its tag points to
     )
 
     def list_containers(*, all_states: bool = True, label: str | None = None) -> list[Container]:
@@ -112,6 +115,7 @@ def host(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
         )
 
     monkeypatch.setattr(docker_service, "list_containers", list_containers)
+    monkeypatch.setattr(docker_service, "local_image_id", lambda image: state.tag_ids.get(image))
     monkeypatch.setattr(repo_service, "discover_projects", lambda: state.projects)
     monkeypatch.setattr(repo_service, "attach_containers", lambda projects: projects)
     monkeypatch.setattr(tasks.host_path_service, "own_container_id", lambda: state.own)
@@ -165,6 +169,26 @@ def test_updates_only_services_with_a_same_tag_update(host: SimpleNamespace) -> 
     assert host.notified == [("update.applied", {"updated": ["infra/traefik"], "failed": []})]
     # The rebuilt image keeps its tag: only the updated one gets a fresh scan.
     assert host.scanned == ["traefik:latest"]
+
+
+def test_container_on_an_older_image_is_recreated(host: SimpleNamespace) -> None:
+    # DryDock pulled the shared tag first: the check finds it current, yet the
+    # proxy sync still runs the old image.
+    image = "ghcr.io/o0zz/drydock:1"
+    _setup(
+        host,
+        _container("a", "proxy-sync", image=image, image_id="sha256:old"),
+        _container("b", "web", image="web:latest", image_id="sha256:web"),
+    )
+    host.tag_ids = {image: "sha256:new", "web:latest": "sha256:web"}
+    ctx = FakeJobContext()
+
+    tasks.auto_update_runner()(ctx)
+
+    assert ("up", "proxy-sync") in host.steps
+    assert ("up", "web") not in host.steps
+    assert "infra/proxy-sync: updated (it ran an older image)" in ctx.output
+    assert "infra/web: up to date" in ctx.output
 
 
 def test_nothing_to_update_sends_nothing(host: SimpleNamespace) -> None:
