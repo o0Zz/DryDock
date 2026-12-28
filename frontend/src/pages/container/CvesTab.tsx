@@ -1,7 +1,6 @@
 import { ShieldCheck } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../../api";
-import JobList from "../../components/JobList";
 import { isStaleScan } from "../../components/ScanBadge";
 import ScanFindings from "../../components/ScanFindings";
 import { formatDate } from "../../format";
@@ -34,7 +33,7 @@ export default function CvesTab({ image, imageId }: { image: string; imageId: st
       .catch((historyError: Error) => setError(historyError.message));
   }, [image, openScan]);
 
-  const { jobs, start, dismiss, busy } = useJobs(load, setError);
+  const { start, busy } = useJobs(load, setError);
 
   useEffect(load, [load]);
 
@@ -67,7 +66,6 @@ export default function CvesTab({ image, imageId }: { image: string; imageId: st
           <ShieldCheck size={15} /> {history?.length ? t("Rescan") : t("Scan now")}
         </button>
       </div>
-      <JobList jobs={jobs} onDismiss={dismiss} />
       <Messages error={error} />
       {scan && history?.[0]?.id === scan.id && isStaleScan(scan, imageId) && (
         <div className="notice">

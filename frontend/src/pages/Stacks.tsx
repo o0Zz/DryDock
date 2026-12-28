@@ -4,7 +4,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useConfirm } from "../components/ConfirmDialog";
-import JobList from "../components/JobList";
 import RepoGit from "../components/RepoGit";
 import ContainerRow from "../components/ContainerRow";
 import {
@@ -90,7 +89,7 @@ export default function Stacks() {
     refresh();
     loadChecks();
   }, [refresh, loadChecks]);
-  const { jobs, track, start, dismiss, busy: jobsRunning } = useJobs(onJobSettled, setError);
+  const { jobs, track, start, busy: jobsRunning } = useJobs(onJobSettled, setError);
 
   const projectOf = useMemo(
     () =>
@@ -209,7 +208,6 @@ export default function Stacks() {
         }
       />
 
-      <JobList jobs={jobs} onDismiss={dismiss} />
       <Messages error={error} notice={notice} />
 
       {flat ? (

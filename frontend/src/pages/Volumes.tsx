@@ -6,7 +6,6 @@ import { useAuth } from "../auth";
 import ActionMenu from "../components/ActionMenu";
 import { askName, useConfirm } from "../components/ConfirmDialog";
 import ContainerLink from "../components/ContainerLink";
-import JobList from "../components/JobList";
 import RowTitle, { RowIcon } from "../components/RowTitle";
 import SortHeader from "../components/SortHeader";
 import { formatDate } from "../format";
@@ -57,7 +56,7 @@ export default function Volumes() {
 
   // Prunes run as background jobs; useJobs also re-attaches to unrelated ones
   // (scans), so only this page's own kind is shown.
-  const { jobs, start, dismiss } = useJobs(refresh, setError);
+  const { jobs, start } = useJobs(refresh, setError);
   const pruneJobs = jobs.filter((job) => job.kind === "volume_prune");
   const pruning = pruneJobs.some(isActive);
 
@@ -108,7 +107,6 @@ export default function Volumes() {
       <ResourceTabs active="volumes" />
 
       <Messages error={error} notice={notice} />
-      <JobList jobs={pruneJobs} onDismiss={dismiss} />
 
       {!volumes ? (
         <Loading />

@@ -69,10 +69,6 @@ export function useJobs(
     };
   }, []);
 
-  const dismiss = useCallback((id: string): void => {
-    setJobs((previous) => previous.filter((job) => job.id !== id));
-  }, []);
-
   const activeJobs = jobs.filter(isActive);
 
   useEffect(() => {
@@ -97,7 +93,7 @@ export function useJobs(
     // Re-arm whenever the set of unfinished jobs changes.
   }, [activeJobs.map((job) => job.id).join(",")]);
 
-  return { jobs, track, start, dismiss, busy: activeJobs.length > 0 };
+  return { jobs, track, start, busy: activeJobs.length > 0 };
 }
 
 /** Poll a job until it ends. Throws with the job's error when it fails. */

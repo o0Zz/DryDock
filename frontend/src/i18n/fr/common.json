@@ -109,5 +109,6 @@
   "New volume": "Nouveau volume",
   "An empty named volume. Compose files can use it as external.": "Un volume nommé vide. Les fichiers Compose peuvent l'utiliser en external.",
   "Browse": "Parcourir",
-  "Revoke…": "Révoquer…"
+  "Revoke…": "Révoquer…",
+  "{count} failed": "{count} en échec"
 }

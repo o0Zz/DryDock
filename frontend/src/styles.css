@@ -1028,6 +1028,7 @@ button.action-menu-item.danger svg { color: #cf222e; background: transparent; }
 .jobs-indicator { position: relative; }
 .jobs-pill { display: inline-flex; align-items: center; gap: 0.35rem; }
 .jobs-pill.active { border-color: var(--accent); color: var(--accent); }
+.jobs-pill.failed { border-color: #cf222e; color: #cf222e; }
 .jobs-pill-label {
   max-width: 260px;
   overflow: hidden;

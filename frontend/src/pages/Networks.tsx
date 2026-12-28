@@ -4,7 +4,6 @@ import { api } from "../api";
 import ActionMenu from "../components/ActionMenu";
 import { useConfirm } from "../components/ConfirmDialog";
 import ContainerLink from "../components/ContainerLink";
-import JobList from "../components/JobList";
 import RowTitle, { RowIcon } from "../components/RowTitle";
 import SortHeader from "../components/SortHeader";
 import { formatDate } from "../format";
@@ -51,7 +50,7 @@ export default function Networks() {
   const { busy, run } = useAction(refresh, setError, setNotice);
 
   // useJobs also re-attaches to unrelated jobs (scans); only show this page's kind.
-  const { jobs, start, dismiss } = useJobs(refresh, setError);
+  const { jobs, start } = useJobs(refresh, setError);
   const pruneJobs = jobs.filter((job) => job.kind === "network_prune");
   const pruning = pruneJobs.some(isActive);
 
@@ -94,7 +93,6 @@ export default function Networks() {
       <ResourceTabs active="networks" />
 
       <Messages error={error} notice={notice} />
-      <JobList jobs={pruneJobs} onDismiss={dismiss} />
 
       {!networks ? (
         <Loading />

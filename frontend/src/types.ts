@@ -291,7 +291,6 @@ export interface JobTracker {
   jobs: Job[];
   track: (job: Job) => void;
   start: (queueJob: () => Promise<Job>) => Promise<void>;
-  dismiss: (id: string) => void;
   busy: boolean;
 }
 

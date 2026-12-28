@@ -3,7 +3,6 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../../api";
 import AutoUpdateBadge from "../../components/AutoUpdateBadge";
-import JobList from "../../components/JobList";
 import UpdateAction from "../../components/UpdateAction";
 import UpdateBadge, { hasUpdate } from "../../components/UpdateBadge";
 import { formatDate, shortCommit } from "../../format";
@@ -50,7 +49,7 @@ export default function UpdatesTab({
       .catch(() => undefined);
   }, [load, container.name, container.id, navigate]);
 
-  const { jobs, track, start, dismiss, busy } = useJobs(onJobSettled, setError);
+  const { track, start, busy } = useJobs(onJobSettled, setError);
 
   useEffect(load, [load]);
 
@@ -80,7 +79,6 @@ export default function UpdatesTab({
           <ArrowUpCircle size={15} /> {t("Check now")}
         </button>
       </div>
-      <JobList jobs={jobs} onDismiss={dismiss} />
       <Messages error={error} />
 
       {update === undefined ? (

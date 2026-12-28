@@ -1,10 +1,10 @@
-import { ListChecks, Loader2, X } from "lucide-react";
+import { AlertCircle, ListChecks, Loader2, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import { isActive, JOBS_CHANGED_EVENT } from "../hooks/useJobs";
 import { useT } from "../i18n";
 import type { Job } from "../types";
-import JobList from "./JobList";
+import JobList, { failedCount } from "./JobList";
 
 const RECENT_JOB_COUNT = 10;
 const ACTIVE_POLL_MS = 1500;
@@ -90,6 +90,8 @@ export default function JobsIndicator() {
     (job) => isActive(job) || (!dismissed.has(job.id) && finishedAt(job) > clearedAt),
   );
   const finishedJobs = visibleJobs.filter((job) => !isActive(job));
+  // Pages do not list their jobs: the pill is where a failure shows, until dismissed.
+  const failedJobs = finishedJobs.filter((job) => job.status === "error" || failedCount(job) > 0);
   const firstActive = activeJobs[0];
 
   function dismiss(id: string): void {
@@ -112,9 +114,7 @@ export default function JobsIndicator() {
     <div className="jobs-indicator" ref={rootRef}>
       <button
         type="button"
-        className={
-          activeJobs.length ? "secondary small jobs-pill active" : "secondary small jobs-pill"
-        }
+        className={`secondary small jobs-pill${activeJobs.length ? " active" : failedJobs.length ? " failed" : ""}`}
         title={t("Background jobs")}
         onClick={() => setOpen((previous) => !previous)}
       >
@@ -126,6 +126,13 @@ export default function JobsIndicator() {
                 ? t("{count} jobs running", { count: activeJobs.length })
                 : firstActive.label}
               {firstActive.total > 0 && ` · ${firstActive.done}/${firstActive.total}`}
+            </span>
+          </>
+        ) : failedJobs.length ? (
+          <>
+            <AlertCircle size={14} />{" "}
+            <span className="jobs-pill-label">
+              {t("{count} failed", { count: failedJobs.length })}
             </span>
           </>
         ) : (

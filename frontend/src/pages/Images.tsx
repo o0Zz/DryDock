@@ -4,7 +4,6 @@ import { api } from "../api";
 import ActionMenu from "../components/ActionMenu";
 import AppIcon from "../components/AppIcon";
 import { useConfirm } from "../components/ConfirmDialog";
-import JobList from "../components/JobList";
 import ScanBadge, { cveRank } from "../components/ScanBadge";
 import SortHeader from "../components/SortHeader";
 import RowTitle from "../components/RowTitle";
@@ -100,7 +99,7 @@ export default function Images() {
     void load();
     void loadImages();
   }, [load, loadImages]);
-  const { jobs, start, dismiss, busy } = useJobs(onJobSettled, setError);
+  const { start, busy } = useJobs(onJobSettled, setError);
 
   const rows = useMemo(() => {
     const byImage = new Map<string, ImageRow>();
@@ -247,7 +246,6 @@ export default function Images() {
       />
       <ResourceTabs active="images" />
 
-      <JobList jobs={jobs} onDismiss={dismiss} />
       <Messages error={error} notice={notice} />
 
       {loading ? (

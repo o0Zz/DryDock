@@ -17,7 +17,6 @@ import { OpenWebButton } from "../components/WebLinks";
 import { askName, useConfirm } from "../components/ConfirmDialog";
 import HealthBadge from "../components/HealthBadge";
 import ImageName from "../components/ImageName";
-import JobList from "../components/JobList";
 
 import Tabs from "../components/Tabs";
 import { hasUpdate } from "../components/UpdateBadge";
@@ -163,7 +162,7 @@ export default function ContainerDetail() {
       })
       .catch(() => undefined);
   }, [name, id, navigate, load]);
-  const { jobs, start, dismiss } = useJobs(followRecreated, setError);
+  const { jobs, start } = useJobs(followRecreated, setError);
   const updatingThis = jobs.some((job) => job.label === `Update ${name}` && isActive(job));
   const updateThis = async (): Promise<void> => {
     if (!name) return;
@@ -322,7 +321,6 @@ export default function ContainerDetail() {
         }
       />
       <Messages error={error} />
-      <JobList jobs={jobs} onDismiss={dismiss} />
 
       <Tabs
         items={TABS.map(({ key, label, icon }) => ({ id: key, label: t(label), icon }))}

@@ -15,7 +15,7 @@ export const JOB_STATUS_TEXT: Record<JobStatus, string> = {
 
 /** Jobs end "success" even when some images failed (the summary says
  * "…, 2 failed"); surface that instead of a green check. */
-function failedCount(job: Job): number {
+export function failedCount(job: Job): number {
   if (job.status !== "success") return 0;
   const match = /(\d+) failed/.exec(job.message ?? "");
   return match ? Number(match[1]) : 0;
