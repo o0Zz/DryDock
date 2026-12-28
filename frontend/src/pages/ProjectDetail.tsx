@@ -20,7 +20,7 @@ import { askName, useChoose, useConfirm } from "../components/ConfirmDialog";
 import EnvFile from "../components/EnvFile";
 
 import { StackCvesBadge, StackStatus, useRunChecks, type RunContext } from "../components/RunTable";
-import StackLogs from "../components/StackLogs";
+import LogsTab from "../components/LogsTab";
 import Tabs from "../components/Tabs";
 import { hasUpdate } from "../components/UpdateBadge";
 import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
@@ -355,7 +355,12 @@ export default function ProjectDetail() {
         />
       </div>
 
-      {tab === "logs" && <StackLogs project={project} />}
+      {tab === "logs" && (
+        <LogsTab
+          title={t("{name} (stack)", { name: project.name })}
+          url={`/api/logs/project/${project.id}?tail=200`}
+        />
+      )}
     </div>
   );
 }

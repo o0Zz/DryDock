@@ -18,7 +18,7 @@ import { askName, useConfirm } from "../components/ConfirmDialog";
 import HealthBadge from "../components/HealthBadge";
 import ImageName from "../components/ImageName";
 import JobList from "../components/JobList";
-import LogPanel from "../components/LogPanel";
+
 import Meter from "../components/Meter";
 import Tabs from "../components/Tabs";
 import { hasUpdate } from "../components/UpdateBadge";
@@ -34,7 +34,6 @@ import { useContainerStats } from "../hooks/useContainerStats";
 import { isActive, useJobs } from "../hooks/useJobs";
 import { useUrlTab } from "../hooks/useUrlTab";
 import { msg, useT } from "../i18n";
-import { useFilterQuery, usePageFilter } from "../pageFilter";
 import { askRetag, askUpdateService, retagUrl } from "../stackActions";
 import type {
   ContainerAction,
@@ -47,6 +46,7 @@ import CvesTab from "./container/CvesTab";
 import OverviewTab from "./container/OverviewTab";
 import UpdatesTab from "./container/UpdatesTab";
 import PageHeader from "../components/PageHeader";
+import LogsTab from "../components/LogsTab";
 import { ContainerStateBadge } from "../components/ContainerStatus";
 import AppIcon, { containerIcon } from "../components/AppIcon";
 import Messages, { Loading } from "../components/Messages";
@@ -330,7 +330,9 @@ export default function ContainerDetail() {
       />
 
       {tab === "overview" && <OverviewTab detail={detail} isAdmin={!!user?.is_admin} web={web} />}
-      {tab === "logs" && <LogsTab id={detail.id} name={detail.name} />}
+      {tab === "logs" && (
+        <LogsTab title={detail.name} url={`/api/logs/container/${detail.id}?tail=200`} />
+      )}
       {tab === "cves" && <CvesTab image={detail.image} imageId={detail.image_id} />}
       {tab === "updates" && <UpdatesTab container={detail} project={project} />}
 
@@ -381,14 +383,5 @@ export default function ContainerDetail() {
         </Suspense>
       )}
     </div>
-  );
-}
-
-function LogsTab({ id, name }: { id: string; name: string }) {
-  const t = useT();
-  const filter = useFilterQuery();
-  usePageFilter({ placeholder: t("Filter lines…") });
-  return (
-    <LogPanel inline title={name} url={`/api/logs/container/${id}?tail=200`} filter={filter} />
   );
 }
