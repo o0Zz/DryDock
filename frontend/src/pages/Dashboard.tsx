@@ -360,10 +360,8 @@ export default function Dashboard() {
           </Fact>
         </ul>
         <div className="button-row">
-          <Link to="/images">
-            <button type="button" className="secondary">
-              <Layers size={15} /> {t("Images")}
-            </button>
+          <Link className="button secondary" to="/images">
+            <Layers size={15} /> {t("Images")}
           </Link>
         </div>
       </section>
