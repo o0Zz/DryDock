@@ -1,20 +1,27 @@
 import type { ReactNode } from "react";
 import { formatDate } from "../../format";
 import { useT } from "../../i18n";
-import type { ContainerDetail as ContainerDetailData, WebPort } from "../../types";
+import type { ContainerDetail as ContainerDetailData, ContainerStats, WebPort } from "../../types";
+import { Facts } from "../../components/Fact";
+import Meter from "../../components/Meter";
+import { formatBytes } from "../../format";
 import { PortList } from "../../components/WebLinks";
 
-/** Label and value pairs; a missing value shows as a dash. */
-export function Facts({ rows }: { rows: [string, ReactNode][] }) {
+/** Name and value rows, such as environment variables or labels. */
+function KeyValueTable({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="kv-grid">
-      {rows.map(([label, value]) => (
-        <div key={label}>
-          <dt>{label}</dt>
-          <dd>{value ?? "—"}</dd>
-        </div>
-      ))}
-    </dl>
+    <table className="projects-table">
+      <tbody>
+        {rows.map(([key, value]) => (
+          <tr key={key}>
+            <td>
+              <code>{key}</code>
+            </td>
+            <td className="break-all">{value}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -23,11 +30,14 @@ export default function OverviewTab({
   detail,
   isAdmin,
   web,
+  stats,
 }: {
   detail: ContainerDetailData;
   isAdmin: boolean;
   /** Its published ports that answer HTTP(S), linked in the ports line. */
   web?: WebPort[];
+  /** Live usage while it runs. */
+  stats?: ContainerStats;
 }) {
   const t = useT();
   const labels = Object.entries(detail.labels).sort(([leftKey], [rightKey]) =>
@@ -55,6 +65,38 @@ export default function OverviewTab({
           [t("Ports"), <PortList ports={detail.ports} web={web} withHost />],
         ]}
       />
+
+      {stats && (
+        <section className="section">
+          <h2>{t("Resources")}</h2>
+          <Facts
+            rows={[
+              [
+                "CPU",
+                <>
+                  {stats.cpu_percent.toFixed(1)}% <Meter percent={stats.cpu_percent} />
+                </>,
+              ],
+              [
+                t("Memory"),
+                <>
+                  {formatBytes(stats.memory_usage)} / {formatBytes(stats.memory_limit)}{" "}
+                  <Meter percent={stats.memory_percent} />
+                </>,
+              ],
+              [
+                t("Network rx / tx"),
+                `${formatBytes(stats.network_rx)} / ${formatBytes(stats.network_tx)}`,
+              ],
+              [
+                t("Disk read / write"),
+                `${formatBytes(stats.block_read)} / ${formatBytes(stats.block_write)}`,
+              ],
+              ["PIDs", stats.pids],
+            ]}
+          />
+        </section>
+      )}
 
       <section className="section">
         <h2>{t("Networks")}</h2>
@@ -126,20 +168,9 @@ export default function OverviewTab({
         {detail.env.length === 0 ? (
           <div className="empty">{t("No environment variables.")}</div>
         ) : (
-          <table className="projects-table">
-            <tbody>
-              {detail.env.map((variable) => (
-                <tr key={variable.key}>
-                  <td>
-                    <code>{variable.key}</code>
-                  </td>
-                  <td className="break-all">
-                    <code>{variable.value}</code>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <KeyValueTable
+            rows={detail.env.map((variable) => [variable.key, <code>{variable.value}</code>])}
+          />
         )}
       </section>
 
@@ -148,18 +179,7 @@ export default function OverviewTab({
           <summary>
             <strong>{t("Labels")}</strong> <span className="muted">({labels.length})</span>
           </summary>
-          <table className="projects-table">
-            <tbody>
-              {labels.map(([key, value]) => (
-                <tr key={key}>
-                  <td>
-                    <code>{key}</code>
-                  </td>
-                  <td className="break-all">{value}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <KeyValueTable rows={labels} />
         </details>
       </section>
 

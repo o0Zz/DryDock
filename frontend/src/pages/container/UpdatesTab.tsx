@@ -10,7 +10,7 @@ import { formatDate, shortCommit } from "../../format";
 import { useJobs } from "../../hooks/useJobs";
 import { useT } from "../../i18n";
 import type { ContainerDetail as ContainerDetailData, Project, UpdateSummary } from "../../types";
-import { Facts } from "./OverviewTab";
+import { Facts } from "../../components/Fact";
 import Messages, { Loading } from "../../components/Messages";
 
 /** Container › Updates: the last update check of its image, and how to apply one. */

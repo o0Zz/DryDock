@@ -19,7 +19,6 @@ import HealthBadge from "../components/HealthBadge";
 import ImageName from "../components/ImageName";
 import JobList from "../components/JobList";
 
-import Meter from "../components/Meter";
 import Tabs from "../components/Tabs";
 import { hasUpdate } from "../components/UpdateBadge";
 import {
@@ -329,49 +328,14 @@ export default function ContainerDetail() {
         onChange={setTab}
       />
 
-      {tab === "overview" && <OverviewTab detail={detail} isAdmin={!!user?.is_admin} web={web} />}
+      {tab === "overview" && (
+        <OverviewTab detail={detail} isAdmin={!!user?.is_admin} web={web} stats={liveStats} />
+      )}
       {tab === "logs" && (
         <LogsTab title={detail.name} url={`/api/logs/container/${detail.id}?tail=200`} />
       )}
       {tab === "cves" && <CvesTab image={detail.image} imageId={detail.image_id} />}
       {tab === "updates" && <UpdatesTab container={detail} project={project} />}
-
-      {liveStats && tab === "overview" && (
-        <section className="section">
-          <h2>{t("Resources")}</h2>
-          <ul className="fact-list">
-            <li>
-              <span>CPU</span>
-              <span>
-                {liveStats.cpu_percent.toFixed(1)}% <Meter percent={liveStats.cpu_percent} />
-              </span>
-            </li>
-            <li>
-              <span>{t("Memory")}</span>
-              <span>
-                {formatBytes(liveStats.memory_usage)} / {formatBytes(liveStats.memory_limit)}
-                <Meter percent={liveStats.memory_percent} />
-              </span>
-            </li>
-            <li>
-              <span>{t("Network rx / tx")}</span>
-              <span>
-                {formatBytes(liveStats.network_rx)} / {formatBytes(liveStats.network_tx)}
-              </span>
-            </li>
-            <li>
-              <span>{t("Disk read / write")}</span>
-              <span>
-                {formatBytes(liveStats.block_read)} / {formatBytes(liveStats.block_write)}
-              </span>
-            </li>
-            <li>
-              <span>PIDs</span>
-              <span>{liveStats.pids ?? "—"}</span>
-            </li>
-          </ul>
-        </section>
-      )}
 
       {showConsole && (
         <Suspense fallback={null}>
