@@ -18,6 +18,7 @@ import { useHostUsage } from "../hooks/useHostUsage";
 import { useLoad } from "../hooks/useLoad";
 import { useT, type Translate } from "../i18n";
 import type { DashboardStats, HostInfo, HostUsage } from "../types";
+import PageHeader from "../components/PageHeader";
 
 type Tone = "danger" | "warn" | "ok";
 
@@ -79,8 +80,7 @@ function HostFacts({ host, usage }: { host: HostInfo | null; usage: HostUsage | 
     <ul className="fact-list">
       {cpu !== null && (
         <Fact label={t("CPU usage")}>
-          {cpu.toFixed(0)} %
-          {load !== null && ` (${t("load {load}", { load: load.toFixed(2) })})`}
+          {cpu.toFixed(0)} %{load !== null && ` (${t("load {load}", { load: load.toFixed(2) })})`}
         </Fact>
       )}
       {used !== null && total && (
@@ -233,14 +233,15 @@ export default function Dashboard() {
   const { data: stats, error } = useLoad(api.dashboard, []);
   const usage = useHostUsage();
 
-  if (error) return <div className="error">{t("Failed to load dashboard: {error}", { error })}</div>;
+  if (error)
+    return <div className="error">{t("Failed to load dashboard: {error}", { error })}</div>;
   if (!stats) return <div>{t("Loading…")}</div>;
 
   const unhealthy = stats.unhealthy_containers.length;
 
   return (
     <div>
-      <h1>{t("Dashboard")}</h1>
+      <PageHeader title={t("Dashboard")} />
 
       {stats.docker_error && (
         <div className="error">
@@ -310,7 +311,12 @@ export default function Dashboard() {
           label={t("Images scanned")}
           to="/images"
         />
-        <Stat icon={<HardDrive size={22} />} value={stats.volumes} label={t("Volumes")} to="/volumes" />
+        <Stat
+          icon={<HardDrive size={22} />}
+          value={stats.volumes}
+          label={t("Volumes")}
+          to="/volumes"
+        />
         <Stat
           icon={<Server size={22} />}
           value={stats.host_updates ?? "—"}
@@ -325,11 +331,7 @@ export default function Dashboard() {
             ) : undefined
           }
           tone={
-            stats.host_security_updates > 0
-              ? "danger"
-              : stats.host_updates
-                ? "warn"
-                : undefined
+            stats.host_security_updates > 0 ? "danger" : stats.host_updates ? "warn" : undefined
           }
           to="/host"
         />

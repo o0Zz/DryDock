@@ -4,7 +4,6 @@
   "After a {scheduled} run, DryDock POSTs a JSON summary to this URL. Manual runs never notify.": "Après une exécution {scheduled}, DryDock envoie un résumé JSON (POST) à cette URL. Les exécutions manuelles ne notifient jamais.",
   "scheduled": "planifiée",
   "Set with {variables} environment variables; restart to change.": "Définis par les variables d'environnement {variables} ; redémarrer pour les modifier.",
-  "Reload": "Recharger",
   "You are signed in as a standard user — these settings are read-only.": "Vous êtes connecté en tant qu'utilisateur standard — ces paramètres sont en lecture seule.",
   "Runs a Trivy scan across every image used by a running container.": "Lance une analyse Trivy sur chaque image utilisée par un conteneur en marche.",
   "Compares each image digest against its registry. No layers are downloaded.": "Compare le digest de chaque image avec son registre. Aucune couche n'est téléchargée.",

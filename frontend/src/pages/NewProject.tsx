@@ -1,6 +1,6 @@
 import { Plus } from "lucide-react";
 import { lazy, Suspense, useEffect, useState, type FormEvent } from "react";
-import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import { useAuth } from "../auth";
 import { useT } from "../i18n";
@@ -11,6 +11,7 @@ import {
   type CertSetup,
   type StackTemplate,
 } from "../stackTemplates";
+import PageHeader from "../components/PageHeader";
 
 const YamlEditor = lazy(() => import("../components/YamlEditor"));
 
@@ -85,7 +86,10 @@ export default function NewProject() {
     try {
       const project = await api.createProject(name, content);
       if (template.env && user?.is_admin) {
-        await api.putEnv(project.id, template.env(cert).replace("{domain}", domain || "example.org"));
+        await api.putEnv(
+          project.id,
+          template.env(cert).replace("{domain}", domain || "example.org"),
+        );
       }
       navigate(`/projects/${project.id}`);
     } catch (createError) {
@@ -98,10 +102,7 @@ export default function NewProject() {
 
   return (
     <div>
-      <div className="row-between">
-        <h1>{t("New stack")}</h1>
-        <Link to="/projects">{t("Back to stacks")}</Link>
-      </div>
+      <PageHeader title={t("New stack")} back={{ to: "/projects", label: t("Stacks") }} />
       <form className="new-stack-form" onSubmit={onSubmit}>
         <label>
           {t("Template")}{" "}
@@ -163,8 +164,8 @@ export default function NewProject() {
           />
           <div className="muted">
             {t("Creates")} <code>{name || t("<name>")}/docker-compose.yml</code>{" "}
-            {t("in the repo. Lowercase letters, digits,")} <code>-</code> {t("and")}{" "}
-            <code>_</code> {t("only.")}
+            {t("in the repo. Lowercase letters, digits,")} <code>-</code> {t("and")} <code>_</code>{" "}
+            {t("only.")}
           </div>
         </label>
         <Suspense fallback={<div className="empty">{t("Loading editor…")}</div>}>

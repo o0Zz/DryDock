@@ -1,4 +1,4 @@
-import { ArrowUpCircle, RefreshCw, ShieldAlert, ShieldCheck, Trash2, X } from "lucide-react";
+import { ArrowUpCircle, ShieldAlert, ShieldCheck, Trash2, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api } from "../api";
 import ActionMenu from "../components/ActionMenu";
@@ -15,6 +15,7 @@ import { useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { LocalImage, ScanDetail, ScanSummary, UpdateSummary } from "../types";
+import PageHeader, { RefreshButton } from "../components/PageHeader";
 
 interface ImageRow {
   image: string;
@@ -231,59 +232,50 @@ export default function Images() {
 
   return (
     <div>
-      <div className="row-between">
-        <h1>{t("Images")}</h1>
-        <div className="button-row inline">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            title={t("Trivy scan of every image used by a running container")}
-            onClick={() => start(api.scanRunning)}
-          >
-            <ShieldCheck size={15} /> {t("Scan running")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            title={t("Trivy scan of every image referenced by a Compose file")}
-            onClick={() => start(api.scanCompose)}
-          >
-            <ShieldCheck size={15} /> {t("Scan Compose")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy}
-            title={t("Compare local image digests against their registries")}
-            onClick={() => start(() => api.checkUpdates())}
-          >
-            <ArrowUpCircle size={15} /> {t("Check updates")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={removing || busy}
-            title={t("Remove every image no container uses")}
-            onClick={onPrune}
-          >
-            <Trash2 size={15} /> {t("Prune")}
-          </button>
-          <button
-            type="button"
-            className="secondary icon-only"
-            title={t("Refresh")}
-            aria-label={t("Refresh")}
-            onClick={() => {
-              load();
-              loadImages();
-            }}
-          >
-            <RefreshCw size={15} />
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title={t("Images")}
+        actions={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              title={t("Trivy scan of every image used by a running container")}
+              onClick={() => start(api.scanRunning)}
+            >
+              <ShieldCheck size={15} /> {t("Scan running")}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              title={t("Trivy scan of every image referenced by a Compose file")}
+              onClick={() => start(api.scanCompose)}
+            >
+              <ShieldCheck size={15} /> {t("Scan Compose")}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy}
+              title={t("Compare local image digests against their registries")}
+              onClick={() => start(() => api.checkUpdates())}
+            >
+              <ArrowUpCircle size={15} /> {t("Check updates")}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={removing || busy}
+              title={t("Remove every image no container uses")}
+              onClick={onPrune}
+            >
+              <Trash2 size={15} /> {t("Prune")}
+            </button>
+            <RefreshButton onClick={onJobSettled} />
+          </>
+        }
+      />
 
       <JobList jobs={jobs} onDismiss={dismiss} />
       {error && <div className="error">{error}</div>}

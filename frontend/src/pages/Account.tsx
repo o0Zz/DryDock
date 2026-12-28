@@ -3,6 +3,7 @@ import { useAuth } from "../auth";
 import ApiTokens from "../components/ApiTokens";
 import ChangePassword from "../components/ChangePassword";
 import { LANGUAGES, useI18n } from "../i18n";
+import PageHeader from "../components/PageHeader";
 
 /** The signed-in user's own page: password, API tokens, preferences. Settings is server-wide. */
 export default function Account() {
@@ -12,7 +13,7 @@ export default function Account() {
 
   return (
     <div>
-      <h1>{t("Your account")}</h1>
+      <PageHeader title={t("Your account")} />
 
       <div className="account-header">
         <span className="user-avatar large" aria-hidden>

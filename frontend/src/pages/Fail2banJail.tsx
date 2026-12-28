@@ -25,6 +25,7 @@ import type {
   Fail2banPlan,
   Fail2banTestResult,
 } from "../types";
+import PageHeader from "../components/PageHeader";
 
 const SECURITY = "/proxy?tab=security";
 const JAIL_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$/;
@@ -68,11 +69,7 @@ export default function Fail2banJail() {
       {error && <pre className="error">{error}</pre>}
       {!jails && !error && <div className="empty">{t("Loading…")}</div>}
       {jails && creating && !jail && (
-        <NewJailForm
-          jails={jails}
-          from={searchParams.get("from") ?? ""}
-          onReady={setJail}
-        />
+        <NewJailForm jails={jails} from={searchParams.get("from") ?? ""} onReady={setJail} />
       )}
       {jail && (
         <JailEditor
@@ -128,7 +125,7 @@ function NewJailForm({
 
   return (
     <>
-      <h1>{t("New jail")}</h1>
+      <PageHeader title={t("New jail")} />
       <form className="fail2ban-fields" onSubmit={(event) => void submit(event)}>
         <label className="field">
           {t("Name")}
@@ -140,7 +137,9 @@ function NewJailForm({
           />
           {name && !free && (
             <span className="error-text">
-              {taken.includes(name) ? t("A jail already has this name.") : t("Letters, digits, . _ and - only.")}
+              {taken.includes(name)
+                ? t("A jail already has this name.")
+                : t("Letters, digits, . _ and - only.")}
             </span>
           )}
         </label>
@@ -180,7 +179,9 @@ function NewJailForm({
                 value={banHook}
                 onChange={(event) => setBanHook(event.target.value as "forward" | "input")}
               >
-                <option value="forward">{t("Ban forwarded traffic (ports published by Docker)")}</option>
+                <option value="forward">
+                  {t("Ban forwarded traffic (ports published by Docker)")}
+                </option>
                 <option value="input">{t("Ban input traffic (host network)")}</option>
               </select>
             </label>
@@ -289,58 +290,67 @@ function JailEditor({
 
   return (
     <>
-      <div className="row-between">
-        <h1>
-          {jail.name} {isNew && <span className="badge paused">{t("new")}</span>}
-          {!isNew && (
-            <span className={`badge ${jail.enabled ? "running" : ""}`}>
-              {jail.enabled ? t("On") : t("Off")}
-            </span>
-          )}
-          {jail.managed && !isNew && <span className="badge">DryDock</span>}
-        </h1>
-        <div className="button-row inline">
-          <button
-            type="button"
-            className="secondary"
-            disabled={busy !== null || journal || !jail.filter || jail.logpath.length === 0 || removing}
-            title={
-              journal
-                ? t("The systemd backend reads the journal: test it on the host.")
-                : t("Run the filter, as edited, over the end of the log")
-            }
-            onClick={() => void runTest()}
-          >
-            <FlaskConical size={15} /> {t("Test")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            title={t("The whole text, to paste into an AI")}
-            onClick={() => void copy()}
-          >
-            <Copy size={15} /> {copied ? t("Copied") : t("Copy")}
-          </button>
-          {jail.managed && !isNew && (
+      <PageHeader
+        title={jail.name}
+        badges={
+          <>
+            {isNew && <span className="badge paused">{t("new")}</span>}
+            {!isNew && (
+              <span className={`badge ${jail.enabled ? "running" : ""}`}>
+                {jail.enabled ? t("On") : t("Off")}
+              </span>
+            )}
+            {jail.managed && !isNew && <span className="badge">DryDock</span>}
+          </>
+        }
+        sub={
+          !isNew && (
+            <>
+              <code title={reads.title}>{reads.label}</code> · {ruleText(jail)}
+            </>
+          )
+        }
+        actions={
+          <>
             <button
               type="button"
               className="secondary"
-              onClick={() => {
-                setRemoving(!removing);
-                setPlan(null);
-              }}
+              disabled={
+                busy !== null || journal || !jail.filter || jail.logpath.length === 0 || removing
+              }
+              title={
+                journal
+                  ? t("The systemd backend reads the journal: test it on the host.")
+                  : t("Run the filter, as edited, over the end of the log")
+              }
+              onClick={() => void runTest()}
             >
-              {removing ? <Undo2 size={15} /> : <Trash2 size={15} />}{" "}
-              {removing ? t("Keep") : t("Remove")}
+              <FlaskConical size={15} /> {t("Test")}
             </button>
-          )}
-        </div>
-      </div>
-      {!isNew && (
-        <p className="muted">
-          <code title={reads.title}>{reads.label}</code> · {ruleText(jail)}
-        </p>
-      )}
+            <button
+              type="button"
+              className="secondary"
+              title={t("The whole text, to paste into an AI")}
+              onClick={() => void copy()}
+            >
+              <Copy size={15} /> {copied ? t("Copied") : t("Copy")}
+            </button>
+            {jail.managed && !isNew && (
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => {
+                  setRemoving(!removing);
+                  setPlan(null);
+                }}
+              >
+                {removing ? <Undo2 size={15} /> : <Trash2 size={15} />}{" "}
+                {removing ? t("Keep") : t("Remove")}
+              </button>
+            )}
+          </>
+        }
+      />
       {typeof test === "string" && <pre className="error">{test}</pre>}
       {test !== null && typeof test !== "string" && <TestResult result={test} />}
 

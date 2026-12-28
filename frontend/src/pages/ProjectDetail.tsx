@@ -1,6 +1,5 @@
 import {
   ArrowUpCircle,
-  ChevronLeft,
   Copy,
   FileCode2,
   KeyRound,
@@ -56,6 +55,7 @@ import {
   stackQuickRestart,
 } from "../stackActions";
 import type { Project, ProjectAction } from "../types";
+import PageHeader from "../components/PageHeader";
 
 // CodeMirror is by far the heaviest dependency in the bundle, so it loads on demand.
 const YamlEditor = lazy(() => import("../components/YamlEditor"));
@@ -336,93 +336,87 @@ export default function ProjectDetail() {
 
   return (
     <div>
-      <div className="crumb">
-        <Link to="/projects">
-          <ChevronLeft size={15} /> {t("Stacks")}
-        </Link>
-      </div>
-      <div className="row-between page-header">
-        <div className="page-title">
-          <AppIcon name={project.name} source={projectIcon(project)} />
-          <div>
-            <div className="page-title-line">
-              <h1>{project.name}</h1>
-              <StackStatus project={project} />
-              <StackCvesBadge project={project} scans={scans} hideEmpty />
-              {outdated && (
-                <span className="badge paused">
-                  <ArrowUpCircle size={12} /> {t("update")}
-                </span>
-              )}
-            </div>
-            <div className="muted">
-              <code>{project.relative_path}</code>
-            </div>
-          </div>
-        </div>
-        <div className="row-actions">
-          {stackBusy && <span className="muted">{stackBusy}</span>}
-          {busyAction && (
-            <span className="muted">
-              {t("{action}…", { action: t(STACK_ACTION_LABELS[busyAction]) })}
-            </span>
-          )}
-          {quickRestart && (
+      <PageHeader
+        back={{ to: "/projects", label: t("Stacks") }}
+        icon={<AppIcon name={project.name} source={projectIcon(project)} />}
+        title={project.name}
+        badges={
+          <>
+            <StackStatus project={project} />
+            <StackCvesBadge project={project} scans={scans} hideEmpty />
+            {outdated && (
+              <span className="badge paused">
+                <ArrowUpCircle size={12} /> {t("update")}
+              </span>
+            )}
+          </>
+        }
+        sub={<code>{project.relative_path}</code>}
+        actions={
+          <>
+            {stackBusy && <span className="muted">{stackBusy}</span>}
+            {busyAction && (
+              <span className="muted">
+                {t("{action}…", { action: t(STACK_ACTION_LABELS[busyAction]) })}
+              </span>
+            )}
+            {quickRestart && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={busyAction !== undefined}
+                title={t(STACK_ACTION_HINTS.reload)}
+                onClick={() => void runAction("reload")}
+              >
+                <RotateCw size={15} /> {t(STACK_ACTION_LABELS.reload)}
+              </button>
+            )}
             <button
               type="button"
-              className="secondary"
+              className={outdated || primary === "up" ? undefined : "secondary"}
               disabled={busyAction !== undefined}
-              title={t(STACK_ACTION_HINTS.reload)}
-              onClick={() => void runAction("reload")}
+              title={t(STACK_ACTION_HINTS[primary])}
+              onClick={() => void runAction(primary)}
             >
-              <RotateCw size={15} /> {t(STACK_ACTION_LABELS.reload)}
+              <PrimaryIcon size={15} /> {t(STACK_ACTION_LABELS[primary])}
             </button>
-          )}
-          <button
-            type="button"
-            className={outdated || primary === "up" ? undefined : "secondary"}
-            disabled={busyAction !== undefined}
-            title={t(STACK_ACTION_HINTS[primary])}
-            onClick={() => void runAction(primary)}
-          >
-            <PrimaryIcon size={15} /> {t(STACK_ACTION_LABELS[primary])}
-          </button>
-          <ActionMenu
-            label={t("More actions for {name}", { name: project.name })}
-            items={[
-              ...stackMenuItems({
-                project,
-                primary,
-                quickRestart,
-                disabled: busyAction !== undefined,
-                run: (action) => void runAction(action),
-                start,
-                t,
-              }),
-              {
-                label: t("Rename…"),
-                icon: PenLine,
-                separator: true,
-                disabled: stackBusy !== null || busyAction !== undefined,
-                onSelect: () => void renameStack(),
-              },
-              {
-                label: t("Duplicate…"),
-                icon: Copy,
-                disabled: stackBusy !== null,
-                onSelect: () => void duplicateStack(),
-              },
-              {
-                label: t("Delete…"),
-                icon: Trash2,
-                danger: true,
-                disabled: stackBusy !== null || busyAction !== undefined,
-                onSelect: () => void deleteStack(),
-              },
-            ]}
-          />
-        </div>
-      </div>
+            <ActionMenu
+              label={t("More actions for {name}", { name: project.name })}
+              items={[
+                ...stackMenuItems({
+                  project,
+                  primary,
+                  quickRestart,
+                  disabled: busyAction !== undefined,
+                  run: (action) => void runAction(action),
+                  start,
+                  t,
+                }),
+                {
+                  label: t("Rename…"),
+                  icon: PenLine,
+                  separator: true,
+                  disabled: stackBusy !== null || busyAction !== undefined,
+                  onSelect: () => void renameStack(),
+                },
+                {
+                  label: t("Duplicate…"),
+                  icon: Copy,
+                  disabled: stackBusy !== null,
+                  onSelect: () => void duplicateStack(),
+                },
+                {
+                  label: t("Delete…"),
+                  icon: Trash2,
+                  danger: true,
+                  disabled: stackBusy !== null || busyAction !== undefined,
+                  onSelect: () => void deleteStack(),
+                },
+              ]}
+            />
+          </>
+        }
+      />
 
       {stackNotice && <div className="output ok padded">{stackNotice}</div>}
       {actionError && <div className="error">{actionError}</div>}

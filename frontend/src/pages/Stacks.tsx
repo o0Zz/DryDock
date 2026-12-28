@@ -1,4 +1,4 @@
-import { ArrowUpCircle, Plus, RefreshCw, ShieldCheck } from "lucide-react";
+import { ArrowUpCircle, Plus, ShieldCheck } from "lucide-react";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../api";
@@ -28,6 +28,7 @@ import { useT } from "../i18n";
 import { matchesQuery, useFilterQuery } from "../pageFilter";
 import { askDelete } from "../stackActions";
 import type { Container, Project } from "../types";
+import PageHeader, { RefreshButton } from "../components/PageHeader";
 
 const EXPANDED_KEY = "drydock.stacks.expanded";
 
@@ -158,9 +159,9 @@ export default function Stacks() {
 
   return (
     <div>
-      <div className="row-between">
-        <div className="button-row inline">
-          <h1>{t("Stacks")}</h1>
+      <PageHeader
+        title={t("Stacks")}
+        badges={
           <div className="segmented" role="group" aria-label={t("View")}>
             <button
               type="button"
@@ -179,40 +180,34 @@ export default function Stacks() {
               {t("All containers")}
             </button>
           </div>
-        </div>
-        <div className="button-row inline">
-          <button
-            type="button"
-            className="secondary"
-            disabled={jobsRunning}
-            title={t("Run a Trivy CVE scan on every running image")}
-            onClick={() => start(api.scanRunning)}
-          >
-            <ShieldCheck size={15} /> {t("Scan all for CVEs")}
-          </button>
-          <button
-            type="button"
-            className="secondary"
-            disabled={jobsRunning}
-            title={t("Compare every image digest against its registry")}
-            onClick={() => start(() => api.checkUpdates())}
-          >
-            <ArrowUpCircle size={15} /> {t("Check updates")}
-          </button>
-          <button
-            type="button"
-            className="secondary icon-only"
-            title={t("Refresh")}
-            aria-label={t("Refresh")}
-            onClick={onJobSettled}
-          >
-            <RefreshCw size={15} />
-          </button>
-          <button type="button" onClick={() => navigate("/projects/new")}>
-            <Plus size={15} /> {t("New stack")}
-          </button>
-        </div>
-      </div>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={jobsRunning}
+              title={t("Run a Trivy CVE scan on every running image")}
+              onClick={() => start(api.scanRunning)}
+            >
+              <ShieldCheck size={15} /> {t("Scan all for CVEs")}
+            </button>
+            <button
+              type="button"
+              className="secondary"
+              disabled={jobsRunning}
+              title={t("Compare every image digest against its registry")}
+              onClick={() => start(() => api.checkUpdates())}
+            >
+              <ArrowUpCircle size={15} /> {t("Check updates")}
+            </button>
+            <RefreshButton onClick={onJobSettled} />
+            <button type="button" onClick={() => navigate("/projects/new")}>
+              <Plus size={15} /> {t("New stack")}
+            </button>
+          </>
+        }
+      />
 
       <JobList jobs={jobs} onDismiss={dismiss} />
       {error && <div className="error">{error}</div>}

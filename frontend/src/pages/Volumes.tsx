@@ -1,4 +1,4 @@
-import { FolderOpen, HardDrive, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { FolderOpen, HardDrive, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
@@ -16,6 +16,7 @@ import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { Volume } from "../types";
+import PageHeader, { RefreshButton } from "../components/PageHeader";
 
 export default function Volumes() {
   const confirm = useConfirm();
@@ -94,26 +95,25 @@ export default function Volumes() {
 
   return (
     <div>
-      <div className="row-between">
-        <h1>{t("Volumes")}</h1>
-        <div className="button-row inline">
-          <button type="button" className="secondary" disabled={busy || pruning} onClick={onPrune}>
-            <Trash2 size={15} /> {t("Prune unused")}
-          </button>
-          <button
-            type="button"
-            className="secondary icon-only"
-            title={t("Refresh")}
-            aria-label={t("Refresh")}
-            onClick={refresh}
-          >
-            <RefreshCw size={15} />
-          </button>
-          <button type="button" disabled={busy} onClick={() => void onCreate()}>
-            <Plus size={15} /> {t("New volume")}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title={t("Volumes")}
+        actions={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy || pruning}
+              onClick={onPrune}
+            >
+              <Trash2 size={15} /> {t("Prune unused")}
+            </button>
+            <RefreshButton onClick={refresh} />
+            <button type="button" disabled={busy} onClick={() => void onCreate()}>
+              <Plus size={15} /> {t("New volume")}
+            </button>
+          </>
+        }
+      />
 
       {error && <div className="error">{error}</div>}
       {notice && <div className="output ok padded">{notice}</div>}

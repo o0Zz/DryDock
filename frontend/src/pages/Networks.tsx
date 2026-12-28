@@ -1,4 +1,4 @@
-import { Network, RefreshCw, Trash2 } from "lucide-react";
+import { Network, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { api } from "../api";
 import ActionMenu from "../components/ActionMenu";
@@ -14,6 +14,7 @@ import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { DockerNetwork } from "../types";
+import PageHeader, { RefreshButton } from "../components/PageHeader";
 
 export default function Networks() {
   const confirm = useConfirm();
@@ -85,23 +86,22 @@ export default function Networks() {
 
   return (
     <div>
-      <div className="row-between">
-        <h1>{t("Networks")}</h1>
-        <div className="button-row inline">
-          <button type="button" className="secondary" disabled={busy || pruning} onClick={onPrune}>
-            <Trash2 size={15} /> {t("Prune unused")}
-          </button>
-          <button
-            type="button"
-            className="secondary icon-only"
-            title={t("Refresh")}
-            aria-label={t("Refresh")}
-            onClick={refresh}
-          >
-            <RefreshCw size={15} />
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title={t("Networks")}
+        actions={
+          <>
+            <button
+              type="button"
+              className="secondary"
+              disabled={busy || pruning}
+              onClick={onPrune}
+            >
+              <Trash2 size={15} /> {t("Prune unused")}
+            </button>
+            <RefreshButton onClick={refresh} />
+          </>
+        }
+      />
 
       {error && <div className="error">{error}</div>}
       {notice && <div className="output ok padded">{notice}</div>}

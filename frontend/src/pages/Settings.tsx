@@ -31,6 +31,7 @@ import { useLoad } from "../hooks/useLoad";
 import { useUrlTab } from "../hooks/useUrlTab";
 import { fillElements, msg, useT } from "../i18n";
 import type { SettingsPatch } from "../types";
+import PageHeader, { RefreshButton } from "../components/PageHeader";
 
 type Tab = "schedules" | "credentials" | "ai" | "users" | "logs" | "system";
 
@@ -255,13 +256,11 @@ export default function Settings() {
 
   return (
     <div>
-      <div className="row-between">
-        <h1>{t("Settings")}</h1>
-        <button type="button" className="secondary" onClick={load}>
-          <RefreshCw size={15} /> {t("Reload")}
-        </button>
-      </div>
-      <p className="muted page-subtitle">{t("These settings apply to the whole server.")}</p>
+      <PageHeader
+        title={t("Settings")}
+        sub={t("These settings apply to the whole server.")}
+        actions={<RefreshButton onClick={load} />}
+      />
 
       {error && <div className="error">{error}</div>}
       {notice && <div className="output ok padded">{notice}</div>}

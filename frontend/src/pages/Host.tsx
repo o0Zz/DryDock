@@ -12,6 +12,7 @@ import { useLoad } from "../hooks/useLoad";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { HostPackage, HostUpdates } from "../types";
+import PageHeader from "../components/PageHeader";
 
 // Package lists older than this mean the host no longer runs `apt update`.
 const STALE_LISTS_DAYS = 7;
@@ -28,11 +29,7 @@ function Command({ command }: { command: string }) {
     <div className="output padded">
       <div className="row-between">
         <pre style={{ margin: 0 }}>{command}</pre>
-        <button
-          type="button"
-          className="secondary small"
-          onClick={() => void copyText(command)}
-        >
+        <button type="button" className="secondary small" onClick={() => void copyText(command)}>
           <Copy size={14} /> {t("Copy")}
         </button>
       </div>
@@ -170,14 +167,14 @@ export default function Host() {
 
   return (
     <div>
-      <div className="row-between">
-        <h1>{t("Host")}</h1>
-        <div className="button-row">
+      <PageHeader
+        title={t("Host")}
+        actions={
           <button type="button" disabled={checking} onClick={() => start(api.checkHostUpdates)}>
             <RefreshCw size={15} /> {t("Check updates")}
           </button>
-        </div>
-      </div>
+        }
+      />
 
       {error && <div className="error">{error}</div>}
       <JobList jobs={checkJobs} onDismiss={dismiss} />

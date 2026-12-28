@@ -944,10 +944,11 @@ a.button.small.icon-only { padding: 0.25rem 0.35rem; line-height: 0; }
 .segmented button { border-radius: 0; }
 .segmented button:first-child { border-radius: 6px 0 0 6px; }
 .segmented button:last-child { border-radius: 0 6px 6px 0; }
-.row-between .button-row.inline h1 { margin: 0; }
 
 /* Stack and container pages: icon, name and badges, then the actions. */
-.page-header { align-items: flex-start; }
+.page-header { align-items: flex-start; gap: 0.75rem; margin-bottom: 1rem; }
+.page-header .row-actions { flex-wrap: wrap; }
+.page-sub { margin-top: 0.15rem; }
 .page-title { display: flex; align-items: center; gap: 0.75rem; min-width: 0; }
 .page-title .app-icon { width: 36px; height: 36px; flex-shrink: 0; border-radius: 8px; }
 .page-title .app-icon-letter { font-size: 1rem; }

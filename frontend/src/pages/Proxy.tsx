@@ -6,7 +6,6 @@ import {
   FileCode2,
   Layers,
   Plus,
-  RefreshCw,
   Route,
   Save,
   Settings2,
@@ -29,6 +28,7 @@ import { useUrlTab } from "../hooks/useUrlTab";
 import { useT } from "../i18n";
 import { PROXY_TEMPLATES } from "../stackTemplates";
 import type { Project, ProxyContainer, ProxyOverview, ProxyRoute } from "../types";
+import PageHeader, { RefreshButton } from "../components/PageHeader";
 
 // Product names, the same in every language.
 const PROXY_NAMES: Record<string, string> = { traefik: "Traefik" };
@@ -91,10 +91,10 @@ export default function Proxy() {
 
   return (
     <div>
-      <div className="row-between page-header">
-        <div className="page-title-line">
-          <h1>{t("Proxy")}</h1>
-          {proxy.docker_available ? (
+      <PageHeader
+        title={t("Proxy")}
+        badges={
+          proxy.docker_available ? (
             <>
               <ContainerBadge label={proxyName} container={proxy.container} />
               <ContainerBadge label={t("Proxy sync")} container={proxy.sync} />
@@ -112,21 +112,10 @@ export default function Proxy() {
             </>
           ) : (
             <span className="badge exited">{t("Docker is unreachable")}</span>
-          )}
-        </div>
-        <div className="row-actions">
-          <button
-            type="button"
-            className="secondary icon-only"
-            title={t("Reload")}
-            aria-label={t("Reload")}
-            disabled={reloading}
-            onClick={() => void reload()}
-          >
-            <RefreshCw size={15} className={reloading ? "spin" : undefined} />
-          </button>
-        </div>
-      </div>
+          )
+        }
+        actions={<RefreshButton busy={reloading} onClick={reload} />}
+      />
       {error && <div className="error">{error}</div>}
 
       <Tabs

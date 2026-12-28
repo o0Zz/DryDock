@@ -1,12 +1,13 @@
-import { ChevronLeft, Download, File, FileSymlink, Folder, RefreshCw } from "lucide-react";
+import { Download, File, FileSymlink, Folder } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { Link, useParams, useSearchParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import { api } from "../api";
 import SortHeader from "../components/SortHeader";
 import { formatBytes, formatDate } from "../format";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { VolumeEntry, VolumeListing } from "../types";
+import PageHeader, { RefreshButton } from "../components/PageHeader";
 
 const ENTRY_ICONS = { dir: Folder, file: File, link: FileSymlink, other: File };
 
@@ -88,21 +89,12 @@ export default function VolumeFiles() {
 
   return (
     <div>
-      <div className="crumb">
-        <Link to="/volumes">
-          <ChevronLeft size={15} /> {t("Volumes")}
-        </Link>
-      </div>
-      <div className="row-between">
-        <h1>
-          {name} <span className="badge">{t("read-only")}</span>
-        </h1>
-        <div className="button-row inline">
-          <button type="button" className="secondary" disabled={loading} onClick={load}>
-            <RefreshCw size={15} /> {t("Refresh")}
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        back={{ to: "/volumes", label: t("Volumes") }}
+        title={name}
+        badges={<span className="badge">{t("read-only")}</span>}
+        actions={<RefreshButton busy={loading} onClick={load} />}
+      />
 
       <div className="muted" style={{ marginBottom: "0.75rem" }}>
         <button type="button" className="linklike" onClick={() => open("/")}>

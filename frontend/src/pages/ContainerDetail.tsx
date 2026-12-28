@@ -48,6 +48,8 @@ import type {
 import CvesTab from "./container/CvesTab";
 import OverviewTab from "./container/OverviewTab";
 import UpdatesTab from "./container/UpdatesTab";
+import PageHeader from "../components/PageHeader";
+import AppIcon, { containerIcon } from "../components/AppIcon";
 
 const TABS = [
   { key: "overview", label: msg("Overview"), icon: Info },
@@ -212,107 +214,114 @@ export default function ContainerDetail() {
 
   return (
     <div>
-      <div className="crumb">
-        {project ? (
+      <PageHeader
+        crumb={
+          project ? (
+            <>
+              <Link to="/projects">{t("Stacks")}</Link>
+              {" › "}
+              <Link to={`/projects/${project.id}`}>{project.name}</Link>
+              {detail.compose_service && ` › ${detail.compose_service}`}
+            </>
+          ) : (
+            <Link to="/projects?view=containers">
+              <ChevronLeft size={15} /> {t("All containers")}
+            </Link>
+          )
+        }
+        icon={<AppIcon name={detail.name} source={containerIcon(detail)} />}
+        title={detail.name}
+        badges={
           <>
-            <Link to="/projects">{t("Stacks")}</Link>
-            {" › "}
-            <Link to={`/projects/${project.id}`}>{project.name}</Link>
-            {detail.compose_service && ` › ${detail.compose_service}`}
+            <span className={`badge ${detail.state}`}>
+              <Circle size={8} fill="currentColor" /> {t(containerStateLabel(detail.state))}
+            </span>
+            <HealthBadge health={detail.health} />
           </>
-        ) : (
-          <Link to="/projects?view=containers">
-            <ChevronLeft size={15} /> {t("All containers")}
-          </Link>
-        )}
-      </div>
-      <div className="row-between">
-        <h1>
-          {detail.name}{" "}
-          <span className={`badge ${detail.state}`}>
-            <Circle size={8} fill="currentColor" /> {t(containerStateLabel(detail.state))}
-          </span>
-          <HealthBadge health={detail.health} />
-        </h1>
-        <div className="row-actions">
-          <OpenWebButton web={web} />
-          {detail.compose_service && (
-            <button
-              type="button"
-              className={hasUpdate(headerUpdate) ? undefined : "secondary"}
-              title={t("Pull or rebuild the image, then recreate this container")}
-              disabled={updatingThis}
-              onClick={() => void updateThis()}
-            >
-              <ArrowUpCircle size={15} /> {updatingThis ? t("Updating…") : t("Update")}
-            </button>
-          )}
-          {stateActions.slice(0, 1).map((action) => {
-            const Icon = CONTAINER_ACTION_ICONS[action];
-            const label = t(CONTAINER_ACTION_LABELS[action]);
-            return (
+        }
+        sub={
+          <>
+            <code>
+              <ImageName image={detail.image} version={detail.image_version} />
+            </code>
+            {project && (
+              <>
+                {" · "}
+                {t("stack")} <Link to={`/projects/${project.id}`}>{project.name}</Link>
+                {detail.compose_service && ` / ${detail.compose_service}`}
+              </>
+            )}
+            {liveStats && (
+              <>
+                {" · CPU "}
+                {liveStats.cpu_percent.toFixed(1)}% · RAM {formatBytes(liveStats.memory_usage)} /{" "}
+                {formatBytes(liveStats.memory_limit)}
+              </>
+            )}
+          </>
+        }
+        actions={
+          <>
+            <OpenWebButton web={web} />
+            {detail.compose_service && (
               <button
-                key={action}
                 type="button"
-                className={action === "kill" ? "secondary kill-now" : "secondary"}
-                // The kill that replaces a waiting stop stays clickable.
-                disabled={busy !== null && !(action === "kill" && busy === "stop")}
-                onClick={() => runAction(action)}
+                className={hasUpdate(headerUpdate) ? undefined : "secondary"}
+                title={t("Pull or rebuild the image, then recreate this container")}
+                disabled={updatingThis}
+                onClick={() => void updateThis()}
               >
-                <Icon size={15} /> {busy === action ? t("{action}…", { action: label }) : label}
+                <ArrowUpCircle size={15} /> {updatingThis ? t("Updating…") : t("Update")}
               </button>
-            );
-          })}
-          <ActionMenu
-            label={t("More actions for {name}", { name: detail.name })}
-            items={[
-              ...stateActions.slice(1).map((action) => ({
-                label: t(CONTAINER_ACTION_LABELS[action]),
-                icon: CONTAINER_ACTION_ICONS[action],
-                danger: action === "kill",
-                disabled: busy !== null && !(action === "kill" && busy === "stop"),
-                onSelect: () => void runAction(action),
-              })),
-              user?.is_admin &&
-                detail.state === "running" && {
-                  label: t("Console"),
-                  icon: SquareTerminal,
-                  onSelect: () => setShowConsole(true),
+            )}
+            {stateActions.slice(0, 1).map((action) => {
+              const Icon = CONTAINER_ACTION_ICONS[action];
+              const label = t(CONTAINER_ACTION_LABELS[action]);
+              return (
+                <button
+                  key={action}
+                  type="button"
+                  className={action === "kill" ? "secondary kill-now" : "secondary"}
+                  // The kill that replaces a waiting stop stays clickable.
+                  disabled={busy !== null && !(action === "kill" && busy === "stop")}
+                  onClick={() => runAction(action)}
+                >
+                  <Icon size={15} /> {busy === action ? t("{action}…", { action: label }) : label}
+                </button>
+              );
+            })}
+            <ActionMenu
+              label={t("More actions for {name}", { name: detail.name })}
+              items={[
+                ...stateActions.slice(1).map((action) => ({
+                  label: t(CONTAINER_ACTION_LABELS[action]),
+                  icon: CONTAINER_ACTION_ICONS[action],
+                  danger: action === "kill",
+                  disabled: busy !== null && !(action === "kill" && busy === "stop"),
+                  onSelect: () => void runAction(action),
+                })),
+                user?.is_admin &&
+                  detail.state === "running" && {
+                    label: t("Console"),
+                    icon: SquareTerminal,
+                    onSelect: () => setShowConsole(true),
+                  },
+                {
+                  label: t("Rename…"),
+                  icon: Pencil,
+                  onSelect: () => void rename(),
                 },
-              {
-                label: t("Rename…"),
-                icon: Pencil,
-                onSelect: () => void rename(),
-              },
-              {
-                label: t("Refresh"),
-                icon: RefreshCw,
-                separator: true,
-                onSelect: load,
-              },
-            ]}
-          />
-        </div>
-      </div>
-      <div className="muted">
-        <code>
-          <ImageName image={detail.image} version={detail.image_version} />
-        </code>
-        {project && (
-          <>
-            {" · "}
-            {t("stack")} <Link to={`/projects/${project.id}`}>{project.name}</Link>
-            {detail.compose_service && ` / ${detail.compose_service}`}
+                {
+                  label: t("Refresh"),
+                  icon: RefreshCw,
+                  separator: true,
+                  onSelect: load,
+                },
+              ]}
+            />
           </>
-        )}
-        {liveStats && (
-          <>
-            {" · CPU "}
-            {liveStats.cpu_percent.toFixed(1)}% · RAM {formatBytes(liveStats.memory_usage)} /{" "}
-            {formatBytes(liveStats.memory_limit)}
-          </>
-        )}
-      </div>
+        }
+      />
       {error && <div className="error">{error}</div>}
       <JobList jobs={jobs} onDismiss={dismiss} />
 
