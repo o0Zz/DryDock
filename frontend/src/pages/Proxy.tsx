@@ -1,10 +1,9 @@
-import { CheckCircle2, CircleAlert, Route, Settings2, ShieldBan } from "lucide-react";
+import { CheckCircle2, CircleAlert, Route, Settings2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api";
 import { useLoad } from "../hooks/useLoad";
 import { useAuth } from "../auth";
-import ProxySecurity from "../components/ProxySecurity";
 import Tabs from "../components/Tabs";
 import { useUrlTab } from "../hooks/useUrlTab";
 import { useT } from "../i18n";
@@ -18,12 +17,12 @@ import ProxySettings from "./proxy/SettingsTab";
 // Product names, the same in every language.
 const PROXY_NAMES: Record<string, string> = { traefik: "Traefik" };
 
-type Tab = "routes" | "security" | "settings";
+type Tab = "routes" | "settings";
 
 /**
  * Expose: which host name leads to which stack and service, and whether the proxy runs.
- * The Security tab (admin) holds what protects it: fail2ban on its access log and the
- * IP blocklist. The Settings tab holds the domain and the network.
+ * The Settings tab holds the domain and the network. What protects it (fail2ban, the IP
+ * blocklist) is on the Security page.
  */
 const NO_PROJECTS: Project[] = [];
 
@@ -31,17 +30,11 @@ export default function Proxy() {
   const t = useT();
   const { user } = useAuth();
   // In the URL, so a reload or a link from another page opens the same tab.
-  const [tab, setTab] = useUrlTab<Tab>(
-    user?.is_admin ? ["routes", "security", "settings"] : ["routes", "settings"],
-    "routes",
-  );
+  const [tab, setTab] = useUrlTab<Tab>(["routes", "settings"], "routes");
   const { data: proxy, error, reload: loadProxy } = useLoad(api.getProxy, []);
   // Only for the app icons of the routes: best effort.
   const { data: projects = NO_PROJECTS, reload: loadProjects } = useLoad(api.listProjects, []);
   const [reloading, setReloading] = useState(false);
-  // The Security tab loads its own parts (bans, jails, blocklist): a new key remounts it,
-  // so Reload reads all of them from the host again.
-  const [securityKey, setSecurityKey] = useState(0);
 
   const load = useCallback(async (): Promise<void> => {
     await Promise.all([loadProxy(), loadProjects()]);
@@ -49,7 +42,6 @@ export default function Proxy() {
 
   async function reload(): Promise<void> {
     setReloading(true);
-    setSecurityKey((key) => key + 1);
     await load();
     setReloading(false);
   }
@@ -94,14 +86,12 @@ export default function Proxy() {
       <Tabs
         items={[
           { id: "routes", label: t("Routes"), icon: Route },
-          { id: "security", label: t("Security"), icon: ShieldBan, hidden: !user?.is_admin },
           { id: "settings", label: t("Settings"), icon: Settings2 },
         ]}
         active={tab}
         onChange={setTab}
       />
 
-      {tab === "security" && <ProxySecurity key={securityKey} />}
       {tab === "settings" && (
         <ProxySettings proxy={proxy} editable={user?.is_admin ?? false} onSaved={load} />
       )}

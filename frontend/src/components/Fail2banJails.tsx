@@ -74,7 +74,7 @@ export default function Fail2banJails({
   return (
     <div className="subsection">
       <div className="button-row">
-        <Link className="button" to="/proxy/jails/new">
+        <Link className="button" to="/security/jails/new">
           <Plus size={15} /> {t("New jail")}
         </Link>
         <button
@@ -123,7 +123,7 @@ export default function Fail2banJails({
             {data.jails.map((jail) => {
               const stats = report?.jails.find((other) => other.name === jail.name);
               const reads = watches(jail);
-              const path = `/proxy/jails/${encodeURIComponent(jail.name)}`;
+              const path = `/security/jails/${encodeURIComponent(jail.name)}`;
               return (
                 <tr key={jail.name}>
                   <td>
@@ -173,7 +173,7 @@ export default function Fail2banJails({
                             label: t("Duplicate…"),
                             icon: Copy,
                             onSelect: () =>
-                              navigate(`/proxy/jails/new?from=${encodeURIComponent(jail.name)}`),
+                              navigate(`/security/jails/new?from=${encodeURIComponent(jail.name)}`),
                           },
                         ]}
                       />

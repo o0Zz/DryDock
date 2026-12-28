@@ -5,7 +5,7 @@ import {
   LayoutDashboard,
   Menu,
   Boxes,
-  Server,
+  ShieldCheck,
   Settings as SettingsIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -19,7 +19,6 @@ import { useT } from "./i18n";
 import ContainerDetail from "./pages/ContainerDetail";
 import Dashboard from "./pages/Dashboard";
 import Fail2banJail from "./pages/Fail2banJail";
-import Host from "./pages/Host";
 import Images from "./pages/Images";
 import Login from "./pages/Login";
 import NewProject from "./pages/NewProject";
@@ -27,6 +26,7 @@ import Networks from "./pages/Networks";
 import ProjectDetail from "./pages/ProjectDetail";
 import Stacks from "./pages/Stacks";
 import Proxy from "./pages/Proxy";
+import Security from "./pages/Security";
 import Account from "./pages/Account";
 import ChangeDefaultPassword from "./pages/ChangeDefaultPassword";
 import Settings from "./pages/Settings";
@@ -108,8 +108,8 @@ export default function App() {
             <Globe size={18} /> {t("Proxy")}
           </NavLink>
           <div className="nav-group">{t("Secure")}</div>
-          <NavLink to="/host">
-            <Server size={18} /> {t("Host")}
+          <NavLink to="/security">
+            <ShieldCheck size={18} /> {t("Security")}
           </NavLink>
           <div className="nav-separator" />
           <NavLink to="/settings">
@@ -129,11 +129,12 @@ export default function App() {
           {user.is_admin && <Route path="/volumes/:name" element={<VolumeFiles />} />}
           <Route path="/networks" element={<Networks />} />
           <Route path="/proxy" element={<Proxy />} />
-          {user.is_admin && <Route path="/proxy/jails/new" element={<Fail2banJail />} />}
-          {user.is_admin && <Route path="/proxy/jails/:name" element={<Fail2banJail />} />}
+          {user.is_admin && <Route path="/security/jails/new" element={<Fail2banJail />} />}
+          {user.is_admin && <Route path="/security/jails/:name" element={<Fail2banJail />} />}
           <Route path="/images" element={<Images />} />
           <Route path="/scans" element={<Navigate to="/images" replace />} />
-          <Route path="/host" element={<Host />} />
+          <Route path="/security" element={<Security />} />
+          <Route path="/host" element={<Navigate to="/security" replace />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/account" element={<Account />} />
           <Route path="/logs" element={<Navigate to="/settings?tab=logs" replace />} />

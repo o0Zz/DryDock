@@ -1,21 +1,20 @@
 import { ShieldBan } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { ApiError, api } from "../api";
-import { formatDate } from "../format";
-import { useSort } from "../hooks/useSort";
-import { translate, useT } from "../i18n";
-import type { Fail2banBan, Fail2banReport } from "../types";
-import Fail2banJails from "./Fail2banJails";
-import IpBlocklist from "./IpBlocklist";
-import SortHeader from "./SortHeader";
-import Messages from "./Messages";
+import { ApiError, api } from "../../api";
+import { formatDate } from "../../format";
+import { useSort } from "../../hooks/useSort";
+import { translate, useT } from "../../i18n";
+import type { Fail2banBan, Fail2banReport } from "../../types";
+import Fail2banJails from "../../components/Fail2banJails";
+import SortHeader from "../../components/SortHeader";
+import Messages from "../../components/Messages";
 
 /**
- * The Proxy page's Security tab (admin only): fail2ban's jails, the known bad IPs, then
- * who is banned now. fail2ban and nftables run on the host; DryDock reads their state
- * and writes their config. A jail opens on its own page to edit.
+ * Security › fail2ban (admin only): the host's jails, then who is banned now. fail2ban
+ * runs on the host; DryDock reads its state and writes its config. A jail opens on its
+ * own page to edit.
  */
-export default function ProxySecurity() {
+export default function Fail2banTab() {
   const t = useT();
   const [report, setReport] = useState<Fail2banReport | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -39,23 +38,16 @@ export default function ProxySecurity() {
 
   useEffect(load, [load]);
 
-  // Laid out like the Routes tab: a line of context, then one section per part. The
-  // page's Reload button remounts this tab, so it has no refresh button of its own.
+  // The page's Reload button remounts this tab, so it has no refresh button of its own.
   return (
     <>
-      <p className="muted">
-        {t(
-          "What protects the services you expose. fail2ban bans the IPs that misbehave in the proxy's access log; the blocklist drops known bad IPs before they connect. Both run on the host: DryDock reads their state and writes their config.",
-        )}
-      </p>
       <section className="section">
         <h2>
-          <ShieldBan size={18} /> fail2ban
+          <ShieldBan size={18} /> {t("Jails")}
         </h2>
         <Messages error={error} />
         <Fail2banJails report={report} onApplied={load} />
       </section>
-      <IpBlocklist />
       {report && <Bans report={report} />}
     </>
   );

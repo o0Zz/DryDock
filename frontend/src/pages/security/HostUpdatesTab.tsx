@@ -1,19 +1,15 @@
-import { Copy, RefreshCw, ShieldBan } from "lucide-react";
-import { Link } from "react-router-dom";
-import { api } from "../api";
-import { useAuth } from "../auth";
-import { copyText } from "../clipboard";
-import Fact from "../components/Fact";
-import JobList from "../components/JobList";
-import SortHeader from "../components/SortHeader";
-import { formatDate, secondsSince } from "../format";
-import { isActive, useJobs } from "../hooks/useJobs";
-import { useLoad } from "../hooks/useLoad";
-import { useSort } from "../hooks/useSort";
-import { useT } from "../i18n";
-import type { HostPackage, HostUpdates } from "../types";
-import PageHeader from "../components/PageHeader";
-import Messages, { Loading } from "../components/Messages";
+import { Copy, RefreshCw } from "lucide-react";
+import { api } from "../../api";
+import { copyText } from "../../clipboard";
+import Fact from "../../components/Fact";
+import SortHeader from "../../components/SortHeader";
+import { formatDate, secondsSince } from "../../format";
+import { isActive, useJobs } from "../../hooks/useJobs";
+import { useLoad } from "../../hooks/useLoad";
+import { useSort } from "../../hooks/useSort";
+import { useT } from "../../i18n";
+import type { HostPackage, HostUpdates } from "../../types";
+import Messages, { Loading } from "../../components/Messages";
 
 // Package lists older than this mean the host no longer runs `apt update`.
 const STALE_LISTS_DAYS = 7;
@@ -157,40 +153,24 @@ function PackageTable({ packages }: { packages: HostPackage[] }) {
   );
 }
 
-export default function Host() {
+/** Security › OS updates: what apt would upgrade on the host. DryDock never runs it. */
+export default function HostUpdatesTab() {
   const t = useT();
-  const { user } = useAuth();
   const { data: updates, error, setError, reload: loadUpdates } = useLoad(api.hostUpdates, []);
 
-  const { jobs, start, dismiss } = useJobs(loadUpdates, setError);
-  const checkJobs = jobs.filter((job) => job.kind === "host_update_check");
-  const checking = checkJobs.some(isActive);
+  const { jobs, start } = useJobs(loadUpdates, setError);
+  const checking = jobs.some((job) => job.kind === "host_update_check" && isActive(job));
 
   return (
-    <div>
-      <PageHeader
-        title={t("Host")}
-        actions={
-          <button type="button" disabled={checking} onClick={() => start(api.checkHostUpdates)}>
-            <RefreshCw size={15} /> {t("Check updates")}
-          </button>
-        }
-      />
-
-      <Messages error={error} />
-      <JobList jobs={checkJobs} onDismiss={dismiss} />
-
-      <section className="section">
+    <section className="section">
+      <div className="row-between">
         <h2>{t("OS updates")}</h2>
-        {updates === undefined ? <Loading /> : <Updates updates={updates} />}
-      </section>
-
-      {user?.is_admin && (
-        <p className="muted">
-          <ShieldBan size={14} /> {t("fail2ban and the IP blocklist are on the Proxy page:")}{" "}
-          <Link to="/proxy?tab=security">{t("Security")}</Link>
-        </p>
-      )}
-    </div>
+        <button type="button" disabled={checking} onClick={() => start(api.checkHostUpdates)}>
+          <RefreshCw size={15} className={checking ? "spin" : undefined} /> {t("Check updates")}
+        </button>
+      </div>
+      <Messages error={error} />
+      {updates === undefined ? <Loading /> : <Updates updates={updates} />}
+    </section>
   );
 }

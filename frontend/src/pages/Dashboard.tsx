@@ -212,13 +212,13 @@ function Attention({ stats }: { stats: DashboardStats }) {
           <ul className="attention-list">
             {stats.host_security_updates > 0 && (
               <li>
-                <Link to="/host">{t("Security updates")}</Link>
+                <Link to="/security">{t("Security updates")}</Link>
                 <span className="badge sev-critical">{stats.host_security_updates}</span>
               </li>
             )}
             {stats.host_reboot_required && (
               <li>
-                <Link to="/host">{t("Reboot required")}</Link>
+                <Link to="/security">{t("Reboot required")}</Link>
                 <span className="muted">{t("new kernel or libraries")}</span>
               </li>
             )}
@@ -334,7 +334,7 @@ export default function Dashboard() {
           tone={
             stats.host_security_updates > 0 ? "danger" : stats.host_updates ? "warn" : undefined
           }
-          to="/host"
+          to="/security"
         />
       </div>
 

@@ -29,11 +29,11 @@ import PageHeader from "../components/PageHeader";
 import Messages, { Loading } from "../components/Messages";
 import { StateBadge } from "../components/Badges";
 
-const SECURITY = "/proxy?tab=security";
+const SECURITY = "/security?tab=fail2ban";
 const JAIL_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$/;
 
 /**
- * One jail on its own page (/proxy/jails/<name>), or a new one (/proxy/jails/new, with
+ * One jail on its own page (/security/jails/<name>), or a new one (/security/jails/new, with
  * ?from=<jail> to copy one). A jail is the raw blocks of /etc/fail2ban that define it;
  * applying writes them, fail2ban checks the config, and a refused one is put back.
  */
@@ -65,7 +65,7 @@ export default function Fail2banJail() {
     <div>
       <div className="crumb">
         <Link to={SECURITY}>
-          <ChevronLeft size={15} /> {t("Security")}
+          <ChevronLeft size={15} /> fail2ban
         </Link>
       </div>
       <Messages error={error} preformatted />
