@@ -27,7 +27,7 @@ import type {
 import { useNavigate } from "react-router-dom";
 import { useChoose, useConfirm } from "./ConfirmDialog";
 import LogPanel from "./LogPanel";
-import { cveRank } from "./ScanBadge";
+import { cveRank, cveTone } from "./ScanBadge";
 import SortHeader from "./SortHeader";
 import { hasUpdate } from "./UpdateBadge";
 
@@ -252,8 +252,8 @@ export function StackCvesBadge({
   const sum = stackCves(project, scans);
   if (hideEmpty && (!sum || sum.total === 0)) return null;
   if (!sum) return <span className="muted">—</span>;
-  if (sum.total === 0) return <span className="badge running">{t("clean")}</span>;
-  const severity = sum.critical > 0 ? "exited" : sum.high > 0 ? "paused" : "";
+  const severity = cveTone(sum);
+  if (sum.total === 0) return <span className={`badge ${severity}`}>{t("clean")}</span>;
   return (
     <span
       className={`badge ${severity}`}

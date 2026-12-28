@@ -4,7 +4,10 @@ import { useT } from "../i18n";
 import type { ScanSummary } from "../types";
 
 /** True when the scan was of another image than `imageId`, e.g. before a rebuild. */
-export function isStaleScan(scan: ScanSummary | undefined, imageId: string | null | undefined): boolean {
+export function isStaleScan(
+  scan: ScanSummary | undefined,
+  imageId: string | null | undefined,
+): boolean {
   return Boolean(scan?.image_id && imageId && scan.image_id !== imageId);
 }
 
@@ -16,6 +19,12 @@ export function cveRank(scan: ScanSummary | null | undefined): number | null {
     (total, count) => total * 10000 + count,
     0,
   );
+}
+
+/** A CVE count's badge color: red with a critical, amber with a high, green when clean. */
+export function cveTone(counts: { critical: number; high: number; total: number }): string {
+  if (counts.total === 0) return "running";
+  return counts.critical > 0 ? "exited" : counts.high > 0 ? "paused" : "";
 }
 
 /** Compact CVE summary for one image; clicking it queues a (re)scan. */
@@ -57,11 +66,14 @@ export default function ScanBadge({
       <button
         type="button"
         className="linklike"
-        title={t("Scanned an older image on {date} ({critical}C · {high}H)\nClick to scan the current one", {
-          date: scannedAt,
-          critical: scan.critical,
-          high: scan.high,
-        })}
+        title={t(
+          "Scanned an older image on {date} ({critical}C · {high}H)\nClick to scan the current one",
+          {
+            date: scannedAt,
+            critical: scan.critical,
+            high: scan.high,
+          },
+        )}
         onClick={onScan}
       >
         <ShieldQuestionMark size={14} /> {t("rescan")}
@@ -83,7 +95,7 @@ export default function ScanBadge({
   }
 
   const total = scan.critical + scan.high + scan.medium + scan.low + scan.unknown;
-  const severity = scan.critical > 0 ? "exited" : scan.high > 0 ? "paused" : "running";
+  const severity = cveTone({ critical: scan.critical, high: scan.high, total });
   const Icon = total === 0 ? ShieldCheck : ShieldAlert;
   const label = total === 0 ? t("clean") : `${scan.critical}C · ${scan.high}H`;
 

@@ -1,13 +1,4 @@
-import {
-  Circle,
-  KeyRound,
-  Power,
-  ShieldCheck,
-  ShieldOff,
-  Trash2,
-  User as UserIcon,
-  UserPlus,
-} from "lucide-react";
+import { Circle, KeyRound, Power, ShieldCheck, ShieldOff, Trash2, UserPlus } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { useAuth } from "../auth";
@@ -20,6 +11,7 @@ import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { User } from "../types";
 import Messages, { Loading } from "./Messages";
+import { RoleBadge, StateBadge } from "./Badges";
 
 /** Settings › Users (admin only): add, promote, deactivate and remove users. */
 export default function UserAdmin() {
@@ -146,16 +138,13 @@ export default function UserAdmin() {
                     {isSelf && <span className="muted"> {t("(you)")}</span>}
                   </td>
                   <td>
-                    <span className={`badge ${user.is_admin ? "admin-badge" : ""}`}>
-                      {user.is_admin ? <ShieldCheck size={12} /> : <UserIcon size={12} />}
-                      {user.is_admin ? t("admin") : t("user")}
-                    </span>
+                    <RoleBadge isAdmin={user.is_admin} />
                   </td>
                   <td>
-                    <span className={`badge ${user.is_active ? "running" : "exited"}`}>
+                    <StateBadge on={user.is_active}>
                       <Circle size={8} fill="currentColor" />
                       {user.is_active ? t("active") : t("disabled")}
-                    </span>
+                    </StateBadge>
                   </td>
                   <td className="muted">{new Date(user.created_at).toLocaleDateString()}</td>
                   <td>

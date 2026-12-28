@@ -31,6 +31,7 @@ import { PROXY_TEMPLATES } from "../stackTemplates";
 import type { Project, ProxyContainer, ProxyOverview, ProxyRoute } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
 import Messages, { Loading } from "../components/Messages";
+import { StateBadge } from "../components/Badges";
 
 // Product names, the same in every language.
 const PROXY_NAMES: Record<string, string> = { traefik: "Traefik" };
@@ -88,8 +89,8 @@ export default function Proxy() {
             <>
               <ContainerBadge label={proxyName} container={proxy.container} />
               <ContainerBadge label={t("Proxy sync")} container={proxy.sync} />
-              <span
-                className={`badge ${proxy.network_exists ? "running" : "exited"}`}
+              <StateBadge
+                on={!!proxy.network_exists}
                 title={
                   proxy.network_exists
                     ? t("Exposed services join this network")
@@ -98,7 +99,7 @@ export default function Proxy() {
               >
                 {proxy.network_exists ? <CheckCircle2 size={12} /> : <CircleAlert size={12} />}{" "}
                 {t("network {name}", { name: proxy.network })}
-              </span>
+              </StateBadge>
             </>
           ) : (
             <span className="badge exited">{t("Docker is unreachable")}</span>
@@ -265,9 +266,9 @@ function RoutesTab({ proxy, projects }: { proxy: ProxyOverview; projects: Projec
                       <VisibilityBadge exposure={route} />
                     </td>
                     <td>
-                      <span className={`badge ${route.running ? "running" : "exited"}`}>
+                      <StateBadge on={route.running}>
                         {route.running ? t("running") : t("not running")}
-                      </span>
+                      </StateBadge>
                     </td>
                     <td>
                       <div className="row-actions">

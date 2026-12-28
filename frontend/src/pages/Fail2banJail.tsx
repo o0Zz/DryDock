@@ -27,6 +27,7 @@ import type {
 } from "../types";
 import PageHeader from "../components/PageHeader";
 import Messages, { Loading } from "../components/Messages";
+import { StateBadge } from "../components/Badges";
 
 const SECURITY = "/proxy?tab=security";
 const JAIL_NAME = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$/;
@@ -297,9 +298,9 @@ function JailEditor({
           <>
             {isNew && <span className="badge paused">{t("new")}</span>}
             {!isNew && (
-              <span className={`badge ${jail.enabled ? "running" : ""}`}>
+              <StateBadge on={jail.enabled} neutralOff>
                 {jail.enabled ? t("On") : t("Off")}
-              </span>
+              </StateBadge>
             )}
             {jail.managed && !isNew && <span className="badge">DryDock</span>}
           </>

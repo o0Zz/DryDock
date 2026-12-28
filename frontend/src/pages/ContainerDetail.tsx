@@ -1,7 +1,6 @@
 import {
   ArrowUpCircle,
   ChevronLeft,
-  Circle,
   Info,
   Pencil,
   RefreshCw,
@@ -29,7 +28,6 @@ import {
   CONTAINER_ACTION_LABELS,
   ContainerConsole,
   containerActionsFor,
-  containerStateLabel,
 } from "../containerActions";
 import { formatBytes } from "../format";
 import { useContainerStats } from "../hooks/useContainerStats";
@@ -49,6 +47,7 @@ import CvesTab from "./container/CvesTab";
 import OverviewTab from "./container/OverviewTab";
 import UpdatesTab from "./container/UpdatesTab";
 import PageHeader from "../components/PageHeader";
+import { ContainerStateBadge } from "../components/ContainerStatus";
 import AppIcon, { containerIcon } from "../components/AppIcon";
 import Messages, { Loading } from "../components/Messages";
 
@@ -234,9 +233,7 @@ export default function ContainerDetail() {
         title={detail.name}
         badges={
           <>
-            <span className={`badge ${detail.state}`}>
-              <Circle size={8} fill="currentColor" /> {t(containerStateLabel(detail.state))}
-            </span>
+            <ContainerStateBadge state={detail.state} />
             <HealthBadge health={detail.health} />
           </>
         }

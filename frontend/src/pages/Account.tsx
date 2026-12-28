@@ -1,9 +1,10 @@
-import { LogOut, ShieldCheck, User as UserIcon } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { useAuth } from "../auth";
 import ApiTokens from "../components/ApiTokens";
 import ChangePassword from "../components/ChangePassword";
 import { LANGUAGES, useI18n } from "../i18n";
 import PageHeader from "../components/PageHeader";
+import { RoleBadge } from "../components/Badges";
 
 /** The signed-in user's own page: password, API tokens, preferences. Settings is server-wide. */
 export default function Account() {
@@ -22,10 +23,7 @@ export default function Account() {
         <div>
           <div className="account-name">
             {user.username}
-            <span className={`badge ${user.is_admin ? "admin-badge" : ""}`}>
-              {user.is_admin ? <ShieldCheck size={12} /> : <UserIcon size={12} />}
-              {user.is_admin ? t("admin") : t("user")}
-            </span>
+            <RoleBadge isAdmin={user.is_admin} />
           </div>
           <div className="muted">
             {t("Member since {date}", { date: new Date(user.created_at).toLocaleDateString() })}
