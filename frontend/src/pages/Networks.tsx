@@ -16,6 +16,7 @@ import { useT } from "../i18n";
 import type { DockerNetwork } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
 import Messages, { Loading } from "../components/Messages";
+import PruneButton from "../components/PruneButton";
 
 export default function Networks() {
   const confirm = useConfirm();
@@ -71,34 +72,20 @@ export default function Networks() {
     );
   }
 
-  async function onPrune(): Promise<void> {
-    const confirmed = await confirm({
-      title: t("Prune unused networks?"),
-      message: t(
-        "Removes every custom network no container uses. Networks of stopped containers are kept.",
-      ),
-      confirmLabel: t("Prune"),
-      tone: "danger",
-    });
-    if (!confirmed) return;
-    setNotice(null);
-    start(api.pruneNetworks);
-  }
-
   return (
     <div>
       <PageHeader
         title={t("Networks")}
         actions={
           <>
-            <button
-              type="button"
-              className="secondary"
+            <PruneButton
+              kind="network"
               disabled={busy || pruning}
-              onClick={onPrune}
-            >
-              <Trash2 size={15} /> {t("Prune unused")}
-            </button>
+              start={(queueJob) => {
+                setNotice(null);
+                return start(queueJob);
+              }}
+            />
             <RefreshButton onClick={refresh} />
           </>
         }

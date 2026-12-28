@@ -11,6 +11,8 @@
   "Scan Compose": "Analyser Compose",
   "Compare local image digests against their registries": "Comparer les digests des images locales avec leurs registres",
   "Remove every image no container uses": "Supprimer toutes les images qu'aucun conteneur n'utilise",
+  "Remove every volume no container uses": "Supprimer tous les volumes qu'aucun conteneur n'utilise",
+  "Remove every custom network no container uses": "Supprimer tous les réseaux personnalisés qu'aucun conteneur n'utilise",
   "Filter images…": "Filtrer les images…",
   "No images known yet. Start a stack or add a Compose file to the repo.": "Aucune image connue pour l'instant. Démarrez une stack ou ajoutez un fichier Compose au dépôt.",
   "Fixable": "Corrigeables",

@@ -18,6 +18,7 @@ import { useT } from "../i18n";
 import type { Volume } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
 import Messages, { Loading } from "../components/Messages";
+import PruneButton from "../components/PruneButton";
 
 export default function Volumes() {
   const confirm = useConfirm();
@@ -82,32 +83,20 @@ export default function Volumes() {
     run(() => api.deleteVolume(volume.name), t('Volume "{name}" removed.', { name: volume.name }));
   }
 
-  async function onPrune(): Promise<void> {
-    const confirmed = await confirm({
-      title: t("Prune unused volumes?"),
-      message: t("Removes every volume no container uses. This cannot be undone."),
-      confirmLabel: t("Prune"),
-      tone: "danger",
-    });
-    if (!confirmed) return;
-    setNotice(null);
-    start(api.pruneVolumes);
-  }
-
   return (
     <div>
       <PageHeader
         title={t("Volumes")}
         actions={
           <>
-            <button
-              type="button"
-              className="secondary"
+            <PruneButton
+              kind="volume"
               disabled={busy || pruning}
-              onClick={onPrune}
-            >
-              <Trash2 size={15} /> {t("Prune unused")}
-            </button>
+              start={(queueJob) => {
+                setNotice(null);
+                return start(queueJob);
+              }}
+            />
             <RefreshButton onClick={refresh} />
             <button type="button" disabled={busy} onClick={() => void onCreate()}>
               <Plus size={15} /> {t("New volume")}

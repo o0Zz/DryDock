@@ -17,6 +17,7 @@ import { useT } from "../i18n";
 import type { LocalImage, ScanDetail, ScanSummary, UpdateSummary } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
 import Messages, { Loading } from "../components/Messages";
+import PruneButton from "../components/PruneButton";
 
 interface ImageRow {
   image: string;
@@ -210,19 +211,6 @@ export default function Images() {
     [loadImages, confirm, t],
   );
 
-  const onPrune = useCallback(async (): Promise<void> => {
-    const confirmed = await confirm({
-      title: t("Prune unused images?"),
-      message: t(
-        "Removes every image no container uses, running or stopped. They will need to be pulled again.",
-      ),
-      confirmLabel: t("Prune"),
-      tone: "danger",
-    });
-    if (!confirmed) return;
-    start(api.pruneImages);
-  }, [start, confirm, t]);
-
   const openDetail = useCallback(async (scan: ScanSummary): Promise<void> => {
     try {
       setDetail(await api.getScan(scan.id));
@@ -264,15 +252,7 @@ export default function Images() {
             >
               <ArrowUpCircle size={15} /> {t("Check updates")}
             </button>
-            <button
-              type="button"
-              className="secondary"
-              disabled={removing || busy}
-              title={t("Remove every image no container uses")}
-              onClick={onPrune}
-            >
-              <Trash2 size={15} /> {t("Prune")}
-            </button>
+            <PruneButton kind="image" disabled={removing || busy} start={start} />
             <RefreshButton onClick={onJobSettled} />
           </>
         }

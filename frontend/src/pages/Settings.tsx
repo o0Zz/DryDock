@@ -19,7 +19,6 @@ import { api } from "../api";
 import { useAuth } from "../auth";
 import AiSettings from "../components/AiSettings";
 import AppLogs from "../components/AppLogs";
-import { useConfirm } from "../components/ConfirmDialog";
 import GitCredentials from "../components/GitCredentials";
 import RowTitle, { RowIcon } from "../components/RowTitle";
 import RegistryCredentials from "../components/RegistryCredentials";
@@ -33,6 +32,7 @@ import { fillElements, msg, useT } from "../i18n";
 import type { SettingsPatch } from "../types";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
 import Messages, { Loading } from "../components/Messages";
+import { usePrune } from "../components/PruneButton";
 
 type Tab = "schedules" | "credentials" | "ai" | "users" | "logs" | "system";
 
@@ -173,7 +173,6 @@ function ScheduleRow({
 
 export default function Settings() {
   const t = useT();
-  const confirm = useConfirm();
   const { user } = useAuth();
   // In the URL, so a reload or a shared link opens the same tab.
   const [searchParams] = useSearchParams();
@@ -200,6 +199,9 @@ export default function Settings() {
   const [saving, setSaving] = useState(false);
 
   // Password and tokens moved to the user's own page.
+  // runNow is declared below the early returns; a function declaration is hoisted.
+  const pruneNow = usePrune("image", (queueJob) => runNow(queueJob));
+
   if (searchParams.get("tab") === "account") return <Navigate to="/account" replace />;
   if (error && !settings)
     return <div className="error">{t("Failed to load settings: {error}", { error })}</div>;
@@ -225,18 +227,6 @@ export default function Settings() {
     } catch (runError) {
       setError((runError as Error).message);
     }
-  }
-
-  async function pruneNow(): Promise<void> {
-    const confirmed = await confirm({
-      title: t("Prune unused images?"),
-      message: t(
-        "Removes every image no container uses, running or stopped. They will need to be pulled again.",
-      ),
-      confirmLabel: t("Prune"),
-      tone: "danger",
-    });
-    if (confirmed) await runNow(api.pruneImages);
   }
 
   async function save(event: FormEvent): Promise<void> {
