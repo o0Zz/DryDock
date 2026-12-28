@@ -31,6 +31,9 @@ import {
   StackCvesBadge,
   StackStatus,
   useRowActions,
+  containerColumns,
+  RUN_DESCENDING_FIRST,
+  RunTableHead,
   useRunChecks,
   type RunContext,
 } from "../components/RunTable";
@@ -39,6 +42,7 @@ import Tabs from "../components/Tabs";
 import { hasUpdate } from "../components/UpdateBadge";
 import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
 import { isActive, useJobs, waitForJob } from "../hooks/useJobs";
+import { useSort } from "../hooks/useSort";
 import { useUrlTab } from "../hooks/useUrlTab";
 import { useT } from "../i18n";
 import { retagImage } from "../imageRef";
@@ -178,6 +182,16 @@ export default function ProjectDetail() {
     refresh: () => void reloadProject().catch(() => undefined),
   };
   const rowActions = useRowActions(context);
+  // The containers sort like the Stacks page's, by service name first.
+  const sorting = useSort(project?.containers ?? null, {
+    storageKey: "drydock.sort.services",
+    columns: {
+      ...containerColumns(context),
+      name: (container) => container.compose_service ?? container.name,
+    },
+    initial: { column: "name", descending: false },
+    descendingFirst: RUN_DESCENDING_FIRST,
+  });
 
   const runAction = useCallback(
     async (action: ProjectAction): Promise<void> => {
@@ -331,9 +345,6 @@ export default function ProjectDetail() {
   // Restart is used often: a button of its own while something runs.
   const quickRestart = stackQuickRestart(project, primary);
   const outdated = project.containers.some((container) => hasUpdate(updates[container.image]));
-  const services = [...project.containers].sort((a, b) =>
-    (a.compose_service ?? a.name).localeCompare(b.compose_service ?? b.name),
-  );
 
   return (
     <div>
@@ -495,19 +506,9 @@ export default function ProjectDetail() {
           ) : (
             <div className="run-table-wrap">
               <table className="projects-table run-table">
-                <thead>
-                  <tr>
-                    <th>{t("Service")}</th>
-                    <th>{t("Status")}</th>
-                    <th>{t("CVEs")}</th>
-                    <th>{t("Update")}</th>
-                    <th>CPU</th>
-                    <th>{t("Memory")}</th>
-                    <th />
-                  </tr>
-                </thead>
+                <RunTableHead sorting={sorting} nameLabel={t("Service")} />
                 <tbody>
-                  {services.map((container) => (
+                  {sorting.rows.map((container) => (
                     <ContainerRow
                       key={container.id}
                       container={container}

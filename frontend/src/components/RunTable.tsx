@@ -1,9 +1,10 @@
 import { ArrowUpCircle, type LucideIcon } from "lucide-react";
 import { Suspense, useCallback, useEffect, useState, type ReactNode } from "react";
 import { api } from "../api";
-import { ContainerConsole } from "../containerActions";
+import { ContainerConsole, containerStateRank } from "../containerActions";
 import { isActive } from "../hooks/useJobs";
-import { useT } from "../i18n";
+import type { Sorting } from "../hooks/useSort";
+import { msg, useT } from "../i18n";
 import {
   askUpdateService,
   confirmStackAction,
@@ -26,6 +27,8 @@ import type {
 import { useNavigate } from "react-router-dom";
 import { useChoose, useConfirm } from "./ConfirmDialog";
 import LogPanel from "./LogPanel";
+import { cveRank } from "./ScanBadge";
+import SortHeader from "./SortHeader";
 import { hasUpdate } from "./UpdateBadge";
 
 /** Everything a container row reads, keyed like the API lists. */
@@ -45,6 +48,66 @@ export interface RunContext {
   track: (job: Job) => void;
   setError: (message: string) => void;
   refresh: () => void;
+}
+
+export type RunColumn = "name" | "status" | "cves" | "update" | "cpu" | "memory";
+
+const RUN_COLUMNS: { column: RunColumn; label: string }[] = [
+  { column: "name", label: msg("Name") },
+  { column: "status", label: msg("Status") },
+  { column: "cves", label: msg("CVEs") },
+  { column: "update", label: msg("Update") },
+  { column: "cpu", label: "CPU" },
+  { column: "memory", label: msg("Memory") },
+];
+
+/** Sorts high to low on the first click: usage and problems first. */
+export const RUN_DESCENDING_FIRST: RunColumn[] = ["cves", "update", "cpu", "memory"];
+
+/** How a container sorts in each column of a run table. */
+export function containerColumns(context: RunContext) {
+  return {
+    name: (container: Container) => container.name,
+    status: (container: Container) => containerStateRank(container.state),
+    cves: (container: Container) => cveRank(context.scans[container.image]),
+    update: (container: Container) => (hasUpdate(context.updates[container.image]) ? 1 : 0),
+    cpu: (container: Container) => context.stats[container.id]?.cpu_percent,
+    memory: (container: Container) => context.stats[container.id]?.memory_usage,
+  };
+}
+
+/**
+ * The header of every run table (the Stacks page, a stack's containers): the same
+ * columns in the same order. A column in `unsorted` is a plain header.
+ */
+export function RunTableHead<K extends RunColumn>({
+  sorting,
+  nameLabel,
+  unsorted = [],
+}: {
+  sorting: Sorting<K>;
+  /** The first column's title: "Name" by default. */
+  nameLabel?: string;
+  unsorted?: RunColumn[];
+}) {
+  const t = useT();
+  return (
+    <thead>
+      <tr>
+        {RUN_COLUMNS.map(({ column, label }) => {
+          const text = column === "name" && nameLabel ? nameLabel : t(label);
+          return unsorted.includes(column) ? (
+            <th key={column}>{text}</th>
+          ) : (
+            <SortHeader key={column} sorting={sorting} column={column as K}>
+              {text}
+            </SortHeader>
+          );
+        })}
+        <th />
+      </tr>
+    </thead>
+  );
 }
 
 /** A small icon-only button for the actions used every day (logs, restart). */

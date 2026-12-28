@@ -8,6 +8,9 @@ import JobList from "../components/JobList";
 import RepoGit from "../components/RepoGit";
 import ContainerRow from "../components/ContainerRow";
 import {
+  containerColumns,
+  RUN_DESCENDING_FIRST,
+  RunTableHead,
   stackCveRank,
   stackRank,
   stackStat,
@@ -16,11 +19,7 @@ import {
   type RowActions,
   type RunContext,
 } from "../components/RunTable";
-import { cveRank } from "../components/ScanBadge";
-import SortHeader from "../components/SortHeader";
 import StackRow from "../components/StackRow";
-import { hasUpdate } from "../components/UpdateBadge";
-import { containerStateRank } from "../containerActions";
 import { useContainerStats, useStatsHistory } from "../hooks/useContainerStats";
 import { isActive, useJobs, waitForJob } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
@@ -304,27 +303,7 @@ function StackGroups({
   return (
     <div className="run-table-wrap">
       <table className="projects-table run-table">
-        <thead>
-          <tr>
-            <SortHeader sorting={sorting} column="name">
-              {t("Name")}
-            </SortHeader>
-            <SortHeader sorting={sorting} column="status">
-              {t("Status")}
-            </SortHeader>
-            <SortHeader sorting={sorting} column="cves">
-              {t("CVEs")}
-            </SortHeader>
-            <th>{t("Update")}</th>
-            <SortHeader sorting={sorting} column="cpu">
-              CPU
-            </SortHeader>
-            <SortHeader sorting={sorting} column="memory">
-              {t("Memory")}
-            </SortHeader>
-            <th />
-          </tr>
-        </thead>
+        <RunTableHead sorting={sorting} unsorted={["update"]} />
         <tbody>
           {sorting.rows.map((project) => {
             // While filtering, a stack found by one of its services opens on the matches.
@@ -403,16 +382,9 @@ function ContainerList({
   const navigate = useNavigate();
   const sorting = useSort(containers, {
     storageKey: "drydock.sort.containers",
-    columns: {
-      name: (container) => container.name,
-      status: (container) => containerStateRank(container.state),
-      cves: (container) => cveRank(context.scans[container.image]),
-      update: (container) => (hasUpdate(context.updates[container.image]) ? 1 : 0),
-      cpu: (container) => context.stats[container.id]?.cpu_percent,
-      memory: (container) => context.stats[container.id]?.memory_usage,
-    },
+    columns: containerColumns(context),
     initial: { column: "name", descending: false },
-    descendingFirst: ["cves", "update", "cpu", "memory"],
+    descendingFirst: RUN_DESCENDING_FIRST,
     filter: {
       placeholder: t("Filter containers…"),
       text: containerTexts,
@@ -425,29 +397,7 @@ function ContainerList({
   return (
     <div className="run-table-wrap">
       <table className="projects-table run-table">
-        <thead>
-          <tr>
-            <SortHeader sorting={sorting} column="name">
-              {t("Name")}
-            </SortHeader>
-            <SortHeader sorting={sorting} column="status">
-              {t("Status")}
-            </SortHeader>
-            <SortHeader sorting={sorting} column="cves">
-              {t("CVEs")}
-            </SortHeader>
-            <SortHeader sorting={sorting} column="update">
-              {t("Update")}
-            </SortHeader>
-            <SortHeader sorting={sorting} column="cpu">
-              CPU
-            </SortHeader>
-            <SortHeader sorting={sorting} column="memory">
-              {t("Memory")}
-            </SortHeader>
-            <th />
-          </tr>
-        </thead>
+        <RunTableHead sorting={sorting} />
         <tbody>
           {sorting.rows.map((container) => (
             <ContainerRow
