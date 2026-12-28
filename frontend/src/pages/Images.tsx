@@ -17,6 +17,7 @@ import { useLoad } from "../hooks/useLoad";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { LocalImage, ScanDetail, ScanSummary, UpdateSummary } from "../types";
+import ResourceTabs from "../components/ResourceTabs";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
 import Messages, { Loading } from "../components/Messages";
 import PruneButton from "../components/PruneButton";
@@ -209,7 +210,7 @@ export default function Images() {
   return (
     <div>
       <PageHeader
-        title={t("Images")}
+        title={t("Resources")}
         actions={
           <>
             <button
@@ -244,6 +245,7 @@ export default function Images() {
           </>
         }
       />
+      <ResourceTabs active="images" />
 
       <JobList jobs={jobs} onDismiss={dismiss} />
       <Messages error={error} notice={notice} />

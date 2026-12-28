@@ -16,6 +16,7 @@ import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { Volume } from "../types";
+import ResourceTabs from "../components/ResourceTabs";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
 import Messages, { Loading } from "../components/Messages";
 import PruneButton from "../components/PruneButton";
@@ -86,7 +87,7 @@ export default function Volumes() {
   return (
     <div>
       <PageHeader
-        title={t("Volumes")}
+        title={t("Resources")}
         actions={
           <>
             <PruneButton
@@ -104,6 +105,7 @@ export default function Volumes() {
           </>
         }
       />
+      <ResourceTabs active="volumes" />
 
       <Messages error={error} notice={notice} />
       <JobList jobs={pruneJobs} onDismiss={dismiss} />

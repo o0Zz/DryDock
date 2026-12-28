@@ -14,6 +14,7 @@ import { isActive, useJobs } from "../hooks/useJobs";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { DockerNetwork } from "../types";
+import ResourceTabs from "../components/ResourceTabs";
 import PageHeader, { RefreshButton } from "../components/PageHeader";
 import Messages, { Loading } from "../components/Messages";
 import PruneButton from "../components/PruneButton";
@@ -75,7 +76,7 @@ export default function Networks() {
   return (
     <div>
       <PageHeader
-        title={t("Networks")}
+        title={t("Resources")}
         actions={
           <>
             <PruneButton
@@ -90,6 +91,7 @@ export default function Networks() {
           </>
         }
       />
+      <ResourceTabs active="networks" />
 
       <Messages error={error} notice={notice} />
       <JobList jobs={pruneJobs} onDismiss={dismiss} />

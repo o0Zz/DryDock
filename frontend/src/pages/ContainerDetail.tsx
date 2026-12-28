@@ -66,7 +66,7 @@ export default function ContainerDetail() {
   );
   const { user } = useAuth();
   const t = useT();
-  const liveStats = useContainerStats()[id];
+  const allStats = useContainerStats();
   const navigate = useNavigate();
   const confirm = useConfirm();
 
@@ -76,6 +76,8 @@ export default function ContainerDetail() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<ContainerAction | null>(null);
   const [showConsole, setShowConsole] = useState(false);
+  // Stats are keyed by the full ID; the URL may hold a short one.
+  const liveStats = allStats[detail?.id ?? id];
 
   const load = useCallback((): void => {
     api

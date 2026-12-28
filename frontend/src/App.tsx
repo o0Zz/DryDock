@@ -1,11 +1,9 @@
 import {
   Anchor,
   Globe,
-  HardDrive,
   Layers,
   LayoutDashboard,
   Menu,
-  Network,
   Boxes,
   Server,
   Settings as SettingsIcon,
@@ -16,6 +14,7 @@ import { useAuth } from "./auth";
 import FilterBar from "./components/FilterBar";
 import JobsIndicator from "./components/JobsIndicator";
 import UserMenu from "./components/UserMenu";
+import { RESOURCE_PATHS } from "./components/ResourceTabs";
 import { useT } from "./i18n";
 import ContainerDetail from "./pages/ContainerDetail";
 import Dashboard from "./pages/Dashboard";
@@ -93,14 +92,16 @@ export default function App() {
           >
             <Boxes size={18} /> {t("Stacks")}
           </NavLink>
-          <NavLink to="/images">
-            <Layers size={18} /> {t("Images")}
-          </NavLink>
-          <NavLink to="/volumes">
-            <HardDrive size={18} /> {t("Volumes")}
-          </NavLink>
-          <NavLink to="/networks">
-            <Network size={18} /> {t("Networks")}
+          {/* Images, Volumes and Networks are the tabs of one page. */}
+          <NavLink
+            to="/images"
+            className={() =>
+              RESOURCE_PATHS.some((path) => location.pathname.startsWith(path))
+                ? "active"
+                : undefined
+            }
+          >
+            <Layers size={18} /> {t("Resources")}
           </NavLink>
           <div className="nav-group">{t("Expose")}</div>
           <NavLink to="/proxy">
@@ -122,10 +123,7 @@ export default function App() {
           <Route path="/projects" element={<Stacks />} />
           <Route path="/projects/new" element={<NewProject />} />
           <Route path="/projects/:id" element={<ProjectDetail />} />
-          <Route
-            path="/containers"
-            element={<Navigate to="/projects?view=containers" replace />}
-          />
+          <Route path="/containers" element={<Navigate to="/projects?view=containers" replace />} />
           <Route path="/containers/:id" element={<ContainerDetail />} />
           <Route path="/volumes" element={<Volumes />} />
           {user.is_admin && <Route path="/volumes/:name" element={<VolumeFiles />} />}
