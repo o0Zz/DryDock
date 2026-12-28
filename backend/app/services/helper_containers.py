@@ -96,6 +96,22 @@ def _first_file(
     return tar, member, source
 
 
+def read_container_file(container_id: str, path: str, *, max_bytes: int = 64 * 1024) -> bytes:
+    """A small file from inside a container (`docker cp`), running or not."""
+    try:
+        container = docker_service._client().containers.get(container_id)
+        raw, _ = container.get_archive(path, chunk_size=_CHUNK_SIZE)
+        tar, member, source = _first_file(raw, path)
+        with tar:
+            if member.size > max_bytes:
+                raise NotAFile(f"{path} is larger than {max_bytes // 1024} kB")
+            return source.read()
+    except NotFound as exc:
+        raise DockerNotFound(f"{path} does not exist in the container") from exc
+    except DockerException as exc:
+        raise DockerUnavailable(str(exc)) from exc
+
+
 def _helper_options(volume: str, image: str) -> dict[str, Any]:
     return {
         "image": image,

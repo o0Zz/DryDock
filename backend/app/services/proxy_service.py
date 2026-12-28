@@ -24,10 +24,11 @@ from ruamel.yaml import YAML
 from ruamel.yaml.comments import CommentedMap, CommentedSeq
 from ruamel.yaml.error import YAMLError
 
+from app.proxy_sync import Config as SyncConfig
 from app.proxy_sync import split_hosts
 from app.schemas.project import Project
-from app.schemas.proxy import ProxyContainer, ProxyRoute, ServiceExposure
-from app.services import compose_service, docker_service, repo_service
+from app.schemas.proxy import ProxyAllowlist, ProxyContainer, ProxyRoute, ServiceExposure
+from app.services import compose_service, docker_service, helper_containers, repo_service
 
 LABEL_PREFIX = "expose."
 # The proxies the sync writes for. Their stack templates label the proxy's container
@@ -196,6 +197,26 @@ def proxy_containers() -> tuple[ProxyContainer | None, ProxyContainer | None]:
             )
     syncs = docker_service.list_containers(all_states=True, label=SYNC_LABEL)
     return proxy, _best(syncs)
+
+
+def allowlist(sync: ProxyContainer) -> ProxyAllowlist:
+    """Who private routes answer: the sync's LAN_RANGES and TRUSTED_IPS, and the public
+    IP it last wrote to its allowlist file. Raises DockerUnavailable."""
+    detail = docker_service.get_container_detail(sync.id, privileged=True)
+    config = SyncConfig.from_env({entry.key: entry.value for entry in detail.env})
+    result = ProxyAllowlist(lan_ranges=config.lan_ranges, trusted_ips=config.trusted_ips)
+    if config.allowlist_file is None:
+        return result
+    result.allowlist_file = True
+    try:
+        raw = helper_containers.read_container_file(sync.id, config.allowlist_file.as_posix())
+    except docker_service.DockerNotFound:
+        return result  # not written yet
+    known = {*config.lan_ranges, *config.trusted_ips}
+    # The file holds the LAN ranges, the public IP and the trusted IPs: the one left over.
+    extra = [line.strip() for line in raw.decode(errors="replace").splitlines()]
+    result.public_ip = next((entry for entry in extra if entry and entry not in known), None)
+    return result
 
 
 # --- Writing --------------------------------------------------------------------------

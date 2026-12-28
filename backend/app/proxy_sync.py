@@ -44,6 +44,7 @@ import logging
 import os
 import re
 import time
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -91,8 +92,9 @@ class Config:
     frame_ancestors: list[str] = field(default_factory=list)
 
     @classmethod
-    def from_env(cls) -> Config:
-        env = os.environ
+    def from_env(cls, env: Mapping[str, str] | None = None) -> Config:
+        """From this process's environment, or another's (DryDock reads the sync's)."""
+        env = os.environ if env is None else env
         return cls(
             output=Path(env.get("OUTPUT", "/dynamic")),
             network=env.get("NETWORK", "proxy"),

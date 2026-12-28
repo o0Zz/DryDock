@@ -601,6 +601,18 @@ export interface ProxyOverview {
   network_exists: boolean | null;
   docker_available: boolean;
   routes: ProxyRoute[];
+  /** Admin only: who a private route answers. Null without a sync or without access. */
+  allowlist: ProxyAllowlist | null;
+}
+
+/** Who a private route answers, as the proxy sync sees it. */
+export interface ProxyAllowlist {
+  lan_ranges: string[];
+  trusted_ips: string[];
+  /** The public IP the sync last wrote to its allowlist file. */
+  public_ip: string | null;
+  /** ALLOWLIST_FILE is set on the sync, so the public IP can be read. */
+  allowlist_file: boolean;
 }
 
 /** A piece of fail2ban's config as it is in its file. */

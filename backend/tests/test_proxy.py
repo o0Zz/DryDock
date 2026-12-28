@@ -432,3 +432,58 @@ def test_api_auto_update(repo: Path, client: TestClient) -> None:
     assert yaml.safe_load(response.json()["content"])["services"]["db"]["labels"] == [
         "drydock.update=auto"
     ]
+
+
+def _sync_env(monkeypatch: pytest.MonkeyPatch, env: dict[str, str], file: str | None) -> None:
+    from types import SimpleNamespace
+
+    from app.schemas.container import EnvVar
+    from app.services import helper_containers
+
+    monkeypatch.setattr(
+        docker_service,
+        "get_container_detail",
+        lambda _id, privileged: SimpleNamespace(
+            env=[EnvVar(key=key, value=value) for key, value in env.items()]
+        ),
+    )
+
+    def read(_id: str, path: str) -> bytes:
+        if file is None:
+            raise docker_service.DockerNotFound(path)
+        return file.encode()
+
+    monkeypatch.setattr(helper_containers, "read_container_file", read)
+
+
+def test_allowlist_shows_lan_trusted_and_the_public_ip(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.schemas.proxy import ProxyContainer
+
+    _sync_env(
+        monkeypatch,
+        {
+            "LAN_RANGES": "192.168.10.0/24",
+            "TRUSTED_IPS": "203.0.113.7, 198.51.100.0/24",
+            "ALLOWLIST_FILE": "/data/allowlist.txt",
+        },
+        "192.168.10.0/24\n192.0.2.10\n203.0.113.7\n198.51.100.0/24\n",
+    )
+    result = proxy_service.allowlist(ProxyContainer(id="s", name="sync", running=True))
+
+    assert result.lan_ranges == ["192.168.10.0/24"]
+    assert result.trusted_ips == ["203.0.113.7", "198.51.100.0/24"]
+    assert result.public_ip == "192.0.2.10"
+    assert result.allowlist_file
+
+
+def test_allowlist_without_a_file_has_no_public_ip(monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.schemas.proxy import ProxyContainer
+
+    _sync_env(monkeypatch, {}, None)
+    result = proxy_service.allowlist(ProxyContainer(id="s", name="sync", running=True))
+
+    # The sync's own defaults.
+    assert result.lan_ranges == ["192.168.0.0/16"]
+    assert result.trusted_ips == []
+    assert result.public_ip is None
+    assert not result.allowlist_file

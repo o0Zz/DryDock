@@ -1,7 +1,11 @@
+import contextlib
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
+from app.core.security import get_current_user
+from app.models.user import User
 from app.schemas.project import Project
 from app.schemas.proxy import (
     AutoUpdateRequest,
@@ -46,7 +50,9 @@ def _own_image() -> str:
 
 
 @router.get("", response_model=ProxyOverview)
-def overview(db: Session = Depends(get_db)) -> ProxyOverview:
+def overview(
+    db: Session = Depends(get_db), user: User = Depends(get_current_user)
+) -> ProxyOverview:
     values = settings_service.get_all(db)
     result = ProxyOverview(
         domain=values["proxy_domain"], network=values["proxy_network"], drydock_image=DEFAULT_IMAGE
@@ -55,6 +61,11 @@ def overview(db: Session = Depends(get_db)) -> ProxyOverview:
         result.container, result.sync = proxy_service.proxy_containers()
         result.network_exists = docker_service.network_exists(result.network)
         result.drydock_image = _own_image()
+        # The IPs a private route trusts: admin only, like env values.
+        if user.is_admin and result.sync is not None:
+            # Best effort: the page works without it.
+            with contextlib.suppress(docker_service.DockerUnavailable, docker_service.NotAFile):
+                result.allowlist = proxy_service.allowlist(result.sync)
     except docker_service.DockerUnavailable:
         # The routes come from the files, so they still list.
         result.docker_available = False

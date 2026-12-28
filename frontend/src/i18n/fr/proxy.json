@@ -62,5 +62,15 @@
   "from the image": "d'après l'image",
   "Icon shown in the lists: a dashboard-icons or selfh.st name, or an image URL. Without it, DryDock picks one from the image, then the exposed site's favicon.": "Icône affichée dans les listes : un nom de dashboard-icons ou selfh.st, ou l'URL d'une image. Sans lui, DryDock en choisit une d'après l'image, puis le favicon du site exposé.",
   "A dashboard in the proxy's FRAME_ANCESTORS may show it in an iframe. Replaces the service's own Content-Security-Policy.": "Un tableau de bord listé dans FRAME_ANCESTORS du proxy peut l'afficher dans une iframe. Remplace la Content-Security-Policy du service.",
-  "Filter routes…": "Filtrer les routes…"
+  "Filter routes…": "Filtrer les routes…",
+  "Private access": "Accès privé",
+  "A private route answers only these addresses. Everyone else gets 403 Forbidden.": "Une route privée ne répond qu'à ces adresses. Les autres reçoivent 403 Forbidden.",
+  "Only admins see the allowed addresses.": "Seuls les admins voient les adresses autorisées.",
+  "Your LAN": "Votre réseau local",
+  "Your public IP": "Votre IP publique",
+  "not known yet": "pas encore connue",
+  "allowed, not shown (no ALLOWLIST_FILE)": "autorisée, non affichée (pas d'ALLOWLIST_FILE)",
+  "Trusted IPs": "IP de confiance",
+  "The public IP is found by itself, so LAN and VPN clients that come back through it are allowed. To change the others, edit LAN_RANGES and TRUSTED_IPS (commas or spaces) in the proxy stack's .env, then restart the stack.": "L'IP publique est trouvée automatiquement : les clients du réseau local et du VPN qui reviennent par elle sont autorisés. Pour changer les autres, modifiez LAN_RANGES et TRUSTED_IPS (virgules ou espaces) dans le .env de la stack du proxy, puis redémarrez la stack.",
+  "Open the proxy sync": "Ouvrir le proxy sync"
 }

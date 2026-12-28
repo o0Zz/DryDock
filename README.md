@@ -49,7 +49,7 @@ Give a service a host name from its stack page. DryDock writes neutral labels; t
 
 - **Ready-made proxy stack:** Traefik with Let's Encrypt through OVH, Cloudflare, any other DNS provider lego knows, or the HTTP challenge.
 - **Wildcard certificates:** your service names stay out of public certificate logs.
-- **Private or public:** a private route answers only your LAN, your public IP and the IPs you trust.
+- **Private or public:** a private route answers only your LAN, your public IP and the IPs you trust. The Proxy page lists them.
 - **One map of everything:** the Proxy page shows which host name leads to which stack, service and port, and whether it runs.
 
 ![Proxy page: proxy and sync status, and every exposed host name with its visibility, stack, service, port and state](docs/screenshots/proxy.png)

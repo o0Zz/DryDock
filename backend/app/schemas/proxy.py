@@ -39,6 +39,17 @@ class ProxyContainer(BaseModel):
     kind: str | None = None
 
 
+class ProxyAllowlist(BaseModel):
+    """Who a private route answers, as the proxy sync sees it."""
+
+    lan_ranges: list[str]
+    trusted_ips: list[str]
+    # The public IP the sync last wrote to its allowlist file; None when it writes none.
+    public_ip: str | None = None
+    # ALLOWLIST_FILE is set on the sync, so the file (and the public IP) can be read.
+    allowlist_file: bool = False
+
+
 class ProxyOverview(BaseModel):
     domain: str
     network: str
@@ -51,6 +62,8 @@ class ProxyOverview(BaseModel):
     # Image the proxy stack template runs the sync from: DryDock's own.
     drydock_image: str
     routes: list[ProxyRoute] = []
+    # Admin only: who private routes answer. None without a sync or without access.
+    allowlist: ProxyAllowlist | None = None
 
 
 class ExposureContent(BaseModel):
