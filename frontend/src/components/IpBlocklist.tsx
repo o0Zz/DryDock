@@ -1,10 +1,11 @@
 import { CheckCircle2, CircleAlert, Save, Search, Undo2 } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { api } from "../api";
+import { useLoad } from "../hooks/useLoad";
 import { formatDate } from "../format";
 import { waitForJob } from "../hooks/useJobs";
 import { useT } from "../i18n";
-import type { IpBlocklistCheck, IpBlocklistConfig, IpBlocklistRead } from "../types";
+import type { IpBlocklistCheck, IpBlocklistConfig } from "../types";
 import Messages, { Loading } from "./Messages";
 
 /**
@@ -13,27 +14,21 @@ import Messages, { Loading } from "./Messages";
  */
 export default function IpBlocklist() {
   const t = useT();
-  const [read, setRead] = useState<IpBlocklistRead | null>(null);
   const [draft, setDraft] = useState<IpBlocklistConfig | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [ip, setIp] = useState("");
   const [checked, setChecked] = useState<IpBlocklistCheck | string | null>(null);
-
-  const load = useCallback(async (): Promise<void> => {
-    try {
-      const current = await api.getBlocklist();
-      setRead(current);
-      setDraft(current.config);
-    } catch (loadError) {
-      setError((loadError as Error).message);
-    }
+  const {
+    data: read,
+    error,
+    setError,
+    reload: load,
+  } = useLoad(async () => {
+    const current = await api.getBlocklist();
+    setDraft(current.config);
+    return current;
   }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
 
   if (!read || !draft) {
     return error ? <Messages error={error} /> : <Loading />;

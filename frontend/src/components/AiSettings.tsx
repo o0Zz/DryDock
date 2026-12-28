@@ -1,5 +1,7 @@
 import { ExternalLink, ListRestart, LogIn, Save, Trash2 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useAction } from "../hooks/useAction";
+import { useLoad } from "../hooks/useLoad";
 import { api } from "../api";
 import { msg, useT } from "../i18n";
 import type { AiConfig, AiProvider, AiProviderId, CopilotDevice } from "../types";
@@ -22,22 +24,23 @@ const HINTS: Record<AiProviderId, string> = {
   ),
 };
 
+/** The provider forms have no list to reload after an action. */
+const NO_REFRESH = () => undefined;
+
 /** AI providers for the Compose editor's assistant (admin only). */
 export default function AiSettings() {
   const t = useT();
-  const [config, setConfig] = useState<AiConfig | null>(null);
   // The provider shown can differ from the active one until it is set up.
   const [selected, setSelected] = useState<AiProviderId | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    api
-      .getAi()
-      .then((loaded) => {
-        setConfig(loaded);
-        setSelected(loaded.active);
-      })
-      .catch((loadError: Error) => setError(loadError.message));
+  const {
+    data: config,
+    setData: setConfig,
+    error,
+    setError,
+  } = useLoad(async () => {
+    const loaded = await api.getAi();
+    setSelected(loaded.active);
+    return loaded;
   }, []);
 
   async function activate(next: AiConfig, provider: AiProviderId | null): Promise<void> {
@@ -114,26 +117,13 @@ function ProviderForm({
   const [model, setModel] = useState(provider.model);
   const [baseUrl, setBaseUrl] = useState(provider.base_url);
   const [models, setModels] = useState<string[]>([]);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const { busy, run } = useAction(NO_REFRESH, setError, setNotice);
   const isCopilot = provider.id === "copilot";
 
   const dirty =
     apiKey !== "" || model !== provider.model || (!isCopilot && baseUrl !== provider.base_url);
-
-  async function run(action: () => Promise<void>): Promise<void> {
-    setBusy(true);
-    setError(null);
-    setNotice(null);
-    try {
-      await action();
-    } catch (actionError) {
-      setError((actionError as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
 
   const save = () =>
     run(async () => {
@@ -146,8 +136,7 @@ function ProviderForm({
       setApiKey("");
       if (saved) setModel(saved.model);
       onChange(config);
-      setNotice(t("Saved."));
-    });
+    }, t("Saved."));
 
   const loadModels = () =>
     run(async () => {

@@ -11,9 +11,10 @@ import {
   Settings2,
   ShieldBan,
 } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useMemo, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
+import { useLoad } from "../hooks/useLoad";
 import { useAuth } from "../auth";
 import ActionMenu from "../components/ActionMenu";
 import AppIcon, { containerIcon, type IconSource } from "../components/AppIcon";
@@ -41,6 +42,8 @@ type Tab = "routes" | "security" | "settings";
  * The Security tab (admin) holds what protects it: fail2ban on its access log and the
  * IP blocklist. The Settings tab holds the domain and the network.
  */
+const NO_PROJECTS: Project[] = [];
+
 export default function Proxy() {
   const t = useT();
   const { user } = useAuth();
@@ -49,31 +52,17 @@ export default function Proxy() {
     user?.is_admin ? ["routes", "security", "settings"] : ["routes", "settings"],
     "routes",
   );
-  const [proxy, setProxy] = useState<ProxyOverview | null>(null);
-  const [projects, setProjects] = useState<Project[]>([]);
-  const [error, setError] = useState<string | null>(null);
+  const { data: proxy, error, reload: loadProxy } = useLoad(api.getProxy, []);
+  // Only for the app icons of the routes: best effort.
+  const { data: projects = NO_PROJECTS, reload: loadProjects } = useLoad(api.listProjects, []);
   const [reloading, setReloading] = useState(false);
   // The Security tab loads its own parts (bans, jails, blocklist): a new key remounts it,
   // so Reload reads all of them from the host again.
   const [securityKey, setSecurityKey] = useState(0);
 
   const load = useCallback(async (): Promise<void> => {
-    try {
-      setProxy(await api.getProxy());
-      setError(null);
-    } catch (loadError) {
-      setError((loadError as Error).message);
-    }
-    // Only for the app icons of the routes: best effort.
-    api
-      .listProjects()
-      .then(setProjects)
-      .catch(() => undefined);
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
+    await Promise.all([loadProxy(), loadProjects()]);
+  }, [loadProxy, loadProjects]);
 
   async function reload(): Promise<void> {
     setReloading(true);

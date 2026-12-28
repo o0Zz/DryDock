@@ -1,9 +1,10 @@
 import { ArrowDownToLine, ArrowUpFromLine, GitCommitHorizontal } from "lucide-react";
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { api } from "../api";
+import { useLoad } from "../hooks/useLoad";
 import { waitForJob } from "../hooks/useJobs";
 import { msg, useT } from "../i18n";
-import type { Job, RepoChange, RepoGitStatus } from "../types";
+import type { Job, RepoChange } from "../types";
 import Messages from "./Messages";
 
 const CHANGE_LABELS: Record<string, string> = {
@@ -26,22 +27,10 @@ function changeLabel(change: RepoChange): string {
 /** Commit, push and pull the repo folder when it is in a git repository (admin only). */
 export default function RepoGit({ onPulled }: { onPulled: () => void }) {
   const t = useT();
-  const [state, setState] = useState<RepoGitStatus | null>(null);
   const [message, setMessage] = useState("");
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-
-  const load = useCallback((): void => {
-    api
-      .repoGitStatus()
-      .then(setState)
-      .catch((loadError: Error) => setError(loadError.message));
-  }, []);
-
-  useEffect(() => {
-    load();
-  }, [load]);
+  const { data: state, error, setError, reload: load } = useLoad(api.repoGitStatus, []);
 
   async function run(queue: () => Promise<Job>, after?: () => void): Promise<void> {
     setBusy(true);

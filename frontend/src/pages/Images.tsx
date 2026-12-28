@@ -1,5 +1,5 @@
 import { ArrowUpCircle, ShieldAlert, ShieldCheck, Trash2, X } from "lucide-react";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { api } from "../api";
 import ActionMenu from "../components/ActionMenu";
 import AppIcon from "../components/AppIcon";
@@ -11,7 +11,9 @@ import RowTitle from "../components/RowTitle";
 import ScanFindings from "../components/ScanFindings";
 import UpdateBadge, { hasUpdate } from "../components/UpdateBadge";
 import { formatBytes, formatDate } from "../format";
+import { useAction } from "../hooks/useAction";
 import { useJobs } from "../hooks/useJobs";
+import { useLoad } from "../hooks/useLoad";
 import { useSort } from "../hooks/useSort";
 import { useT } from "../i18n";
 import type { LocalImage, ScanDetail, ScanSummary, UpdateSummary } from "../types";
@@ -45,69 +47,59 @@ function rank(row: ImageRow): [number, number, number, string] {
   ];
 }
 
+const NO_SUMMARIES: [ScanSummary[], UpdateSummary[]] = [[], []];
+const NO_INVENTORY = {
+  localImages: [] as LocalImage[],
+  running: new Set<string>(),
+  composeImages: new Set<string>(),
+};
+
 export default function Images() {
   const confirm = useConfirm();
   const t = useT();
-  const [scans, setScans] = useState<ScanSummary[]>([]);
-  const [updates, setUpdates] = useState<UpdateSummary[]>([]);
-  const [running, setRunning] = useState<Set<string>>(new Set());
-  const [composeImages, setComposeImages] = useState<Set<string>>(new Set());
-  const [localImages, setLocalImages] = useState<LocalImage[]>([]);
-  const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [removing, setRemoving] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState<ScanDetail | null>(null);
 
-  const load = useCallback(async (): Promise<void> => {
-    try {
-      const [scanList, updateList] = await Promise.all([api.listScans(), api.listUpdates()]);
-      setScans(scanList);
-      setUpdates(updateList);
-      setError(null);
-    } catch (loadError) {
-      setError((loadError as Error).message);
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const {
+    data: summaries,
+    error,
+    setError,
+    loading,
+    reload: load,
+  } = useLoad(() => Promise.all([api.listScans(), api.listUpdates()]), []);
+  const [scans, updates] = summaries ?? NO_SUMMARIES;
 
-  const loadImages = useCallback(async (): Promise<void> => {
-    // Images worth listing even when never scanned: anything running, plus
-    // anything a Compose file references. Docker being down is not fatal here.
+  // Images worth listing even when never scanned: anything running, plus
+  // anything a Compose file references. Docker being down is not fatal here.
+  const { data: inventory = NO_INVENTORY, reload: loadImages } = useLoad(async () => {
     const [containers, projects, images] = await Promise.all([
       api.listContainers().catch(() => []),
       api.listProjects().catch(() => []),
       api.listImages().catch(() => []),
     ]);
-    setLocalImages(images);
-    setRunning(
-      new Set(
+    return {
+      localImages: images,
+      running: new Set(
         containers
           .filter((container) => container.state === "running")
           .map((container) => container.image),
       ),
-    );
-    setComposeImages(
-      new Set(
+      composeImages: new Set(
         projects.flatMap(
           (project) => project.services.map((service) => service.image).filter(Boolean) as string[],
         ),
       ),
-    );
+    };
   }, []);
+  const { localImages, running, composeImages } = inventory;
+  const { busy: removing, run } = useAction(loadImages, setError, setNotice);
 
   // Scans and update checks change the summaries, prunes change the local list.
   const onJobSettled = useCallback((): void => {
-    load();
-    loadImages();
+    void load();
+    void loadImages();
   }, [load, loadImages]);
   const { jobs, start, dismiss, busy } = useJobs(onJobSettled, setError);
-
-  useEffect(() => {
-    load();
-    loadImages();
-  }, [load, loadImages]);
 
   const rows = useMemo(() => {
     const byImage = new Map<string, ImageRow>();
@@ -195,29 +187,24 @@ export default function Images() {
         tone: "danger",
       });
       if (!confirmed) return;
-      setRemoving(true);
-      setError(null);
-      setNotice(null);
-      try {
-        await api.deleteImage(row.image, stoppedContainers.length > 0);
-        setNotice(t('Image "{name}" removed.', { name: row.image }));
-      } catch (removeError) {
-        setError((removeError as Error).message);
-      } finally {
-        setRemoving(false);
-        loadImages();
-      }
+      await run(
+        () => api.deleteImage(row.image, stoppedContainers.length > 0),
+        t('Image "{name}" removed.', { name: row.image }),
+      );
     },
-    [loadImages, confirm, t],
+    [run, confirm, t],
   );
 
-  const openDetail = useCallback(async (scan: ScanSummary): Promise<void> => {
-    try {
-      setDetail(await api.getScan(scan.id));
-    } catch (scanError) {
-      setError((scanError as Error).message);
-    }
-  }, []);
+  const openDetail = useCallback(
+    async (scan: ScanSummary): Promise<void> => {
+      try {
+        setDetail(await api.getScan(scan.id));
+      } catch (scanError) {
+        setError((scanError as Error).message);
+      }
+    },
+    [setError],
+  );
 
   return (
     <div>

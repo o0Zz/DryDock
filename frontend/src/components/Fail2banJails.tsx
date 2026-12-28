@@ -1,11 +1,12 @@
 import { CircleAlert, Copy, Pencil, Plus, RotateCcw, Save, ShieldBan, X } from "lucide-react";
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import { formatDate } from "../format";
 import { waitForJob } from "../hooks/useJobs";
+import { useLoad } from "../hooks/useLoad";
 import { useT } from "../i18n";
-import type { Fail2banEdit, Fail2banJails as Jails, Fail2banPlan, Fail2banReport } from "../types";
+import type { Fail2banEdit, Fail2banPlan, Fail2banReport } from "../types";
 import ActionMenu from "./ActionMenu";
 import { PlanView, PROXY_LOG, ruleText, watches } from "./fail2banParts";
 import RowTitle, { RowIcon } from "./RowTitle";
@@ -25,28 +26,14 @@ export default function Fail2banJails({
 }) {
   const t = useT();
   const navigate = useNavigate();
-  const [data, setData] = useState<Jails | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const { data, error, setError, reload: load } = useLoad(api.fail2banJails, []);
   const [notice, setNotice] = useState<string | null>(null);
   // A reset of the default jail set and its plan, shown before it is applied.
   const [reset, setReset] = useState<{ edit: Fail2banEdit; plan: Fail2banPlan } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
 
-  const load = useCallback(async (): Promise<void> => {
-    try {
-      setData(await api.fail2banJails());
-      setError(null);
-    } catch (loadError) {
-      setError((loadError as Error).message);
-    }
-  }, []);
-
-  useEffect(() => {
-    void load();
-  }, [load]);
-
   if (!data) {
-    return error ? <pre className="error">{error}</pre> : <Loading />;
+    return error ? <Messages error={error} preformatted /> : <Loading />;
   }
 
   // The default set goes where DryDock's jails already look, else the proxy's log.

@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { api } from "../api";
 import { copyText } from "../clipboard";
 import { formatDate } from "../format";
+import { useAction } from "../hooks/useAction";
 import { useLoad } from "../hooks/useLoad";
 import { fillElements, useT } from "../i18n";
 import type { ApiToken, ApiTokenCreated } from "../types";
@@ -17,21 +18,14 @@ export default function ApiTokens() {
   const { data: tokens = [], error, setError, reload: load } = useLoad(api.listTokens, []);
   const [name, setName] = useState("");
   const [created, setCreated] = useState<ApiTokenCreated | null>(null);
-  const [busy, setBusy] = useState(false);
+  const { busy, run } = useAction(load, setError);
 
   async function create(event: FormEvent): Promise<void> {
     event.preventDefault();
-    setBusy(true);
-    setError(null);
-    try {
+    await run(async () => {
       setCreated(await api.createToken(name.trim()));
       setName("");
-      load();
-    } catch (createError) {
-      setError((createError as Error).message);
-    } finally {
-      setBusy(false);
-    }
+    });
   }
 
   async function revoke(token: ApiToken): Promise<void> {
@@ -42,13 +36,10 @@ export default function ApiTokens() {
       tone: "danger",
     });
     if (!confirmed) return;
-    try {
+    await run(async () => {
       await api.deleteToken(token.id);
       if (created?.id === token.id) setCreated(null);
-      load();
-    } catch (deleteError) {
-      setError((deleteError as Error).message);
-    }
+    });
   }
 
   return (
