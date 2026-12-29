@@ -63,7 +63,8 @@ frontend/src/
   i18n.tsx, i18n/fr/   translations: English text is the key, one JSON file per UI area
 docs/                  user docs (features, reverse-proxy, git, troubleshooting) and
                        screenshots/ for the README
-Dockerfile             3-stage build (frontend, backend venv, runtime with docker/compose/buildx/trivy/git)
+Dockerfile             3-stage build (frontend, backend venv, runtime on python:3.11-alpine with
+                       docker/compose/buildx/trivy/git; busybox, so scripts stay POSIX sh)
 .github/workflows/     multi-arch build and push to ghcr.io
 ```
 
