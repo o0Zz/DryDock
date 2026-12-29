@@ -25,6 +25,7 @@ import type {
   Fail2banReport,
   Fail2banTestRequest,
   Fail2banTestResult,
+  Fail2banUnbanResult,
   GitCredential,
   HostUpdates,
   HostUsage,
@@ -157,6 +158,12 @@ export const api = {
     request<Fail2banTestResult>("/api/host/fail2ban/test", {
       method: "POST",
       body: JSON.stringify(test),
+    }),
+  /** Lift a ban now, in `jail` or in every jail. */
+  unbanFail2ban: (ip: string, jail?: string) =>
+    request<Fail2banUnbanResult>("/api/host/fail2ban/unban", {
+      method: "POST",
+      body: JSON.stringify({ ip, jail: jail ?? null }),
     }),
   getBlocklist: () => request<IpBlocklistRead>("/api/host/blocklist"),
   saveBlocklist: (config: IpBlocklistConfig) =>

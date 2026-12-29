@@ -82,5 +82,7 @@
   "off": "désactivées",
   "To install them, run this on the host:": "Pour les installer, lancez ceci sur l'hôte :",
   "Then reboot the host to load the new kernel and libraries:": "Redémarrez ensuite l'hôte pour charger le nouveau noyau et les bibliothèques :",
-  "Automatic updates are off. To install security updates every day, turn on unattended-upgrades:": "Les mises à jour automatiques sont désactivées. Pour installer les mises à jour de sécurité chaque jour, activez unattended-upgrades :"
+  "Automatic updates are off. To install security updates every day, turn on unattended-upgrades:": "Les mises à jour automatiques sont désactivées. Pour installer les mises à jour de sécurité chaque jour, activez unattended-upgrades :",
+  "Unban": "Débannir",
+  "{ip} is unbanned from {jail}. fail2ban bans it again if it keeps failing.": "{ip} est débanni de {jail}. fail2ban le bannit à nouveau s'il continue d'échouer."
 }

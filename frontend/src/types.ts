@@ -700,6 +700,11 @@ export interface Fail2banTestRequest {
   files: Record<string, string>;
 }
 
+export interface Fail2banUnbanResult {
+  /** What fail2ban-client printed: the number of bans it lifted. */
+  output: string;
+}
+
 export interface Fail2banTestResult {
   lines: number;
   matched: number;

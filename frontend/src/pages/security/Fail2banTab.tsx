@@ -2,6 +2,7 @@ import { ShieldBan } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { ApiError, api } from "../../api";
 import { formatDate } from "../../format";
+import { useAction } from "../../hooks/useAction";
 import { useSort } from "../../hooks/useSort";
 import { translate, useT } from "../../i18n";
 import type { Fail2banBan, Fail2banReport } from "../../types";
@@ -48,13 +49,24 @@ export default function Fail2banTab() {
         <Messages error={error} />
         <Fail2banJails report={report} onApplied={load} />
       </section>
-      {report && <Bans report={report} />}
+      {report && <Bans report={report} onChanged={load} />}
     </>
   );
 }
 
-function Bans({ report }: { report: Fail2banReport }) {
+function Bans({ report, onChanged }: { report: Fail2banReport; onChanged: () => void }) {
   const t = useT();
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const { busy, run } = useAction(onChanged, setError, setNotice);
+  const unban = (ban: Fail2banBan): Promise<void> =>
+    run(
+      () => api.unbanFail2ban(ban.ip, ban.jail),
+      t("{ip} is unbanned from {jail}. fail2ban bans it again if it keeps failing.", {
+        ip: ban.ip,
+        jail: ban.jail,
+      }),
+    );
   // No default: the server lists the newest bans first.
   const sorting = useSort(report.active_bans, {
     storageKey: "drydock.sort.bans",
@@ -73,6 +85,7 @@ function Bans({ report }: { report: Fail2banReport }) {
   return (
     <section className="section">
       <h2>{t("Active bans ({count})", { count: report.active_bans.length })}</h2>
+      <Messages error={error} notice={notice} />
       {report.active_bans.length === 0 ? (
         <p className="muted">{t("Nobody is banned right now.")}</p>
       ) : (
@@ -97,11 +110,17 @@ function Bans({ report }: { report: Fail2banReport }) {
                     {t("Times")}
                   </SortHeader>
                   <th>{t("Log lines")}</th>
+                  <th />
                 </tr>
               </thead>
               <tbody>
                 {sorting.rows.map((ban) => (
-                  <BanRow key={`${ban.jail}-${ban.ip}-${ban.banned_at}`} ban={ban} />
+                  <BanRow
+                    key={`${ban.jail}-${ban.ip}-${ban.banned_at}`}
+                    ban={ban}
+                    busy={busy}
+                    onUnban={() => void unban(ban)}
+                  />
                 ))}
               </tbody>
             </table>
@@ -124,7 +143,7 @@ function Bans({ report }: { report: Fail2banReport }) {
   );
 }
 
-function BanRow({ ban }: { ban: Fail2banBan }) {
+function BanRow({ ban, busy, onUnban }: { ban: Fail2banBan; busy: boolean; onUnban: () => void }) {
   const t = useT();
   return (
     <tr>
@@ -148,6 +167,11 @@ function BanRow({ ban }: { ban: Fail2banBan }) {
         ) : (
           "—"
         )}
+      </td>
+      <td className="row-actions">
+        <button type="button" disabled={busy} onClick={onUnban}>
+          {t("Unban")}
+        </button>
       </td>
     </tr>
   );

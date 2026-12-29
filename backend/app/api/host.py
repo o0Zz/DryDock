@@ -16,6 +16,8 @@ from app.schemas.fail2ban import (
     Fail2banPlan,
     Fail2banTestRequest,
     Fail2banTestResult,
+    Fail2banUnban,
+    Fail2banUnbanResult,
 )
 from app.schemas.host import Fail2banReport, HostUpdates
 from app.schemas.job import JobRead
@@ -114,6 +116,12 @@ def apply_fail2ban(body: Fail2banEdit) -> Job:
 @router.post("/fail2ban/test", response_model=Fail2banTestResult, dependencies=_admin)
 def test_fail2ban_jail(body: Fail2banTestRequest) -> Fail2banTestResult:
     return fail2ban_config_service.test(body)
+
+
+@router.post("/fail2ban/unban", response_model=Fail2banUnbanResult, dependencies=_admin)
+def unban_fail2ban(body: Fail2banUnban) -> Fail2banUnbanResult:
+    """Lift a ban now. fail2ban bans the IP again if it keeps failing."""
+    return Fail2banUnbanResult(output=fail2ban_config_service.unban(body.ip, body.jail))
 
 
 # Known bad IPs dropped by the host's nftables. It changes the host's firewall, so the

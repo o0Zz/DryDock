@@ -465,9 +465,7 @@ def test_api_renders_a_new_jail_without_writing(
     assert host == []
 
 
-def test_api_duplicates_without_writing(
-    client: TestClient, host: list[dict[str, Any]]
-) -> None:
+def test_api_duplicates_without_writing(client: TestClient, host: list[dict[str, Any]]) -> None:
     response = client.post("/api/host/fail2ban/duplicate", json={"source": "sshd", "name": "s2"})
 
     assert [block["path"] for block in response.json()["blocks"]] == [
@@ -574,3 +572,41 @@ def test_unknown_host_template_matches_a_404_with_no_router() -> None:
     match = regex.search(no_route)
     assert match and match.group("host") == "1.2.3.4"
     assert regex.search(routed) is None
+
+
+def test_api_unbans_through_the_hosts_fail2ban(
+    client: TestClient, host: list[dict[str, Any]]
+) -> None:
+    host_output["value"] = "1\n"
+
+    response = client.post("/api/host/fail2ban/unban", json={"ip": " 203.0.113.9 ", "jail": "sshd"})
+
+    assert response.json() == {"output": "1"}
+    assert host[-1]["environment"] == {"IP": "203.0.113.9", "JAIL": "sshd"}
+    # Only the server's socket is used: nothing on the host is mounted writable.
+    assert "writable" not in host[-1]
+    every = client.post("/api/host/fail2ban/unban", json={"ip": "2001:db8::1"})
+    assert every.status_code == 200
+    assert host[-1]["environment"] == {"IP": "2001:db8::1", "JAIL": ""}
+
+
+def test_api_refuses_an_unban_that_is_not_an_ip(
+    client: TestClient, host: list[dict[str, Any]]
+) -> None:
+    calls = len(host)
+    assert (
+        client.post("/api/host/fail2ban/unban", json={"ip": "1.2.3.4; reboot"}).status_code == 422
+    )
+    bad_jail = client.post("/api/host/fail2ban/unban", json={"ip": "1.2.3.4", "jail": "a b"})
+    assert bad_jail.status_code == 422
+    assert len(host) == calls
+
+
+def test_unban_is_admin_only() -> None:
+    app.dependency_overrides[get_current_user] = lambda: type("U", (), {"is_admin": False})()
+    app.dependency_overrides[get_db] = lambda: None
+    try:
+        response = TestClient(app).post("/api/host/fail2ban/unban", json={"ip": "1.2.3.4"})
+    finally:
+        app.dependency_overrides.clear()
+    assert response.status_code == 403

@@ -1,6 +1,7 @@
+import ipaddress
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 # A jail name is also a file name (`jail.d/<name>.local`, `filter.d/<name>.conf`).
 JAIL_NAME = r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$"
@@ -126,3 +127,19 @@ class Fail2banTestResult(BaseModel):
     top_ips: list[Fail2banHit] = []
     # A few matched lines, the newest last.
     samples: list[str] = []
+
+
+class Fail2banUnban(BaseModel):
+    ip: str
+    # None: every jail that bans it.
+    jail: str | None = Field(default=None, pattern=JAIL_NAME)
+
+    @field_validator("ip")
+    @classmethod
+    def _an_ip(cls, value: str) -> str:
+        return str(ipaddress.ip_address(value.strip()))
+
+
+class Fail2banUnbanResult(BaseModel):
+    # What fail2ban-client printed: the number of bans it lifted.
+    output: str

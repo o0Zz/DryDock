@@ -154,6 +154,29 @@ def apply(changes: dict[str, str | None]) -> str:
     )
 
 
+# The fail2ban server lifts the ban: it removes the nftables rule and updates its
+# database. The client only talks to the server's socket, so the host's root stays
+# read-only. IP and JAIL are checked by the schema and passed in the environment.
+_UNBAN = r"""
+if ! command -v fail2ban-client >/dev/null; then
+  echo "fail2ban is not installed on the host" >&2; exit 2
+fi
+if [ -n "$JAIL" ]; then
+  out=$(fail2ban-client set "$JAIL" unbanip "$IP" 2>&1)
+else
+  out=$(fail2ban-client unban "$IP" 2>&1)
+fi
+status=$?
+if [ $status -ne 0 ]; then echo "$out" | tail -n 20 >&2; exit 3; fi
+echo "$out"
+"""
+
+
+def unban(ip: str, jail: str | None = None) -> str:
+    """Lift the ban of `ip` in `jail`, or in every jail. Returns fail2ban-client's output."""
+    return _run(_UNBAN, environment={"IP": ip, "JAIL": jail or ""}).strip()
+
+
 # The filter runs from a copy of filter.d with the edited files on top: fail2ban-regex
 # loads a filter inside a `filter.d` folder like fail2ban does, with its `.local` and its
 # includes.
