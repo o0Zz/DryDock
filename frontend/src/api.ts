@@ -96,7 +96,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   // auth
-  me: () => request<User>("/api/auth/me"),
+  /** The signed-in user, or null: signed out is not a 401 (fail2ban counts those). */
+  me: () => request<User | null>("/api/auth/me"),
   login: (username: string, password: string) =>
     request<User>("/api/auth/login", {
       method: "POST",

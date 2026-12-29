@@ -100,3 +100,20 @@ def test_a_token_does_not_bypass_the_change(db: Session) -> None:
 
     response = TestClient(app).get("/api/tokens", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 403
+
+
+def test_me_answers_null_without_a_401_when_signed_out(db: Session) -> None:
+    # The proxy's fail2ban auth jail counts every 401: opening the login page must not.
+    main._seed_admin()
+    client = TestClient(app)
+
+    signed_out = client.get("/api/auth/me")
+    assert signed_out.status_code == 200
+    assert signed_out.json() is None
+    bad_token = client.get("/api/auth/me", headers={"Authorization": "Bearer ddt_nope"})
+    assert bad_token.status_code == 401
+    assert client.post(
+        "/api/auth/login", json={"username": "admin", "password": "wrong"}
+    ).status_code == 401
+    _login(client, DEFAULT_ADMIN_PASSWORD)
+    assert client.get("/api/auth/me").json()["username"] == "admin"

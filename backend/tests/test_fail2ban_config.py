@@ -610,3 +610,29 @@ def test_unban_is_admin_only() -> None:
     finally:
         app.dependency_overrides.clear()
     assert response.status_code == 403
+
+
+def test_auth_template_skips_icon_requests() -> None:
+    _, failregex = jails_service.TEMPLATES["auth"]
+    regex = re.compile(failregex.replace("<HOST>", r"(?P<host>\S+)"))
+
+    def line(path: str, status: int = 401) -> str:
+        return f'1.2.3.4 - - [] "GET {path} HTTP/2.0" {status} 382 "-" "-" 7 "app@file" "x" 2ms'
+
+    assert regex.search(line("/"))
+    assert regex.search(line("/api/login?next=/"))
+    assert regex.search(line("/favicon.icon"))
+    assert regex.search(line("/", 200)) is None
+    for path in ("/favicon.ico", "/favicon.ico?v=2", "/apple-touch-icon.png", "/robots.txt"):
+        assert regex.search(line(path)) is None, path
+
+
+def test_auth_template_allows_a_few_password_prompts() -> None:
+    files = jails_service.render_new(
+        Fail2banNewJail(name="auth", template="auth", logpath="/data/proxy/logs/access.log")
+    )
+    assert "maxretry      = 10\n" in files["jail.d/auth.local"]
+    other = jails_service.render_new(
+        Fail2banNewJail(name="f", template="forbidden", logpath="/data/proxy/logs/access.log")
+    )
+    assert "maxretry      = 5\n" in other["jail.d/f.local"]

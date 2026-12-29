@@ -56,7 +56,13 @@ _DUMP_FIELDS = {
 _LINE = r'^<HOST> \S+ \S+ \[\] "'
 # template -> (filter.d file to include for its variables, failregex)
 TEMPLATES: dict[str, tuple[str | None, str]] = {
-    "auth": (None, _LINE + r'[A-Z]+ [^"]*" 401 '),
+    # A browser asks for the icons of a login page without credentials, and a password
+    # prompt starts with a 401 even when the login then works: icon requests do not count.
+    "auth": (
+        None,
+        _LINE + r'[A-Z]+ (?!/(?:favicon\.ico|apple-touch-icon[^ ?"]*|robots\.txt)[ ?])'
+        r'[^"]*" 401 ',
+    ),
     "forbidden": (None, _LINE + r'[A-Z]+ [^"]*" 403 '),
     "botsearch": ("botsearch-common.conf", _LINE + r'(?:GET|POST|HEAD) /<block> [^"]*" 404 '),
     "badbots": (
@@ -70,6 +76,11 @@ TEMPLATES: dict[str, tuple[str | None, str]] = {
     # Matches only /change-me until edited: a bare <HOST> would ban every visitor.
     "custom": (None, _LINE + r'[A-Z]+ /change-me[^"]*" \d+ '),
 }
+
+
+# Failures before a ban, per template (5 otherwise). Every visit to a password prompt
+# writes a 401, so a few visits must not ban; a password guesser makes far more.
+MAXRETRY = {"auth": 10}
 
 
 class Fail2banPlanError(ValueError):
@@ -246,7 +257,7 @@ def render_new(new: Fail2banNewJail) -> dict[str, str]:
         f"logpath       = {new.logpath}",
         f"banaction     = {banaction}",
         *(["chain         = f2b-docker"] if forward else []),
-        "maxretry      = 5",
+        f"maxretry      = {MAXRETRY.get(new.template, 5)}",
         "findtime      = 600",
         "bantime       = 86400",
         "ignoreip      = 127.0.0.1/8 ::1 192.168.0.0/16 10.0.0.0/8 172.16.0.0/12",
